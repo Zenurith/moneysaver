@@ -4,7 +4,8 @@
 //
 // Needs the secret GEMINI_API_KEY. Supabase provides the others.
 
-const model = "gemini-3.8-flash";
+// The fast model. Gemini 3.8 Flash took over 20 seconds (December 2026).
+const model = "gemini-3.5-flash-lite";
 
 const questions: Record<string, string> = {
   meaning: "What does this result mean for me?",
@@ -111,7 +112,7 @@ async function askGemini(prompt: string): Promise<string | null> {
         system_instruction: instructions,
         input: prompt,
         // The limit includes thinking, so it is well above the answer's length.
-        generation_config: { thinking_level: "low", max_output_tokens: 2000 },
+        generation_config: { thinking_level: "minimal", max_output_tokens: 2000 },
       }),
       signal: AbortSignal.timeout(20000),
     },
