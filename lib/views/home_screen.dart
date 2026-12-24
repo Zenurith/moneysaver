@@ -138,7 +138,7 @@ class _Sidebar extends StatelessWidget {
                 Expanded(
                   child: Text(
                     appName,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],

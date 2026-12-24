@@ -82,7 +82,7 @@ class MonthCover extends StatelessWidget {
             '${spending * 100 ~/ income}% of income spent',
             style: TextStyle(
               color: context.colors.onCover,
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -117,7 +117,7 @@ class MonthCover extends StatelessWidget {
                   child: Text(
                     money(value, currency),
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 18,
                       fontWeight: FontWeight.w600,
                       color: context.colors.onCover,
                     ),

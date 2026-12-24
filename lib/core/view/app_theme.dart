@@ -143,9 +143,18 @@ extension AppColorsOfContext on BuildContext {
   AppColors get colors => Theme.of(this).extension<AppColors>()!;
 }
 
+/// Huge, tightly stacked text for the name on sign-in and a reached goal.
+TextStyle displayStyle(Color color) => TextStyle(
+  fontSize: 96,
+  height: .8,
+  fontWeight: FontWeight.w900,
+  letterSpacing: -2,
+  color: color,
+);
+
 ThemeData buildAppTheme(Brightness brightness) {
   final c = brightness == Brightness.light ? AppColors.light : AppColors.dark;
-  // Digits share one width, so amounts line up in columns.
+  // Sizes are larger than usual, because the small letters of this font are low.
   TextStyle text(
     double size,
     double height, {
@@ -158,22 +167,21 @@ ThemeData buildAppTheme(Brightness brightness) {
     fontWeight: weight,
     color: color ?? c.ink,
     letterSpacing: spacing,
-    fontFeatures: const [FontFeature.tabularFigures()],
   );
   const strong = FontWeight.w600;
   final styles = TextTheme(
-    headlineLarge: text(45, 52, weight: strong, spacing: -.5),
-    headlineMedium: text(32, 38, weight: strong, spacing: -.3),
-    headlineSmall: text(25, 31, weight: strong, spacing: -.18),
-    titleLarge: text(22, 28, weight: strong, spacing: -.12),
-    titleMedium: text(16, 24, weight: strong, spacing: -.08),
-    titleSmall: text(14, 20, weight: strong, spacing: -.08),
-    bodyLarge: text(16, 24, spacing: -.08),
-    bodyMedium: text(14, 20, spacing: -.08),
-    bodySmall: text(12, 16, color: c.mutedInk),
-    labelLarge: text(14, 20, weight: strong, spacing: -.08),
-    labelMedium: text(12, 16, weight: strong),
-    labelSmall: text(12, 16),
+    headlineLarge: text(50, 52, weight: strong, spacing: -.5),
+    headlineMedium: text(36, 40, weight: strong, spacing: -.3),
+    headlineSmall: text(28, 32, weight: strong, spacing: -.18),
+    titleLarge: text(25, 28, weight: strong, spacing: -.12),
+    titleMedium: text(18, 24, weight: strong),
+    titleSmall: text(16, 20, weight: strong),
+    bodyLarge: text(18, 24),
+    bodyMedium: text(16, 20),
+    bodySmall: text(14, 16, color: c.mutedInk),
+    labelLarge: text(16, 20, weight: strong),
+    labelMedium: text(14, 16, weight: strong),
+    labelSmall: text(14, 16),
   );
   const pill = StadiumBorder();
   const buttonPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 14);
@@ -182,7 +190,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     borderSide: BorderSide(color: c.controlOutline),
   );
   final base = ThemeData(
-    fontFamily: 'Plus Jakarta Sans',
+    fontFamily: 'League Spartan',
     scaffoldBackgroundColor: c.canvas,
     canvasColor: c.canvas,
     colorScheme: ColorScheme.fromSeed(seedColor: lime, brightness: brightness)
@@ -273,17 +281,17 @@ ThemeData buildAppTheme(Brightness brightness) {
       // Small enough for "Transactions" to fit on one line at 360 wide.
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => textTheme.labelMedium?.copyWith(
-          fontSize: 11,
-          letterSpacing: -.2,
+          fontSize: 13,
+          letterSpacing: -.1,
           color: states.contains(WidgetState.selected) ? c.ink : c.mutedInk,
         ),
       ),
     ),
     listTileTheme: ListTileThemeData(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      titleTextStyle: textTheme.bodyLarge?.copyWith(fontSize: 15),
+      titleTextStyle: textTheme.bodyLarge?.copyWith(fontSize: 17),
       subtitleTextStyle: textTheme.bodyMedium?.copyWith(
-        fontSize: 13,
+        fontSize: 15,
         color: c.mutedInk,
       ),
       iconColor: c.mutedInk,

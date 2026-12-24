@@ -67,7 +67,7 @@ class IncomeSpendingChart extends StatelessWidget {
                             child: Text(
                               NumberFormat.compact().format(step * i / 100),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: context.colors.mutedInk,
                               ),
                             ),
@@ -151,7 +151,7 @@ class IncomeSpendingChart extends StatelessWidget {
                       DateFormat(months.length > 6 ? 'MMMMM' : 'MMM')
                           .format(month.month),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: context.colors.mutedInk,
                       ),
                     ),

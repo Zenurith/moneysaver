@@ -122,7 +122,7 @@ class ReportsTab extends StatelessWidget {
           ),
           Text(
             note,
-            style: TextStyle(color: context.colors.mutedInk, fontSize: 12),
+            style: TextStyle(color: context.colors.mutedInk, fontSize: 14),
           ),
         ],
       ),
@@ -180,7 +180,7 @@ class ReportsTab extends StatelessWidget {
                                   'Spending ${money(month.spending, _currency)}',
                         style: TextStyle(
                           color: context.colors.mutedInk,
-                          fontSize: 13,
+                          fontSize: 15,
                         ),
                       ),
                     ],
@@ -197,7 +197,7 @@ class ReportsTab extends StatelessWidget {
                           month.left < 0 ? 'Overspent' : 'Left over',
                           style: TextStyle(
                             color: context.colors.mutedInk,
-                            fontSize: 12,
+                            fontSize: 14,
                           ),
                         ),
                         FittedBox(

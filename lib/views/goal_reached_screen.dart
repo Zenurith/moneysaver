@@ -98,13 +98,7 @@ class _GoalReachedScreenState extends State<GoalReachedScreen>
                               child: FittedBox(
                                 child: Text(
                                   widget.amount,
-                                  style: TextStyle(
-                                    fontSize: 88,
-                                    height: 1,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -3,
-                                    color: colors.onCover,
-                                  ),
+                                  style: displayStyle(colors.onCover),
                                 ),
                               ),
                             ),

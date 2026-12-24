@@ -77,10 +77,10 @@ flutter:
   # https://flutter.dev/to/asset-from-package
 
   fonts:
-    - family: Plus Jakarta Sans
+    - family: League Spartan
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
-        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+        - asset: assets/fonts/LeagueSpartan-Regular.ttf
+        - asset: assets/fonts/LeagueSpartan-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
-          weight: 800
+        - asset: assets/fonts/LeagueSpartan-Black.ttf
+          weight: 900

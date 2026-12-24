@@ -117,13 +117,7 @@ class _AuthScreenState extends State<AuthScreen> {
         child: Text(
           appName.replaceFirst(' ', '\n'),
           semanticsLabel: appName,
-          style: TextStyle(
-            fontSize: 88,
-            height: .9,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -3,
-            color: context.colors.onCover,
-          ),
+          style: displayStyle(context.colors.onCover),
         ),
       ),
       const SizedBox(height: 16),
