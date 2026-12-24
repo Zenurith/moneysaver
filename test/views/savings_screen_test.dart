@@ -107,6 +107,18 @@ void main() {
     expect(find.text('No savings goals yet'), findsOneWidget);
   });
 
+  testWidgets('says why an entry could not be deleted', (tester) async {
+    savings.put('Trip', saved: 5000);
+    await open(tester);
+    await tapOn(tester, find.text('Trip'));
+    savings.changeError = const AppFailure('No connection');
+    await tapOn(tester, find.byTooltip('Delete entry'));
+    await tapOn(tester, find.text('Delete'));
+    expect(find.text('No connection'), findsOneWidget);
+    await tapOn(tester, find.text('OK'));
+    expect(find.text('+RM 50.00'), findsOneWidget);
+  });
+
   testWidgets('a target date can be set and removed', (tester) async {
     savings.put('Trip', date: DateTime(2027, 1, 31));
     await open(tester);

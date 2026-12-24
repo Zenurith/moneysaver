@@ -8,15 +8,14 @@ import '../widgets/confirm_delete.dart';
 import '../widgets/category_choice.dart';
 import '../widgets/date_choice.dart';
 
-/// Opens the editor and confirms the change once it is saved.
+/// Opens the editor.
 Future<void> showTransactionEditor(
   BuildContext context,
   AppPresenters presenters, [
   Transaction? transaction,
 ]) async {
-  final messenger = ScaffoldMessenger.of(context);
   presenters.transactions.beginEditing();
-  final message = await showModalBottomSheet<String>(
+  await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -24,9 +23,6 @@ Future<void> showTransactionEditor(
     builder: (_) =>
         TransactionEditor(presenters: presenters, transaction: transaction),
   );
-  if (message != null && context.mounted) {
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
 }
 
 /// Bottom sheet for adding a transaction, or editing and deleting
@@ -89,14 +85,14 @@ class _TransactionEditorState extends State<TransactionEditor> {
       ),
       id: widget.transaction?.id,
     );
-    if (saved && mounted) Navigator.pop(context, 'Transaction saved');
+    if (saved && mounted) Navigator.pop(context);
   }
 
   Future<void> _delete(Transaction transaction) async {
     if (!await confirmDelete(context, 'Delete this transaction?')) return;
     if (!mounted) return;
     final deleted = await widget.presenters.transactions.delete(transaction.id);
-    if (deleted && mounted) Navigator.pop(context, 'Transaction deleted');
+    if (deleted && mounted) Navigator.pop(context);
   }
 
   @override

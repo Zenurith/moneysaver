@@ -40,7 +40,7 @@ void main() {
     await tapOn(tester, find.text('Food').last);
     await tapOn(tester, find.text('Save'));
     expect(find.text('New transaction'), findsNothing);
-    expect(find.text('Transaction saved'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.text('-RM 15.50'), findsOneWidget);
     expect(find.text('Lunch'), findsOneWidget);
     expect(find.text('Thu, 24 Dec 2026'), findsOneWidget);

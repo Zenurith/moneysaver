@@ -81,6 +81,7 @@ Tests mirror these paths under `test/`.
 - **Light and dark:** `AppearancePresenter` holds the choice of System, Light or Dark, kept on the device and not per account. It loads before the first frame.
 - **Motion:** get durations from `motion()`, which is zero when the phone reduces motion. Keep everyday motion under 300 ms, and save anything bigger for rare moments, such as `GoalReachedScreen`.
 - **Choices:** use `ChoicePill` when a few options cover most uses. `CategoryChoice` puts the most used categories first, from `FrequentCategoriesPresenter`, which counts the latest 100 transactions.
+- **Feedback:** no snackbars. The form closing and the updated screen show that a change worked. Errors stay in the open form, or use `showProblem()` where there is none.
 - **Contracts** live with their feature. Only types used by several features go in `core/model/` or `models/`.
 - **Charts** use the colours in `income_spending_chart.dart`, which differ in lightness as well as hue. Always show the amounts as text too.
 - **Small screen files:** each tab has its own file.

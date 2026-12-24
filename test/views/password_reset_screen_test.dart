@@ -39,7 +39,6 @@ void main() {
       repository.calls.last,
       'resetPassword aina@example.com 123456 newpass12',
     );
-    expect(find.text('Password changed'), findsOneWidget);
     expect(find.text('Nothing to show yet'), findsOneWidget);
   });
 

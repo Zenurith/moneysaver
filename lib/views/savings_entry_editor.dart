@@ -12,24 +12,14 @@ Future<void> showSavingsEntryEditor(
   AppPresenters presenters,
   SavingsType type,
 ) async {
-  final messenger = ScaffoldMessenger.of(context);
   presenters.savings.beginEditing();
-  final saved = await showModalBottomSheet<bool>(
+  await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     builder: (_) => SavingsEntryEditor(presenters: presenters, type: type),
   );
-  if (saved == true && context.mounted) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          type == SavingsType.deposit ? 'Money added' : 'Money taken out',
-        ),
-      ),
-    );
-  }
 }
 
 class SavingsEntryEditor extends StatefulWidget {
@@ -73,7 +63,7 @@ class _SavingsEntryEditorState extends State<SavingsEntryEditor> {
       minorUnits(_amount.text)!,
       _date,
     );
-    if (saved && mounted) Navigator.pop(context, true);
+    if (saved && mounted) Navigator.pop(context);
   }
 
   @override

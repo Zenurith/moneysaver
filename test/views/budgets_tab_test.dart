@@ -41,7 +41,6 @@ void main() {
     await tapOn(tester, find.text('Food').last);
     await tester.enterText(field('limit'), '200');
     await tapOn(tester, find.text('Save'));
-    expect(find.text('Budget saved'), findsOneWidget);
     expect(find.text('RM 85.00 of RM 200.00'), findsOneWidget);
     expect(find.text('RM 115.00 left'), findsOneWidget);
   });
@@ -90,10 +89,9 @@ void main() {
     await tapOn(tester, find.byTooltip('Previous month'));
     await tapOn(tester, find.byTooltip('Previous month'));
     await tapOn(tester, find.text('Copy from October 2026'));
-    // Snack bars queue: let the first one leave.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
     expect(find.textContaining('no budgets in October 2026'), findsOneWidget);
+    await tapOn(tester, find.text('OK'));
+    expect(find.textContaining('no budgets in October'), findsNothing);
   });
 
   testWidgets('deletes after confirmation', (tester) async {

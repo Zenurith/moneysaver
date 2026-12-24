@@ -12,20 +12,14 @@ Future<void> showBillPaymentEditor(
   AppPresenters presenters,
   Bill bill,
 ) async {
-  final messenger = ScaffoldMessenger.of(context);
   presenters.bills.beginEditing();
-  final paid = await showModalBottomSheet<bool>(
+  await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     builder: (_) => BillPaymentEditor(presenters: presenters, bill: bill),
   );
-  if (paid == true && context.mounted) {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Paid and added to transactions')),
-    );
-  }
 }
 
 class BillPaymentEditor extends StatefulWidget {
@@ -74,7 +68,7 @@ class _BillPaymentEditorState extends State<BillPaymentEditor> {
       amount: minorUnits(_amount.text)!,
       paidOn: _date,
     );
-    if (paid && mounted) Navigator.pop(context, true);
+    if (paid && mounted) Navigator.pop(context);
   }
 
   @override

@@ -47,15 +47,12 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
 
   Future<void> _reset() async {
     if (!_form.currentState!.validate()) return;
-    final messenger = ScaffoldMessenger.of(context);
     final done = await widget.presenter.resetPassword(
       email: _email.text,
       code: _code.text,
       password: _password.text,
     );
-    if (!done || !mounted) return;
-    Navigator.pop(context);
-    messenger.showSnackBar(const SnackBar(content: Text('Password changed')));
+    if (done && mounted) Navigator.pop(context);
   }
 
   @override

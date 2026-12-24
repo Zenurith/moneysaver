@@ -6,24 +6,20 @@ import '../features/budgets/model/budget.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 
-/// Opens the editor and confirms the change once it is saved.
+/// Opens the editor.
 Future<void> showBudgetEditor(
   BuildContext context,
   AppPresenters presenters, [
   Budget? budget,
 ]) async {
-  final messenger = ScaffoldMessenger.of(context);
   presenters.budgets.beginEditing();
-  final message = await showModalBottomSheet<String>(
+  await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     builder: (_) => BudgetEditor(presenters: presenters, budget: budget),
   );
-  if (message != null && context.mounted) {
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
 }
 
 /// Bottom sheet for adding a budget, or editing and deleting [budget].
@@ -71,14 +67,14 @@ class _BudgetEditorState extends State<BudgetEditor> {
       limit: minorUnits(_limit.text)!,
       alertThreshold: int.parse(_threshold.text.trim()),
     );
-    if (saved && mounted) Navigator.pop(context, 'Budget saved');
+    if (saved && mounted) Navigator.pop(context);
   }
 
   Future<void> _delete(Budget budget) async {
     if (!await confirmDelete(context, 'Delete this budget?')) return;
     if (!mounted) return;
     final deleted = await widget.presenters.budgets.delete(budget.id);
-    if (deleted && mounted) Navigator.pop(context, 'Budget deleted');
+    if (deleted && mounted) Navigator.pop(context);
   }
 
   @override

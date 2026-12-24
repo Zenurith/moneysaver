@@ -76,6 +76,12 @@ void main() {
 
     await tapOn(tester, find.text('Bills').first);
     await tapOn(tester, find.text('Rent'));
+    bills.changeError = const AppFailure('No connection');
+    await tapOn(tester, find.text('Undo'));
+    await tapOn(tester, find.text('Undo payment'));
+    expect(find.text('No connection'), findsOneWidget);
+    await tapOn(tester, find.text('OK'));
+    bills.changeError = null;
     await tapOn(tester, find.text('Undo'));
     await tapOn(tester, find.text('Undo payment'));
     expect(find.text('No payments yet.'), findsOneWidget);

@@ -8,6 +8,7 @@ import '../models/finance.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/month_picker.dart';
+import '../widgets/show_problem.dart';
 import 'budget_editor.dart';
 
 class BudgetsTab extends StatelessWidget {
@@ -17,11 +18,10 @@ class BudgetsTab extends StatelessWidget {
   BudgetPresenter get _presenter => presenters.budgets;
 
   Future<void> _copy(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
     final copied = await _presenter.copyPreviousMonth();
-    final message = copied ? 'Budgets copied' : _presenter.state.error;
-    if (message != null && context.mounted) {
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+    final error = _presenter.state.error;
+    if (!copied && error != null && context.mounted) {
+      await showProblem(context, error);
     }
   }
 

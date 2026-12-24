@@ -6,14 +6,12 @@ import '../features/savings/model/savings_goal.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 
-/// Opens the editor and confirms the change once it is saved. Returns whether
-/// the goal was deleted.
+/// Opens the editor. Returns whether the goal was deleted.
 Future<bool> showGoalEditor(
   BuildContext context,
   AppPresenters presenters, [
   SavingsGoal? goal,
 ]) async {
-  final messenger = ScaffoldMessenger.of(context);
   presenters.savings.beginEditing();
   final deleted = await showModalBottomSheet<bool>(
     context: context,
@@ -22,11 +20,6 @@ Future<bool> showGoalEditor(
     showDragHandle: true,
     builder: (_) => GoalEditor(presenters: presenters, goal: goal),
   );
-  if (deleted != null && context.mounted) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(deleted ? 'Goal deleted' : 'Goal saved')),
-    );
-  }
   return deleted ?? false;
 }
 

@@ -6,14 +6,12 @@ import '../features/bills/model/bill.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 
-/// Opens the editor and confirms the change once it is saved. Returns whether
-/// the bill was deleted.
+/// Opens the editor. Returns whether the bill was deleted.
 Future<bool> showBillEditor(
   BuildContext context,
   AppPresenters presenters, [
   Bill? bill,
 ]) async {
-  final messenger = ScaffoldMessenger.of(context);
   presenters.bills.beginEditing();
   final deleted = await showModalBottomSheet<bool>(
     context: context,
@@ -22,11 +20,6 @@ Future<bool> showBillEditor(
     showDragHandle: true,
     builder: (_) => BillEditor(presenters: presenters, bill: bill),
   );
-  if (deleted != null && context.mounted) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(deleted ? 'Bill deleted' : 'Bill saved')),
-    );
-  }
   return deleted ?? false;
 }
 

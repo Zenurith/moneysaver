@@ -13,6 +13,7 @@ import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/goal_progress.dart';
 import '../widgets/ruled_card.dart';
+import '../widgets/show_problem.dart';
 import 'goal_editor.dart';
 import 'goal_reached_screen.dart';
 import 'savings_entry_editor.dart';
@@ -51,7 +52,6 @@ class _GoalScreenState extends State<GoalScreen> {
     // The sheet for adding money closes first.
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    ScaffoldMessenger.of(context).removeCurrentSnackBar();
     await showGoalReached(context, goal.name, money(goal.saved, _currency));
   }
 
@@ -61,7 +61,6 @@ class _GoalScreenState extends State<GoalScreen> {
   }
 
   Future<void> _deleteEntry(BuildContext context, SavingsEntry entry) async {
-    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await confirmDelete(
       context,
       'Delete this entry?',
@@ -69,9 +68,9 @@ class _GoalScreenState extends State<GoalScreen> {
     );
     if (!confirmed) return;
     final deleted = await _presenter.deleteEntry(entry.id);
-    final message = deleted ? 'Entry deleted' : _presenter.state.error;
-    if (message != null && context.mounted) {
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+    final error = _presenter.state.error;
+    if (!deleted && error != null && context.mounted) {
+      await showProblem(context, error);
     }
   }
 

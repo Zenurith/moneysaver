@@ -10,6 +10,7 @@ import '../features/bills/presenter/bill_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/ruled_card.dart';
+import '../widgets/show_problem.dart';
 import 'bill_editor.dart';
 import 'bill_payment_editor.dart';
 
@@ -27,7 +28,6 @@ class BillScreen extends StatelessWidget {
   }
 
   Future<void> _undo(BuildContext context, BillPayment payment) async {
-    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await confirmDelete(
       context,
       'Undo this payment?',
@@ -38,9 +38,9 @@ class BillScreen extends StatelessWidget {
     );
     if (!confirmed) return;
     final undone = await _presenter.undoPayment(payment.id);
-    final message = undone ? 'Payment undone' : _presenter.state.error;
-    if (message != null && context.mounted) {
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+    final error = _presenter.state.error;
+    if (!undone && error != null && context.mounted) {
+      await showProblem(context, error);
     }
   }
 
