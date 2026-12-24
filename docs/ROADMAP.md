@@ -31,10 +31,10 @@ Ideas for after version 1.
 - [ ] Notifications for budgets and cash review
 - [ ] Cash forecast
 - [ ] Debt planner
-- [ ] Financial helper, in three parts:
+- [x] Financial helper, in three parts:
   - [x] "Can I afford it?": the risk of a new instalment, worked out in the app without AI
-  - [ ] Written, and the daily limit is live: a Supabase Edge Function that holds the Gemini key, checks who is signed in and limits requests per day
-  - [ ] The app side is done; try it with the live function: Gemini's advice on the result. It asks for consent, and is sent only percentages and the risk level, never amounts or names. Ready-made questions first, no free typing. Before real users, move to Gemini's paid tier, because Google may use and read what the free tier receives
+  - [x] A Supabase Edge Function that holds the Gemini key, checks who is signed in and limits requests per day
+  - [x] Gemini's advice on the result, tried on the phone. It asks for consent, and is sent only percentages and the risk level, never amounts or names. Ready-made questions first, no free typing. Before real users, move to Gemini's paid tier, because Google may use and read what the free tier receives
 - [ ] Records: balances, CSV import, history and undo
 - [ ] Data export: the app is done, saving transactions as a CSV file. Remaining: try it on the phone.
 - [ ] Password reset (paused on 24 December 2026): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
