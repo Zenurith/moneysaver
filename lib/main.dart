@@ -26,13 +26,16 @@ class MoneySaverApp extends StatefulWidget {
 class _MoneySaverAppState extends State<MoneySaverApp> {
   final _navigator = GlobalKey<NavigatorState>();
   late final StreamSubscription<Object?> _authStates;
+  bool _signedIn = false;
 
   @override
   void initState() {
     super.initState();
     // Screens opened on top of home must not outlive the session.
     _authStates = widget.presenters.auth.states.listen((state) {
-      if (state.account == null) {
+      final ended = _signedIn && state.account == null;
+      _signedIn = state.account != null;
+      if (ended) {
         _navigator.currentState?.popUntil((route) => route.isFirst);
       }
     });

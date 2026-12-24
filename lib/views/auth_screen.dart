@@ -5,6 +5,8 @@ import '../core/view/presenter_builder.dart';
 import '../features/auth/model/account.dart';
 import '../features/auth/model/auth_input_rules.dart';
 import '../features/auth/presenter/auth_presenter.dart';
+import '../widgets/password_field.dart';
+import 'password_reset_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   final AuthPresenter presenter;
@@ -19,7 +21,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _register = false, _obscure = true;
+  bool _register = false;
   String? _currency = 'MYR';
 
   @override
@@ -34,6 +36,19 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _register = value);
     _form.currentState?.reset();
     widget.presenter.clearMessages();
+  }
+
+  void _forgotPassword() {
+    widget.presenter.clearMessages();
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => PasswordResetScreen(
+          presenter: widget.presenter,
+          email: _email.text.trim(),
+        ),
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -125,29 +140,11 @@ class _AuthScreenState extends State<AuthScreen> {
         validator: AuthInputRules.email,
       ),
       const SizedBox(height: 16),
-      TextFormField(
+      PasswordField(
         key: const ValueKey('password'),
         controller: _password,
-        obscureText: _obscure,
-        autofillHints: [
-          _register ? AutofillHints.newPassword : AutofillHints.password,
-        ],
-        onFieldSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: 'Password',
-          suffixIcon: IconButton(
-            tooltip: _obscure ? 'Show password' : 'Hide password',
-            onPressed: () => setState(() => _obscure = !_obscure),
-            icon: Icon(
-              _obscure
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-            ),
-          ),
-        ),
-        validator: _register
-            ? AuthInputRules.newPassword
-            : AuthInputRules.password,
+        isNew: _register,
+        onSubmitted: _submit,
       ),
       if (_register) ...[
         const SizedBox(height: 16),
@@ -192,6 +189,11 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       ),
       const SizedBox(height: 8),
+      if (!_register)
+        TextButton(
+          onPressed: state.busy ? null : _forgotPassword,
+          child: const Text('Forgot password?'),
+        ),
       TextButton(
         onPressed: state.busy ? null : () => _setRegister(!_register),
         child: Text(

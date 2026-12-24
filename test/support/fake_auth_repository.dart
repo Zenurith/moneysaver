@@ -38,6 +38,16 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> sendResetCode(String email) =>
+      _run('sendResetCode $email', null);
+  @override
+  Future<Account> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) => _run('resetPassword $email $code $password', testAccount);
+
+  @override
   Future<void> signOut() async {
     await _run('signOut', null);
     ended.add(null);

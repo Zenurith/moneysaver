@@ -19,3 +19,14 @@ These build the database. Run each one **once**, in this order. They contain no 
 `tests/access_check.sql` checks that users can only reach their own data. It is safe to run at any time, because it undoes everything it does. Run it after every new migration.
 
 Expected result: `PASS: users can only reach their own data`
+
+## Emails
+
+New free projects can edit email templates only after connecting an email sender (custom SMTP). The built-in sender also only reaches members of your Supabase team.
+
+1. **Connect a sender:** Authentication -> Emails -> SMTP Settings. Enter the details from your email provider there. Never save the SMTP password in this project.
+2. **Set the reset email:** Authentication -> Emails -> Templates -> Reset password. Use the subject `Your Money Saver reset code` and paste in `templates/reset_password.html`.
+
+| Template | Used for | Set on the live project |
+| --- | --- | --- |
+| `templates/reset_password.html` | The code for "Forgot password?" | Not yet |

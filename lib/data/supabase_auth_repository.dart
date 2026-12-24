@@ -51,6 +51,38 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
+  Future<void> sendResetCode(String email) =>
+      _guard(() => _client.auth.resetPasswordForEmail(email));
+
+  @override
+  Future<Account> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) => _guard(() async {
+    final auth = _client.auth;
+    // A code works once. After it is accepted, a retry continues with the
+    // session it opened.
+    if (auth.currentUser?.email?.toLowerCase() != email.toLowerCase()) {
+      await auth.verifyOTP(email: email, token: code, type: OtpType.recovery);
+    }
+    try {
+      await auth.updateUser(UserAttributes(password: password));
+    } on AuthException catch (error) {
+      // Already the password, for example when an earlier reply was lost.
+      if (error.code != 'same_password') rethrow;
+    }
+    try {
+      return await _account(auth.currentUser!);
+    } catch (_) {
+      await signOut();
+      throw const AppFailure(
+        'Your password was changed. Sign in with the new one.',
+      );
+    }
+  });
+
+  @override
   Future<void> signOut() async {
     try {
       await _client.auth.signOut();
@@ -85,7 +117,13 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<T> _guard<T>(Future<T> Function() action) => guardSupabase(() async {
     try {
       return await action();
-    } on AuthRetryableFetchException {
+    } on AuthRetryableFetchException catch (error) {
+      // The email sender (SMTP) set up in Supabase refused or failed.
+      if (error.message.contains('Error sending')) {
+        throw const AppFailure(
+          'The email could not be sent. Please try again later.',
+        );
+      }
       rethrow;
     } on AuthException catch (error) {
       throw AppFailure(switch (error.code) {
@@ -94,6 +132,7 @@ class SupabaseAuthRepository implements AuthRepository {
           'Confirm your email first. Check your inbox for the link.',
         'user_already_exists' ||
         'email_exists' => 'An account with this email already exists.',
+        'otp_expired' => 'This code is wrong or has expired.',
         'weak_password' => 'Choose a stronger password.',
         'over_email_send_rate_limit' || 'over_request_rate_limit' =>
           'Too many attempts. Wait a while and try again.',

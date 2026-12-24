@@ -71,6 +71,57 @@ class AuthPresenter extends Presenter<AuthState> {
     ),
   );
 
+  /// Emails a password reset code. Returns whether to ask for the code next.
+  Future<bool> sendResetCode(String email) async {
+    if (state.busy || state.starting || state.account != null || disposed) {
+      return false;
+    }
+    final invalid = AuthInputRules.email(email);
+    if (invalid != null) {
+      emit(AuthState(error: invalid));
+      return false;
+    }
+    emit(const AuthState(busy: true));
+    try {
+      await _repository.sendResetCode(email.trim());
+      emit(
+        const AuthState(
+          notice:
+              'If this email has an account, a code is on its way. '
+              'Check your spam folder too.',
+        ),
+      );
+      return !disposed;
+    } catch (error) {
+      emit(AuthState(error: error.toString()));
+      return false;
+    }
+  }
+
+  /// Sets a new password with the emailed code, then signs in.
+  Future<bool> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) => _authenticate(
+    AuthInputRules.email(email) ??
+        AuthInputRules.resetCode(code) ??
+        AuthInputRules.newPassword(password),
+    () => _repository.resetPassword(
+      email: email.trim(),
+      code: code.trim(),
+      password: password,
+    ),
+  );
+
+  /// Call when the user leaves the reset screen without finishing. A correct
+  /// code opens a session, which must not outlive an abandoned reset.
+  Future<void> cancelReset() async {
+    if (state.busy || state.account != null || disposed) return;
+    clearMessages();
+    await _repository.signOut();
+  }
+
   Future<bool> _authenticate(
     String? invalid,
     Future<Account?> Function() action,

@@ -107,6 +107,65 @@ void main() {
       expect(repository.calls, ['restore', 'signIn a@b.co']);
     });
 
+    test('sends a reset code without revealing who has an account', () async {
+      expect(await presenter.sendResetCode(' a@b.co '), isTrue);
+      expect(repository.calls.last, 'sendResetCode a@b.co');
+      expect(presenter.state.notice, startsWith('If this email has'));
+    });
+
+    test('a failed reset code request can be repeated', () async {
+      repository.error = const AppFailure('offline');
+      expect(await presenter.sendResetCode('a@b.co'), isFalse);
+      expect(presenter.state.error, 'offline');
+      expect(await presenter.sendResetCode('nope'), isFalse);
+      expect(repository.calls, hasLength(2));
+    });
+
+    test('resets the password and signs in', () async {
+      expect(
+        await presenter.resetPassword(
+          email: ' a@b.co ',
+          code: ' 123456 ',
+          password: ' secret12 ',
+        ),
+        isTrue,
+      );
+      expect(repository.calls.last, 'resetPassword a@b.co 123456  secret12 ');
+      expect(presenter.state.account, testAccount);
+    });
+
+    test('an invalid code or password never reaches the repository', () async {
+      for (final (code, password) in [
+        ('', 'secret12'),
+        ('12345', 'secret12'),
+        ('12a456', 'secret12'),
+        ('123456', 'short'),
+      ]) {
+        await presenter.resetPassword(
+          email: 'a@b.co',
+          code: code,
+          password: password,
+        );
+        expect(presenter.state.error, isNotNull);
+      }
+      expect(repository.calls, ['restore']);
+    });
+
+    test('leaving a reset ends any session quietly', () async {
+      await presenter.sendResetCode('a@b.co');
+      await presenter.cancelReset();
+      expect(repository.calls.last, 'signOut');
+      expect(presenter.state.notice, isNull);
+      expect(presenter.state.error, isNull);
+    });
+
+    test('cancelling never signs out a signed-in user', () async {
+      await presenter.signIn('a@b.co', 'x');
+      await presenter.cancelReset();
+      expect(repository.calls, isNot(contains('signOut')));
+      expect(presenter.state.account, testAccount);
+    });
+
     test('signing out clears the account without a warning', () async {
       await presenter.signIn('a@b.co', 'x');
       await presenter.signOut();

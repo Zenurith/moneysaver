@@ -125,6 +125,23 @@ void main() {
     await expectLater(repository.signIn('a@b.co', 'x'), fails('connection'));
   });
 
+  test('a server problem is not reported as a missing connection', () async {
+    routes['/auth/v1/token'] = (_) => _json({'msg': 'raw'}, 503);
+    await expectLater(repository.signIn('a@b.co', 'x'), fails('problem'));
+  });
+
+  test('explains when the email sender fails', () async {
+    routes['/auth/v1/recover'] = (_) => _json({
+      'code': 500,
+      'error_code': 'unexpected_failure',
+      'msg': 'Error sending recovery email',
+    }, 500);
+    await expectLater(
+      repository.sendResetCode('a@b.co'),
+      fails('email could not be sent'),
+    );
+  });
+
   test('missing tables fail the sign-in and leave no session', () async {
     routes['/rest/v1/profiles'] = (_) =>
         _json({'code': 'PGRST205', 'message': 'raw'}, 404);
@@ -137,6 +154,69 @@ void main() {
     routes['/rest/v1/profiles'] = (_) => throw http.ClientException('down');
     await expectLater(repository.restore(), fails('connection'));
     expect(client.auth.currentSession, isNotNull);
+  });
+
+  group('password reset', () {
+    setUp(() {
+      routes['/auth/v1/verify'] = (_) => _json(_session());
+      routes['/auth/v1/user'] = (_) => _json(_user);
+    });
+    Future<Account> reset([String password = 'newpass12']) =>
+        repository.resetPassword(
+          email: 'Aina@example.com',
+          code: '123456',
+          password: password,
+        );
+    List<String> paths() => [for (final r in requests) r.url.path];
+
+    test('asks Supabase to email a code', () async {
+      routes['/auth/v1/recover'] = (_) => _json({});
+      await repository.sendResetCode('aina@example.com');
+      expect(jsonDecode(requests.single.body)['email'], 'aina@example.com');
+    });
+
+    test('checks the code, changes the password and signs in', () async {
+      expect((await reset()).name, 'Aina');
+      expect(paths(), [
+        '/auth/v1/verify',
+        '/auth/v1/user',
+        '/rest/v1/profiles',
+      ]);
+      final verify = jsonDecode(requests[0].body) as Map;
+      expect(verify['type'], 'recovery');
+      expect(verify['token'], '123456');
+      expect(requests[1].method, 'PUT');
+      expect(jsonDecode(requests[1].body)['password'], 'newpass12');
+    });
+
+    test('a wrong code changes nothing', () async {
+      routes['/auth/v1/verify'] = (_) =>
+          _json({'error_code': 'otp_expired', 'msg': 'raw'}, 403);
+      await expectLater(reset(), fails('wrong or has expired'));
+      expect(paths(), ['/auth/v1/verify']);
+      expect(client.auth.currentSession, isNull);
+    });
+
+    test('a refused password can be retried without a new code', () async {
+      routes['/auth/v1/user'] = (_) =>
+          _json({'error_code': 'weak_password', 'msg': 'raw'}, 422);
+      await expectLater(reset('password'), fails('stronger'));
+      routes['/auth/v1/user'] = (_) => _json(_user);
+      await reset();
+      expect(paths().where((p) => p == '/auth/v1/verify'), hasLength(1));
+    });
+
+    test('reusing the current password still signs in', () async {
+      routes['/auth/v1/user'] = (_) =>
+          _json({'error_code': 'same_password', 'msg': 'raw'}, 422);
+      expect((await reset()).name, 'Aina');
+    });
+
+    test('says the password changed if only the profile fails', () async {
+      routes['/rest/v1/profiles'] = (_) => throw http.ClientException('down');
+      await expectLater(reset(), fails('Your password was changed'));
+      expect(client.auth.currentSession, isNull);
+    });
   });
 
   test('sign-out works offline and reports the session end', () async {

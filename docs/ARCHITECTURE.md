@@ -49,6 +49,7 @@ Tests mirror these paths under `test/`.
 - Row Level Security limits each user to their own rows. The database fills in `user_id`.
 - Totals are added up in the database (`monthly_totals`), because the API returns at most 1,000 rows per request.
 - A database trigger creates the profile and default categories at sign-up.
+- Password reset uses a code sent by email, so no links have to open the app. The template is in `supabase/templates/`.
 - Email confirmation is on, so sign-up may return no account until the link is opened.
 
 ## Adding a feature

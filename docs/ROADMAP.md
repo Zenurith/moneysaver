@@ -31,5 +31,7 @@ Ideas for after version 1.
 - [ ] Financial helper
 - [ ] Records: balances, CSV import, history and undo
 - [ ] Data export
-- [ ] Password reset and account deletion
+- [ ] Password reset: the app is done. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
+- [ ] Account deletion
+- [ ] Email confirmation by code, instead of a link to `localhost:3000`
 - [ ] Offline sync, wishlist chat, reading transactions from typed text

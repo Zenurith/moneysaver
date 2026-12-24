@@ -8,6 +8,18 @@ abstract interface class AuthRepository {
   /// Returns null when the email address must be confirmed before signing in.
   Future<Account?> signUp(SignUpDraft draft);
 
+  /// Emails a reset code. Succeeds even when no account uses [email], so the
+  /// app never reveals who has one.
+  Future<void> sendResetCode(String email);
+
+  /// Checks the emailed [code], sets the new password and signs in. If only
+  /// the password is refused, it can be called again with the same code.
+  Future<Account> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  });
+
   /// Always ends the session on this device, even without a connection.
   Future<void> signOut();
 
