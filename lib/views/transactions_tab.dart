@@ -1,0 +1,147 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/presentation/app_presenters.dart';
+import '../core/view/app_theme.dart';
+import '../core/view/presenter_builder.dart';
+import '../features/categories/model/category.dart';
+import '../features/transactions/model/transaction.dart';
+import '../features/transactions/presenter/transaction_presenter.dart';
+import '../models/finance.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/transaction_tile.dart';
+import 'transaction_editor.dart';
+import 'transaction_filters.dart';
+
+class TransactionsTab extends StatelessWidget {
+  final AppPresenters presenters;
+  const TransactionsTab({super.key, required this.presenters});
+
+  TransactionPresenter get _presenter => presenters.transactions;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
+    floatingActionButton: FloatingActionButton.extended(
+      heroTag: null,
+      onPressed: () => showTransactionEditor(context, presenters),
+      icon: const Icon(Icons.add_rounded),
+      label: const Text('Add transaction'),
+    ),
+    body: PresenterBuilder(
+      presenter: presenters.categories,
+      builder: (context, categories) => PresenterBuilder(
+        presenter: _presenter,
+        builder: (context, state) => _list(context, state, {
+          for (final category in categories.categories) category.id: category,
+        }),
+      ),
+    ),
+  );
+
+  Widget _list(
+    BuildContext context,
+    TransactionState state,
+    Map<String, Category> categories,
+  ) {
+    final items = state.items;
+    return RefreshIndicator(
+      onRefresh: _presenter.reload,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // Leaves room for the add button below the last row.
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 96),
+        itemCount: items.length + 2,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return TransactionFilters(
+              presenter: _presenter,
+              categories: categories.values.toList(),
+            );
+          }
+          if (index == items.length + 1) return _footer(state);
+          final item = items[index - 1];
+          final newDay = index == 1 || items[index - 2].date != item.date;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (newDay)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16, bottom: 8),
+                  child: Text(
+                    dayLabel(item.date),
+                    style: const TextStyle(
+                      color: mutedInk,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _row(context, item, categories[item.categoryId]),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, Transaction item, Category? category) =>
+      Card(
+        clipBehavior: Clip.antiAlias,
+        child: TransactionTile(
+          transaction: item,
+          category: category,
+          currency: presenters.auth.state.account?.currency ?? '',
+          onTap: () => showTransactionEditor(context, presenters, item),
+        ),
+      );
+
+  Widget _footer(TransactionState state) {
+    if (state.loadError case final error?) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          children: [
+            Text(error, textAlign: TextAlign.center),
+            TextButton(
+              onPressed: () => unawaited(_presenter.reload()),
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (state.loadingMore || (state.loading && state.items.isEmpty)) {
+      return const Padding(
+        padding: EdgeInsets.all(32),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (state.items.isEmpty) {
+      final month = state.filter.month;
+      return state.filter.narrowed
+          ? const EmptyState(
+              icon: Icons.search_off_rounded,
+              title: 'No matches',
+              message: 'Try changing the search or filters.',
+            )
+          : EmptyState(
+              icon: Icons.swap_horiz_rounded,
+              title: 'No transactions yet',
+              message: month == null
+                  ? 'Add your first income or expense.'
+                  : 'Nothing recorded for ${monthLabel(month)}.',
+            );
+    }
+    if (!state.hasMore) return const SizedBox.shrink();
+    return Center(
+      child: TextButton(
+        onPressed: state.loading ? null : _presenter.loadMore,
+        child: const Text('Show more'),
+      ),
+    );
+  }
+}

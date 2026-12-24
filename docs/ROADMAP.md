@@ -1,0 +1,35 @@
+# Roadmap
+
+Proposed build order. Finish and test each step before starting the next.
+
+## Open decisions
+
+- [x] **Where data lives:** Supabase (Postgres, sign-in and API), using email and password. Version 1 needs an internet connection.
+- [ ] **Version 1 scope.** Suggested: steps 1 to 6.
+- [x] **App name:** Money Saver. The Dart package name stays `pratical`.
+
+## Version 1
+
+- [x] **1. Foundation:** `Presenter`, `PresenterBuilder`, money and date helpers, theme, empty five-tab layout. Replace the counter demo and its test.
+- [x] **2. Data layer and account:** Supabase tables, access rules, sign-up, sign-in and sign-out. The schema is live; add new migrations instead of editing the first one.
+- [x] **3. Categories:** add, edit and delete, opened from Settings. The database creates the defaults. A category's type is fixed, and one with transactions cannot be deleted.
+- [x] **4. Transactions:** add, edit, delete, search notes, and filter by month, type and category.
+- [x] **5. Overview:** monthly income, spending and what is left, spending by category, and recent transactions.
+- [ ] **6. Budgets:** monthly limits with an alert threshold. Deleting a category also deletes its budgets, so its delete message must say so.
+
+## Later
+
+Ideas for after version 1.
+
+- [ ] Reports and spending trends
+- [ ] Savings goals, wishlist and funding
+- [ ] Planning: bills and commitments
+- [ ] Money accounts, transfers and reconciliation
+- [ ] Notifications: bills, budgets and cash review
+- [ ] Cash forecast
+- [ ] Debt planner
+- [ ] Financial helper
+- [ ] Records: balances, CSV import, history and undo
+- [ ] Data export
+- [ ] Password reset and account deletion
+- [ ] Offline sync, wishlist chat, reading transactions from typed text

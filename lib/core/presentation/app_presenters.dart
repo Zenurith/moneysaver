@@ -1,0 +1,65 @@
+import 'dart:async';
+
+import '../../features/auth/model/auth_repository.dart';
+import '../../features/auth/presenter/auth_presenter.dart';
+import '../../features/categories/model/category_repository.dart';
+import '../../features/categories/presenter/category_presenter.dart';
+import '../../features/overview/model/overview_repository.dart';
+import '../../features/overview/presenter/overview_presenter.dart';
+import '../../features/transactions/model/transaction_repository.dart';
+import '../../features/transactions/presenter/transaction_presenter.dart';
+import 'presenter.dart';
+
+/// Owns every presenter and relays events between them.
+class AppPresenters {
+  final AuthPresenter auth;
+  final CategoryPresenter categories;
+  final TransactionPresenter transactions;
+  final OverviewPresenter overview;
+  final _subscriptions = <StreamSubscription<Object?>>[];
+
+  AppPresenters({
+    required AuthRepository authRepository,
+    required CategoryRepository categoryRepository,
+    required TransactionRepository transactionRepository,
+    required OverviewRepository overviewRepository,
+    DateTime Function()? now,
+  }) : auth = AuthPresenter(authRepository),
+       categories = CategoryPresenter(categoryRepository),
+       transactions = TransactionPresenter(transactionRepository, now: now),
+       overview = OverviewPresenter(overviewRepository, now: now) {
+    _subscriptions.addAll([
+      auth.states.listen((state) {
+        categories.setAccount(state.account?.id);
+        transactions.setAccount(state.account?.id);
+        overview.setAccount(state.account?.id);
+      }),
+      transactions.effects.listen((effect) {
+        if (effect is DataChanged) overview.reload();
+      }),
+      categories.effects.listen((effect) {
+        if (effect is DataChanged) _dropDeletedCategoryFilter();
+      }),
+    ]);
+  }
+
+  void _dropDeletedCategoryFilter() {
+    final filter = transactions.state.filter;
+    if (filter.categoryId != null &&
+        !categories.state.categories.any((c) => c.id == filter.categoryId)) {
+      transactions.setFilter(filter.copyWith(categoryId: () => null));
+    }
+  }
+
+  Future<void> initialize() => auth.restore();
+
+  void dispose() {
+    for (final subscription in _subscriptions) {
+      subscription.cancel();
+    }
+    auth.dispose();
+    categories.dispose();
+    transactions.dispose();
+    overview.dispose();
+  }
+}

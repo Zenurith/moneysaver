@@ -1,0 +1,156 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/models/finance.dart';
+
+import '../support/fake_category_repository.dart';
+import '../support/fake_transaction_repository.dart';
+import '../support/test_app.dart';
+
+void main() {
+  late FakeTransactionRepository repository;
+  late FakeCategoryRepository categories;
+  setUp(() {
+    repository = FakeTransactionRepository();
+    categories = FakeCategoryRepository();
+  });
+
+  Future<void> open(WidgetTester tester) async {
+    // Tall enough to show the list below the filters.
+    await openTestApp(
+      tester,
+      size: const Size(360, 1000),
+      transactions: repository,
+      categories: categories,
+    );
+    await tapOn(tester, find.text('Transactions'));
+  }
+
+  Finder field(String key) => find.byKey(ValueKey(key));
+
+  testWidgets('adds an expense', (tester) async {
+    await open(tester);
+    await tapOn(tester, find.text('Add transaction'));
+    await tapOn(tester, find.text('Save'));
+    expect(find.textContaining('Enter an amount'), findsOneWidget);
+    expect(find.text('Choose a category'), findsOneWidget);
+
+    await tester.enterText(field('amount'), '15.50');
+    await tester.enterText(field('note'), 'Lunch');
+    await tapOn(tester, find.text('Category').last);
+    await tapOn(tester, find.text('Food').last);
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('New transaction'), findsNothing);
+    expect(find.text('Transaction saved'), findsOneWidget);
+    expect(find.text('-RM 15.50'), findsOneWidget);
+    expect(find.text('Lunch'), findsOneWidget);
+    expect(find.text('Thu, 24 Dec 2026'), findsOneWidget);
+    expect(repository.stored.values.single.amount, 1550);
+  });
+
+  testWidgets('changing the type clears the category', (tester) async {
+    repository.put(testTransaction('t'));
+    await open(tester);
+    await tapOn(tester, find.text('-RM 15.50'));
+    expect(find.text('15.50'), findsOneWidget);
+    await tapOn(tester, find.text('Income').last);
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('Choose a category'), findsOneWidget);
+    expect(repository.changes, isEmpty);
+  });
+
+  testWidgets('deletes after confirmation', (tester) async {
+    repository.put(testTransaction('t'));
+    await open(tester);
+    await tapOn(tester, find.text('-RM 15.50'));
+    await tapOn(tester, find.text('Delete transaction'));
+    expect(repository.changes, isEmpty);
+    await tapOn(tester, find.widgetWithText(TextButton, 'Delete'));
+    expect(find.text('No transactions yet'), findsOneWidget);
+  });
+
+  testWidgets('a failed save keeps what was typed', (tester) async {
+    repository
+      ..put(testTransaction('t'))
+      ..changeError = const AppFailure('No connection');
+    await open(tester);
+    await tapOn(tester, find.text('-RM 15.50'));
+    await tester.enterText(field('amount'), '20');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('No connection'), findsOneWidget);
+    expect(find.text('20'), findsOneWidget);
+  });
+
+  testWidgets('filters by month, text, type and category', (tester) async {
+    repository
+      ..put(testTransaction('a', note: 'Lunch'))
+      ..put(
+        testTransaction(
+          'b',
+          type: EntryType.income,
+          categoryId: 'salary',
+          amount: 300000,
+        ),
+      )
+      ..put(testTransaction('c', amount: 700, date: DateTime(2026, 11, 3)));
+    await open(tester);
+    expect(find.text('+RM 3,000.00'), findsOneWidget);
+    expect(find.text('-RM 7.00'), findsNothing);
+
+    await tapOn(tester, find.byTooltip('Previous month'));
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('-RM 7.00'), findsOneWidget);
+
+    await tapOn(tester, find.text('All time'));
+    expect(find.text('-RM 7.00'), findsOneWidget);
+    expect(find.text('-RM 15.50'), findsOneWidget);
+
+    await tapOn(tester, find.text('Income'));
+    expect(find.text('-RM 15.50'), findsNothing);
+    await tapOn(tester, find.text('All'));
+
+    await tapOn(tester, find.text('All categories'));
+    await tapOn(tester, find.text('Salary (income)').last);
+    expect(find.text('+RM 3,000.00'), findsOneWidget);
+    expect(find.text('-RM 7.00'), findsNothing);
+    await tapOn(tester, find.text('Expenses'));
+    expect(find.text('All categories'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'lun');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text('-RM 15.50'), findsOneWidget);
+    expect(find.text('-RM 7.00'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'zzz');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text('No matches'), findsOneWidget);
+  });
+
+  testWidgets('a load failure offers a retry', (tester) async {
+    repository
+      ..put(testTransaction('t'))
+      ..loadError = const AppFailure('No connection');
+    await open(tester);
+    expect(find.text('No connection'), findsOneWidget);
+    repository.loadError = null;
+    await tapOn(tester, find.text('Try again'));
+    expect(find.text('-RM 15.50'), findsOneWidget);
+  });
+
+  testWidgets('fits a small phone with long text', (tester) async {
+    repository.put(
+      testTransaction('t', amount: 100000000000, note: 'Long note ' * 40),
+    );
+    await openTestApp(
+      tester,
+      size: const Size(320, 568),
+      transactions: repository,
+      categories: categories,
+    );
+    await tapOn(tester, find.text('Transactions'));
+    expect(tester.takeException(), isNull);
+    await tapOn(tester, find.text('Add transaction'));
+    expect(tester.takeException(), isNull);
+  });
+}

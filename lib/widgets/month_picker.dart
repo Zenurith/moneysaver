@@ -1,0 +1,35 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/finance.dart';
+
+/// Month name with arrows to the previous and next month.
+class MonthPicker extends StatelessWidget {
+  final DateTime month;
+  final ValueChanged<DateTime> onChanged;
+  const MonthPicker({super.key, required this.month, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      IconButton(
+        tooltip: 'Previous month',
+        onPressed: () => onChanged(DateTime(month.year, month.month - 1)),
+        icon: const Icon(Icons.chevron_left_rounded),
+      ),
+      Expanded(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            monthLabel(month),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Next month',
+        onPressed: () => onChanged(DateTime(month.year, month.month + 1)),
+        icon: const Icon(Icons.chevron_right_rounded),
+      ),
+    ],
+  );
+}

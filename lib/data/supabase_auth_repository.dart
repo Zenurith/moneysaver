@@ -1,0 +1,107 @@
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/model/app_failure.dart';
+import '../features/auth/model/account.dart';
+import '../features/auth/model/auth_repository.dart';
+import 'supabase_guard.dart';
+
+class SupabaseAuthRepository implements AuthRepository {
+  final SupabaseClient _client;
+  const SupabaseAuthRepository(this._client);
+
+  @override
+  Stream<void> get sessionEnded => _client.auth.onAuthStateChange
+      // Refresh failures while offline arrive as errors; the session remains.
+      .handleError((_) {})
+      .where((change) => change.event == AuthChangeEvent.signedOut);
+
+  @override
+  Future<Account?> restore() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return null;
+    try {
+      return await _guard(() => _account(user));
+    } on AppFailure {
+      // A revoked session is cleared during the request: simply signed out.
+      if (_client.auth.currentUser == null) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Account> signIn(String email, String password) => _guard(() async {
+    final response = await _client.auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+    return _accountOrSignOut(response.user!);
+  });
+
+  @override
+  Future<Account?> signUp(SignUpDraft draft) => _guard(() async {
+    final response = await _client.auth.signUp(
+      email: draft.email,
+      password: draft.password,
+      // The database reads these when it creates the profile.
+      data: {'name': draft.name, 'currency': draft.currency},
+    );
+    return response.session == null ? null : _accountOrSignOut(response.user!);
+  });
+
+  @override
+  Future<void> signOut() async {
+    try {
+      await _client.auth.signOut();
+    } on AuthException {
+      // The device session is removed before the server is contacted.
+    }
+  }
+
+  Future<Account> _accountOrSignOut(User user) async {
+    try {
+      return await _account(user);
+    } catch (_) {
+      await signOut();
+      rethrow;
+    }
+  }
+
+  Future<Account> _account(User user) async {
+    final profile = await _client
+        .from('profiles')
+        .select('name, currency')
+        .eq('id', user.id)
+        .single();
+    return Account(
+      id: user.id,
+      name: profile['name'] as String,
+      email: user.email ?? '',
+      currency: profile['currency'] as String,
+    );
+  }
+
+  Future<T> _guard<T>(Future<T> Function() action) => guardSupabase(() async {
+    try {
+      return await action();
+    } on AuthRetryableFetchException {
+      rethrow;
+    } on AuthException catch (error) {
+      throw AppFailure(switch (error.code) {
+        'invalid_credentials' => 'The email or password is incorrect.',
+        'email_not_confirmed' =>
+          'Confirm your email first. Check your inbox for the link.',
+        'user_already_exists' ||
+        'email_exists' => 'An account with this email already exists.',
+        'weak_password' => 'Choose a stronger password.',
+        'over_email_send_rate_limit' || 'over_request_rate_limit' =>
+          'Too many attempts. Wait a while and try again.',
+        'signup_disabled' => 'New accounts are turned off right now.',
+        'email_address_invalid' ||
+        'email_address_not_authorized' => 'This email address cannot be used.',
+        _ => 'Something went wrong. Please try again.',
+      });
+    }
+  }, messages: const {'PGRST116': 'This account has no profile.'});
+}

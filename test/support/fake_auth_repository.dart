@@ -1,0 +1,48 @@
+import 'dart:async';
+
+import 'package:pratical/features/auth/model/account.dart';
+import 'package:pratical/features/auth/model/auth_repository.dart';
+
+const testAccount = Account(
+  id: 'user-1',
+  name: 'Aina',
+  email: 'aina@example.com',
+  currency: 'MYR',
+);
+
+class FakeAuthRepository implements AuthRepository {
+  final ended = StreamController<void>.broadcast(sync: true);
+  final calls = <String>[];
+  Account? saved;
+  bool confirmEmail = false;
+  Object? error;
+  Completer<void>? gate;
+  SignUpDraft? draft;
+
+  Future<T> _run<T>(String call, T result) async {
+    calls.add(call);
+    await gate?.future;
+    if (error != null) throw error!;
+    return result;
+  }
+
+  @override
+  Future<Account?> restore() => _run('restore', saved);
+  @override
+  Future<Account> signIn(String email, String password) =>
+      _run('signIn $email', testAccount);
+  @override
+  Future<Account?> signUp(SignUpDraft draft) {
+    this.draft = draft;
+    return _run('signUp', confirmEmail ? null : testAccount);
+  }
+
+  @override
+  Future<void> signOut() async {
+    await _run('signOut', null);
+    ended.add(null);
+  }
+
+  @override
+  Stream<void> get sessionEnded => ended.stream;
+}

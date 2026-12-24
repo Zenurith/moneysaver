@@ -1,0 +1,81 @@
+# Architecture
+
+Model-View-Presenter with repository interfaces.
+
+```
+View -> Presenter -> Repository interface <- data/ implementation -> Supabase or device
+```
+
+## Folders in `lib/`
+
+| Folder | Contains |
+| --- | --- |
+| `main.dart` | Entry point, theme, choice between sign-in and home |
+| `config/` | Supabase URL and publishable key |
+| `composition/` | `createPresenters()`, the only place concrete `data/` classes are created |
+| `core/model/` | Types shared by features, such as `AppFailure` |
+| `core/presentation/` | `Presenter` base class and `AppPresenters` |
+| `core/view/` | `PresenterBuilder` and shared view helpers |
+| `models/` | Finance types, plus money and date helpers |
+| `features/<name>/model/` | Repository interface and pure rules for one feature |
+| `features/<name>/presenter/` | Presenter and its state |
+| `data/` | Repository implementations and device adapters |
+| `views/` | Screens, panels and editors |
+| `widgets/` | Reusable widgets such as charts |
+
+Tests mirror these paths under `test/`.
+
+## Core pieces
+
+- **`Presenter<S>`** holds the current `state`, publishes changes on `states`, and sends one-off events on `effects`. It ignores `emit()` after disposal.
+- **`ActionPresenter`** is for simple save and delete actions. `perform()` blocks double submission, sets busy and error, then sends `DataChanged`.
+- **`PresenterBuilder`** rebuilds a widget when a presenter's state changes.
+- **`AppPresenters`** owns every presenter and handles communication between them. For example, a saved transaction refreshes the overview. Presenters do not call each other directly.
+
+## Conventions
+
+- **Money:** positive `int` minor units. `minorUnits('15.50')` gives `1550`. Income or expense comes from `type`, not the sign.
+- **Dates:** `yyyy-MM-dd` for days and `yyyy-MM` for budget periods, using `dateOf()` and `periodOf()`.
+- **Validation:** pure static functions that return an error message or `null`, in the feature's `model/`. Presenters check again before saving.
+- **Input:** pass user input as a typed draft, such as `CategoryDraft`.
+- **Stale results:** a presenter with per-user data has `setAccount()` and a generation counter. After each `await`, discard the result if the generation changed.
+- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
+
+## Supabase
+
+- `createPresenters()` starts Supabase. Only it and `data/` import the package.
+- `guardSupabase()` turns Supabase errors into `AppFailure` messages that are safe to show. Repositories wrap every call in it.
+- Sessions are kept in secure storage by `SecureSessionStorage`.
+- Row Level Security limits each user to their own rows. The database fills in `user_id`.
+- Totals are added up in the database (`monthly_totals`), because the API returns at most 1,000 rows per request.
+- A database trigger creates the profile and default categories at sign-up.
+- Email confirmation is on, so sign-up may return no account until the link is opened.
+
+## Adding a feature
+
+1. Define the repository interface and rules in `features/<name>/model/`.
+2. Write the presenter and immutable state in `features/<name>/presenter/`.
+3. Test the presenter with a fake repository.
+4. Implement the repository in `data/`.
+5. Wire it up in `AppPresenters` and `createPresenters()`.
+6. Build the screen in `views/`, covering loading, empty, error and data states.
+7. Update `docs/ROADMAP.md`.
+
+## Design choices
+
+- **Material import:** `package:material_ui/material_ui.dart`.
+- **Theme colours:** in `core/view/app_theme.dart`. Category icons and colours are in `core/view/category_style.dart`.
+- **Contracts** live with their feature. Only types used by several features go in `core/model/` or `models/`.
+- **Small screen files:** each tab has its own file.
+- **Typed models:** prefer them over raw `Json` maps in state.
+
+## Packages
+
+| Package | Used for |
+| --- | --- |
+| `supabase_flutter` | Database and sign-in |
+| `flutter_secure_storage` | Saved session |
+| `intl` | Money and date formatting |
+| `http` (tests only) | Fake server responses |
+
+Likely later: `flutter_local_notifications` and `timezone` for reminders, `file_picker` for CSV import and export.

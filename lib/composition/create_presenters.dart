@@ -1,0 +1,35 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../config/app_config.dart';
+import '../core/presentation/app_presenters.dart';
+import '../data/secure_session_storage.dart';
+import '../data/supabase_auth_repository.dart';
+import '../data/supabase_category_repository.dart';
+import '../data/supabase_overview_repository.dart';
+import '../data/supabase_transaction_repository.dart';
+
+Future<AppPresenters> createPresenters() async {
+  const storage = FlutterSecureStorage();
+  final supabase = await Supabase.initialize(
+    url: AppConfig.supabaseUrl,
+    publishableKey: AppConfig.supabasePublishableKey,
+    authOptions: const FlutterAuthClientOptions(
+      localStorage: SecureSessionStorage(storage),
+      pkceAsyncStorage: SecureCodeStorage(storage),
+      // Confirmation links open in the browser, not in the app.
+      detectSessionInUri: false,
+    ),
+    debug: false,
+  );
+  final transactions = SupabaseTransactionRepository(supabase.client);
+  return AppPresenters(
+    authRepository: SupabaseAuthRepository(supabase.client),
+    categoryRepository: SupabaseCategoryRepository(supabase.client),
+    transactionRepository: transactions,
+    overviewRepository: SupabaseOverviewRepository(
+      supabase.client,
+      transactions,
+    ),
+  );
+}

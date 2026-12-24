@@ -1,0 +1,71 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'composition/create_presenters.dart';
+import 'core/presentation/app_presenters.dart';
+import 'core/view/app_theme.dart';
+import 'core/view/presenter_builder.dart';
+import 'views/auth_screen.dart';
+import 'views/home_screen.dart';
+import 'views/start_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(MoneySaverApp(presenters: await createPresenters()));
+}
+
+class MoneySaverApp extends StatefulWidget {
+  final AppPresenters presenters;
+  const MoneySaverApp({super.key, required this.presenters});
+
+  @override
+  State<MoneySaverApp> createState() => _MoneySaverAppState();
+}
+
+class _MoneySaverAppState extends State<MoneySaverApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+  late final StreamSubscription<Object?> _authStates;
+
+  @override
+  void initState() {
+    super.initState();
+    // Screens opened on top of home must not outlive the session.
+    _authStates = widget.presenters.auth.states.listen((state) {
+      if (state.account == null) {
+        _navigator.currentState?.popUntil((route) => route.isFirst);
+      }
+    });
+    widget.presenters.initialize();
+  }
+
+  @override
+  void dispose() {
+    _authStates.cancel();
+    widget.presenters.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: _navigator,
+    title: appName,
+    debugShowCheckedModeBanner: false,
+    theme: buildAppTheme(),
+    home: PresenterBuilder(
+      presenter: widget.presenters.auth,
+      builder: (context, state) {
+        final auth = widget.presenters.auth;
+        if (state.starting) return StartScreen(presenter: auth);
+        final account = state.account;
+        return account == null
+            ? AuthScreen(presenter: auth)
+            // Keyed so nothing on screen carries over between accounts.
+            : HomeScreen(
+                key: ValueKey(account.id),
+                presenters: widget.presenters,
+              );
+      },
+    ),
+  );
+}

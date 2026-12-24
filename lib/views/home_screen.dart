@@ -1,0 +1,145 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/presentation/app_presenters.dart';
+import '../core/view/app_theme.dart';
+import 'budgets_tab.dart';
+import 'overview_tab.dart';
+import 'reports_tab.dart';
+import 'settings_tab.dart';
+import 'transactions_tab.dart';
+
+const _tabs = [
+  (title: 'Overview', icon: Icons.grid_view_rounded),
+  (title: 'Transactions', icon: Icons.swap_horiz_rounded),
+  (title: 'Budgets', icon: Icons.donut_large_rounded),
+  (title: 'Reports', icon: Icons.bar_chart_rounded),
+  (title: 'Settings', icon: Icons.tune_rounded),
+];
+
+/// Five-tab layout: bottom bar on narrow screens, sidebar on wide ones.
+class HomeScreen extends StatefulWidget {
+  static const wideBreakpoint = 1000.0;
+  final AppPresenters presenters;
+  const HomeScreen({super.key, required this.presenters});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _page = 0;
+
+  void _select(int page) => setState(() => _page = page);
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= HomeScreen.wideBreakpoint;
+    return Scaffold(
+      body: SafeArea(
+        child: Row(
+          children: [
+            if (wide) _Sidebar(page: _page, onSelect: _select),
+            Expanded(
+              // Keyed so tab state survives crossing the breakpoint.
+              key: const ValueKey('content'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                    child: Text(
+                      _tabs[_page].title,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ),
+                  Expanded(
+                    child: IndexedStack(
+                      index: _page,
+                      sizing: StackFit.expand,
+                      children: [
+                        OverviewTab(
+                          presenters: widget.presenters,
+                          onShowTransactions: () => _select(1),
+                        ),
+                        TransactionsTab(presenters: widget.presenters),
+                        const BudgetsTab(),
+                        const ReportsTab(),
+                        SettingsTab(presenters: widget.presenters),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: _page,
+              onDestinationSelected: _select,
+              destinations: [
+                for (final tab in _tabs)
+                  NavigationDestination(icon: Icon(tab.icon), label: tab.title),
+              ],
+            ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  final int page;
+  final ValueChanged<int> onSelect;
+  const _Sidebar({required this.page, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 224,
+    child: Material(
+      color: Colors.white,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 34),
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(left: 12, bottom: 40),
+            child: Row(
+              children: [
+                Icon(Icons.savings_rounded, color: green, size: 30),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    appName,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: ink,
+                      letterSpacing: -.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final (i, tab) in _tabs.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                selected: page == i,
+                selectedTileColor: selectedFill,
+                selectedColor: green,
+                textColor: mutedInk,
+                iconColor: mutedInk,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                leading: Icon(tab.icon, size: 21),
+                title: Text(tab.title),
+                onTap: () => onSelect(i),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
