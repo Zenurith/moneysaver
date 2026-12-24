@@ -39,7 +39,7 @@ Tests mirror these paths under `test/`.
 - **Validation:** pure static functions that return an error message or `null`, in the feature's `model/`. Presenters check again before saving.
 - **Input:** pass user input as a typed draft, such as `CategoryDraft`.
 - **Stale results:** a presenter with per-user data has `setAccount()` and a generation counter. After each `await`, discard the result if the generation changed.
-- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Bills and savings goals open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
+- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Bills, savings goals and "Can I afford it?" open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
 
 ## Supabase
 
@@ -62,6 +62,19 @@ Tests mirror these paths under `test/`.
 - Overdue bills share one reminder a day, scheduled 30 days ahead and renewed whenever the app opens. At most 60 reminders wait at a time, because of an iPhone limit.
 - They leave out amounts, because they can appear on the lock screen.
 - The settings are kept on the device in secure storage.
+
+## Affordability
+
+- `Affordability` holds the rules, in the app and without AI. Repayments under 40% of income are low risk, 40% and up is moderate, and 60% and up is high. Having less than nothing left is always high.
+- Percentages are whole tenths, rounded down, so a figure never shows a limit it has not reached.
+- The form starts with the averages from the last months in Reports. What the user enters is not saved or sent.
+
+## Financial helper
+
+- The Edge Function `supabase/functions/financial-helper/` holds the Gemini key. It accepts only percentages, a risk level and one of three ready-made questions, and builds the text for Gemini itself, so nobody can use it to send anything else.
+- `count_advice_request()` allows each user 10 requests a day. Calling it with the user's own token is also the check that they are signed in.
+- `AdvicePresenter` sends nothing until the user agrees. The agreement is kept on the device, per account. `AppPresenters` passes it each new result, which clears the old answers.
+- The function asks Google not to store the request, and logs only status codes. Errors are the codes `signed_out`, `invalid`, `daily_limit` and `unavailable`.
 
 ## Adding a feature
 

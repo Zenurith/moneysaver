@@ -30,11 +30,12 @@ void main() {
       (DateTime(2026, 8), const []),
       (DateTime(2026, 9), [spent('food', 100)]),
       (DateTime(2026, 10), const []),
-      (DateTime(2026, 11), [spent('food', 201)]),
+      (DateTime(2026, 11), [spent('food', 201), earned(900)]),
       (DateTime(2026, 12), [spent('food', 9999)]),
     ]);
     expect(report.fullMonths, hasLength(3));
     expect(report.averageSpending, 100);
+    expect(report.averageIncome, 300);
   });
 
   test('has no average in the first month', () {

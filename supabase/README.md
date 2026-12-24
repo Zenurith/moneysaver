@@ -13,6 +13,7 @@ These build the database. Run each one **once**, in this order. They contain no 
 | `migrations/20261224200000_delete_account.sql` | Lets users delete their own account | Yes, December 2026 |
 | `migrations/20261224300000_savings_goals.sql` | Savings goals, and money added or taken out | Yes, December 2026 |
 | `migrations/20261224400000_bills.sql` | Bills, and paying them as transactions | Yes, December 2026 |
+| `migrations/20261225000000_advice_limit.sql` | The daily limit for the financial helper | Yes, December 2026 |
 
 - Never edit a file that has been run. Add a new one, so this folder always matches the live database.
 - To set up a new Supabase project, run them all from top to bottom, then run the access check.
@@ -22,6 +23,18 @@ These build the database. Run each one **once**, in this order. They contain no 
 `tests/access_check.sql` checks that users can only reach their own data. It is safe to run at any time, because it undoes everything it does. Run it after every new migration.
 
 Expected result: `PASS: users can only reach their own data`
+
+## Edge Functions
+
+Code that runs on Supabase's servers, so it can use keys the app must not hold.
+
+| Function | What it does | Secret it needs | Deployed |
+| --- | --- | --- | --- |
+| `financial-helper` | Asks Gemini to explain a "Can I afford it?" result | `GEMINI_API_KEY` | Yes, December 2026 |
+
+- **Deploy:** run its migration first. Then Edge Functions -> Deploy a new function -> Via Editor. Name it exactly as above, replace the code with its `index.ts`, and press Deploy function. The dashboard keeps no history, so always change the file here first.
+- **Secrets:** Edge Functions -> Secrets. Never save them in this project.
+- **Test on this computer:** `node --test supabase/tests/financial_helper.test.mjs`. It does not call Supabase or Gemini.
 
 ## Emails
 

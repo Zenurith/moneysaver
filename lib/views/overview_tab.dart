@@ -16,6 +16,7 @@ import '../widgets/savings_card.dart';
 import '../widgets/section_card.dart';
 import '../widgets/spending_bars.dart';
 import '../widgets/transaction_tile.dart';
+import 'affordability_screen.dart';
 import 'bills_screen.dart';
 import 'savings_screen.dart';
 import 'transaction_editor.dart';
@@ -201,8 +202,35 @@ class OverviewTab extends StatelessWidget {
         ),
       );
 
-  /// Bills and savings goals, side by side where there is room.
-  Widget _shortcuts(BuildContext context) => LayoutBuilder(
+  Widget _shortcuts(BuildContext context) => Column(
+    children: [
+      _billsAndSavings(context),
+      const SizedBox(height: 12),
+      _affordability(context),
+    ],
+  );
+
+  Widget _affordability(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      leading: const Icon(Icons.calculate_rounded),
+      title: const Text('Can I afford it?'),
+      subtitle: const Text('Check a new loan or instalment'),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () {
+        presenters.affordability.open();
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => AffordabilityScreen(presenters: presenters),
+          ),
+        );
+      },
+    ),
+  );
+
+  /// Side by side where there is room.
+  Widget _billsAndSavings(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => constraints.maxWidth < 600
         ? Column(
             children: [

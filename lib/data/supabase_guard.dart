@@ -9,9 +9,10 @@ import '../core/model/app_failure.dart';
 Future<T> guardSupabase<T>(
   Future<T> Function() action, {
   Map<String, String> messages = const {},
+  Duration timeout = const Duration(seconds: 20),
 }) async {
   try {
-    return await action().timeout(const Duration(seconds: 20));
+    return await action().timeout(timeout);
   } on AppFailure {
     rethrow;
   } on AuthRetryableFetchException catch (error) {

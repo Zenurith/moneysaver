@@ -35,6 +35,7 @@ begin
     values (b_bill, b, 'Rent', b_food, 100, 'monthly', '2026-12-31', 31);
   insert into public.bill_payments (id, user_id, bill_id, due_date)
     values (gen_random_uuid(), b, b_bill, '2026-11-30');
+  insert into public.advice_usage (user_id, day, requests) values (b, '2026-12-24', 3);
 
   -- Act as user A.
   perform set_config('request.jwt.claims',
@@ -133,13 +134,37 @@ begin
   exception when sqlstate 'MS001' then null;
   end;
 
+  -- Advice: ten requests a day, and only the function can reach the count.
+  for i in 1..10 loop
+    assert public.count_advice_request(), 'advice is refused too early';
+  end loop;
+  assert not public.count_advice_request(), 'the daily advice limit does not work';
+  begin
+    perform 1 from public.advice_usage;
+    raise exception 'A can read advice usage';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.advice_usage;
+    raise exception 'A can reset the advice limit';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  select requests into n from public.advice_usage where user_id = a;
+  assert n = 10, 'refused advice requests are counted';
+  select requests into n from public.advice_usage where user_id = b;
+  assert n = 3, 'A''s advice requests count for B';
+  update public.advice_usage set day = day - 1 where user_id = a;
+  set local role authenticated;
+  assert public.count_advice_request(), 'the advice limit does not end the next day';
+
   -- Act as a visitor who is not signed in.
   reset role;
   perform set_config('request.jwt.claims', '{"role": "anon"}', true);
   perform set_config('request.jwt.claim.sub', '', true);
   set local role anon;
   foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals',
-    'savings_entries', 'bills', 'bill_payments'] loop
+    'savings_entries', 'bills', 'bill_payments', 'advice_usage'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -166,6 +191,11 @@ begin
     raise exception 'visitors can undo payments';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.count_advice_request();
+    raise exception 'visitors can ask for advice';
+  exception when insufficient_privilege then null;
+  end;
   reset role;
 
   -- A deletes their account. All of A's data goes, and B keeps theirs.
@@ -180,7 +210,7 @@ begin
   select count(*) into n from public.profiles where id = a;
   assert n = 0, 'deleted account left its profile behind';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
-    'savings_entries', 'bills', 'bill_payments'] loop
+    'savings_entries', 'bills', 'bill_payments', 'advice_usage'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
     assert n = 0, 'deleted account left data behind in ' || t;
     execute format('select count(*) from public.%I where user_id = $1', t) into n using b;

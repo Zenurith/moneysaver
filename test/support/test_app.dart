@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/presentation/app_presenters.dart';
 import 'package:pratical/main.dart';
 
+import 'fake_advice_repository.dart';
 import 'fake_appearance_repository.dart';
 import 'fake_auth_repository.dart';
 import 'fake_bill_repository.dart';
@@ -30,6 +31,8 @@ Future<void> openTestApp(
   FakeReminderRepository? reminders,
   FakeFileSharer? sharer,
   FakeAppearanceRepository? appearance,
+  FakeAdviceRepository? advice,
+  FakeAdviceConsentRepository? consent,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
   tester.view.devicePixelRatio = 1;
@@ -49,6 +52,8 @@ Future<void> openTestApp(
         reminderRepository: reminders ?? FakeReminderRepository(),
         appearanceRepository: appearance ?? FakeAppearanceRepository(),
         fileSharer: sharer ?? FakeFileSharer(),
+        adviceRepository: advice ?? FakeAdviceRepository(),
+        adviceConsentRepository: consent ?? FakeAdviceConsentRepository(),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),
     ),

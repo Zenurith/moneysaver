@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../../features/advice/model/advice_repository.dart';
+import '../../features/advice/presenter/advice_presenter.dart';
+import '../../features/affordability/presenter/affordability_presenter.dart';
 import '../../features/appearance/model/appearance_repository.dart';
 import '../../features/appearance/presenter/appearance_presenter.dart';
 import '../../features/auth/model/auth_repository.dart';
@@ -39,6 +42,8 @@ class AppPresenters {
   final BillPresenter bills;
   final ReminderPresenter reminders;
   final ExportPresenter export;
+  final AffordabilityPresenter affordability;
+  final AdvicePresenter advice;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   AppPresenters({
@@ -53,6 +58,8 @@ class AppPresenters {
     required ReminderRepository reminderRepository,
     required AppearanceRepository appearanceRepository,
     required FileSharer fileSharer,
+    required AdviceRepository adviceRepository,
+    required AdviceConsentRepository adviceConsentRepository,
     DateTime Function()? now,
   }) : appearance = AppearancePresenter(appearanceRepository),
        auth = AuthPresenter(authRepository),
@@ -70,7 +77,9 @@ class AppPresenters {
          categoryRepository,
          fileSharer,
          now: now,
-       ) {
+       ),
+       affordability = AffordabilityPresenter(reportRepository, now: now),
+       advice = AdvicePresenter(adviceRepository, adviceConsentRepository) {
     _subscriptions.addAll([
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
@@ -82,9 +91,12 @@ class AppPresenters {
         savings.setAccount(state.account?.id);
         bills.setAccount(state.account?.id);
         export.setAccount(state.account?.id);
+        affordability.setAccount(state.account?.id);
+        advice.setAccount(state.account?.id);
         // While starting, or offline at the start, reminders stay as they are.
         if (!state.starting) reminders.setAccount(state.account?.id);
       }),
+      affordability.states.listen((state) => advice.setResult(state.result)),
       bills.states.listen((state) => reminders.setBills(state.bills)),
       transactions.effects.listen((effect) {
         if (effect is! DataChanged) return;
@@ -146,5 +158,7 @@ class AppPresenters {
     bills.dispose();
     reminders.dispose();
     export.dispose();
+    affordability.dispose();
+    advice.dispose();
   }
 }

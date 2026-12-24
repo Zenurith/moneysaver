@@ -71,10 +71,15 @@ class Report {
       .toList();
 
   /// Average spending per full month, or null when there is none yet.
-  int? get averageSpending {
+  int? get averageSpending => _average((month) => month.spending);
+
+  /// Average income per full month, or null when there is none yet.
+  int? get averageIncome => _average((month) => month.income);
+
+  int? _average(int Function(ReportMonth) amount) {
     final full = fullMonths;
     if (full.isEmpty) return null;
-    final total = full.fold(0, (sum, month) => sum + month.spending);
+    final total = full.fold(0, (sum, month) => sum + amount(month));
     return (total / full.length).round();
   }
 }
