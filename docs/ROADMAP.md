@@ -33,7 +33,7 @@ Ideas for after version 1.
 - [ ] Debt planner
 - [ ] Financial helper
 - [ ] Records: balances, CSV import, history and undo
-- [ ] Data export: the app is done, saving transactions as a CSV file. Remaining: try it on the phone.
+- [x] Data export: transactions as a CSV file, through the share menu
 - [ ] Password reset (paused on 24 December 2026): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
 - [x] Account deletion, confirmed with the password
 - [ ] Email confirmation by code, instead of a link to `localhost:3000`

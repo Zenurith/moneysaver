@@ -87,7 +87,7 @@ class RemindersScreen extends StatelessWidget {
                       'because they can appear on your lock screen. Your '
                       'phone may deliver them up to an hour late to save '
                       'battery. This setting is for this device only.',
-                      style: TextStyle(color: mutedInk),
+                      style: TextStyle(color: textMuted),
                     ),
                   ],
                 ),

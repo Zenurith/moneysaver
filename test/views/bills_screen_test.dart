@@ -17,7 +17,7 @@ void main() {
 
   Future<void> start(
     WidgetTester tester, {
-    Size size = const Size(360, 1000),
+    Size size = const Size(360, 1300),
   }) =>
       openTestApp(tester, size: size, transactions: transactions, bills: bills);
   Future<void> open(WidgetTester tester) async {

@@ -165,7 +165,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
           message,
           style: TextStyle(
             color: state.error == null
-                ? green
+                ? textPrimary
                 : Theme.of(context).colorScheme.error,
           ),
         ),

@@ -33,6 +33,7 @@ class ExportScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               SegmentedButton<bool>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: false, label: Text('Everything')),
                   ButtonSegment(value: true, label: Text('One month')),
@@ -71,7 +72,7 @@ class ExportScreen extends StatelessWidget {
               const Text(
                 'The file is not locked. Anyone who has it can read your '
                 'transactions, so choose carefully where you save or send it.',
-                style: TextStyle(color: mutedInk),
+                style: TextStyle(color: textMuted),
               ),
             ],
           ),

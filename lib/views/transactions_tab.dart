@@ -10,6 +10,7 @@ import '../features/transactions/model/transaction.dart';
 import '../features/transactions/presenter/transaction_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/mono_label.dart';
 import '../widgets/transaction_tile.dart';
 import 'transaction_editor.dart';
 import 'transaction_filters.dart';
@@ -69,15 +70,9 @@ class TransactionsTab extends StatelessWidget {
               if (newDay) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 24, bottom: 8),
-                  child: Text(
-                    dayLabel(item.date),
-                    style: const TextStyle(
-                      color: mutedInk,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  child: MonoLabel(dayLabel(item.date)),
                 ),
-                // A darker rule starts each day, like a passbook page.
+                // A brighter rule starts each day.
                 const Divider(color: controlOutline),
               ] else
                 const Divider(),

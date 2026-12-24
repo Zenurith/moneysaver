@@ -44,11 +44,7 @@ class TransactionTile extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text(
             '${income ? '+' : '-'}${money(transaction.amount, currency)}',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: income ? green : ink,
-            ),
+            style: dataText.copyWith(color: textPrimary),
           ),
         ),
       ),

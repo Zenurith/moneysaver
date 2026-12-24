@@ -28,7 +28,7 @@ class BudgetCard extends StatelessWidget {
     // Colour always comes with an icon and words.
     final (color, icon, message) = switch (progress.status) {
       BudgetStatus.onTrack => (
-        green,
+        signal,
         Icons.check_circle_outline_rounded,
         '$amount left',
       ),
@@ -60,8 +60,8 @@ class BudgetCard extends StatelessWidget {
                         : categoryIcon(category?.icon ?? ''),
                     size: 20,
                     color: overall
-                        ? green
-                        : categoryColor(category?.color ?? ''),
+                        ? signal
+                        : categoryIconColor(category?.color ?? ''),
                   ),
                   const SizedBox(width: 8),
                   Expanded(

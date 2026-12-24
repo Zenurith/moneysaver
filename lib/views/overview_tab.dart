@@ -107,7 +107,7 @@ class OverviewTab extends StatelessWidget {
         _shortcuts(context),
       ] else ...[
         MonthCover(summary: summary, currency: _currency),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         _shortcuts(context),
         if (summary.spendingByCategory.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -158,24 +158,16 @@ class OverviewTab extends StatelessWidget {
     ];
   }
 
-  /// Bills and savings goals, side by side where there is room.
-  Widget _shortcuts(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => constraints.maxWidth < 600
-        ? Column(
-            children: [
-              _bills(context),
-              const SizedBox(height: 12),
-              _savings(context),
-            ],
-          )
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _bills(context)),
-              const SizedBox(width: 16),
-              Expanded(child: _savings(context)),
-            ],
-          ),
+  /// Bills and savings goals side by side, both as tall as the taller one.
+  Widget _shortcuts(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _bills(context)),
+        const SizedBox(width: 12),
+        Expanded(child: _savings(context)),
+      ],
+    ),
   );
 
   Widget _bills(BuildContext context) => PresenterBuilder(

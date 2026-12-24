@@ -115,7 +115,7 @@ class _CategoryEditorState extends State<CategoryEditor> {
                       tooltip: style.label,
                       isSelected: _icon == name,
                       style: IconButton.styleFrom(
-                        backgroundColor: _icon == name ? selectedFill : null,
+                        backgroundColor: _icon == name ? steel : null,
                       ),
                       onPressed: () => setState(() => _icon = name),
                       icon: Icon(style.icon),

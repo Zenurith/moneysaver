@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/view/app_theme.dart';
 import '../features/savings/presenter/savings_presenter.dart';
 import '../models/finance.dart';
+import 'feature_tile.dart';
 
 /// Opens the savings goals and sums them up.
 class SavingsCard extends StatelessWidget {
@@ -19,24 +20,19 @@ class SavingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final goals = state.goals;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: const Icon(Icons.savings_rounded, color: green),
-        title: const Text('Savings goals'),
-        subtitle: Text(
-          goals == null
-              ? state.loadError == null
-                    ? 'Loading…'
-                    : 'Could not load. Tap to try again.'
-              : goals.isEmpty
-              ? 'Set your first goal'
-              : '${money(state.totalSaved, currency)} saved in '
-                    '${goals.length} ${goals.length == 1 ? 'goal' : 'goals'}',
-        ),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: onTap,
-      ),
+    return FeatureTile(
+      color: periwinkle,
+      icon: Icons.savings_rounded,
+      title: 'Savings goals',
+      message: goals == null
+          ? state.loadError == null
+                ? 'Loading…'
+                : 'Could not load. Tap to try again.'
+          : goals.isEmpty
+          ? 'Set your first goal'
+          : '${money(state.totalSaved, currency)} saved in '
+                '${goals.length} ${goals.length == 1 ? 'goal' : 'goals'}',
+      onTap: onTap,
     );
   }
 }

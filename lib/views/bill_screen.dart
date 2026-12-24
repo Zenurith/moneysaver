@@ -158,11 +158,11 @@ class BillScreen extends StatelessWidget {
         'Due ${dayLabel(date!)}',
       ),
       BillStatus.later => (
-        green,
+        signal,
         Icons.schedule_rounded,
         'Due ${dayLabel(date!)}',
       ),
-      BillStatus.paid => (green, Icons.check_circle_outline_rounded, 'Paid'),
+      BillStatus.paid => (signal, Icons.check_circle_outline_rounded, 'Paid'),
     };
     return Card(
       child: Padding(
@@ -179,7 +179,7 @@ class BillScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(bill.repeat.label, style: const TextStyle(color: mutedInk)),
+            Text(bill.repeat.label, style: const TextStyle(color: textMuted)),
             const SizedBox(height: 12),
             Row(
               children: [

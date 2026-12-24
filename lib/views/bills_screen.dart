@@ -101,7 +101,7 @@ class BillsScreen extends StatelessWidget {
           Text(
             'Repeating bills come to about ${money(commitment, _currency)} '
             'a month.',
-            style: const TextStyle(color: mutedInk),
+            style: const TextStyle(color: textMuted),
           ),
         for (final (status, title) in const [
           (BillStatus.overdue, 'Overdue'),

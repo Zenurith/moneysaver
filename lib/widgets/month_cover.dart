@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../core/view/app_theme.dart';
 import '../features/overview/model/month_summary.dart';
 import '../models/finance.dart';
+import 'mono_label.dart';
 
-/// What is left of the month on a passbook cover, with the income and spending
+/// What is left of the month on a colour panel, with the income and spending
 /// it comes from in ruled lines.
 class MonthCover extends StatelessWidget {
   static const _wide = 560.0;
@@ -17,8 +18,8 @@ class MonthCover extends StatelessWidget {
     // The last ruled line brings some space of its own.
     padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
     decoration: BoxDecoration(
-      color: cover,
-      borderRadius: BorderRadius.circular(cardRadius),
+      color: iris,
+      borderRadius: BorderRadius.circular(tileRadius),
     ),
     child: LayoutBuilder(
       builder: (context, constraints) => constraints.maxWidth < _wide
@@ -45,17 +46,17 @@ class MonthCover extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              MonoLabel(
                 summary.left < 0 ? 'Overspent by' : 'Left over',
-                style: const TextStyle(color: onCoverMuted),
+                color: onTile,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 12),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   money(summary.left.abs(), currency),
                   style: Theme.of(context).textTheme.headlineLarge
-                      ?.copyWith(color: onCover),
+                      ?.copyWith(color: onTile),
                 ),
               ),
             ],
@@ -68,15 +69,15 @@ class MonthCover extends StatelessWidget {
             child: LinearProgressIndicator(
               value: (spending / income).clamp(0, 1).toDouble(),
               minHeight: 4,
-              color: onCover,
-              backgroundColor: coverLine,
+              color: onTile,
+              backgroundColor: tileLine,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             '${spending * 100 ~/ income}% of income spent',
-            style: const TextStyle(color: onCoverMuted, fontSize: 13),
+            style: const TextStyle(color: onTile, fontSize: 13),
           ),
         ],
       ],
@@ -85,9 +86,9 @@ class MonthCover extends StatelessWidget {
 
   Widget _lines() => Column(
     children: [
-      const Divider(color: coverLine),
+      const Divider(color: tileLine),
       _line('Income', Icons.south_west_rounded, summary.income),
-      const Divider(color: coverLine),
+      const Divider(color: tileLine),
       _line('Spending', Icons.north_east_rounded, summary.spending),
     ],
   );
@@ -97,9 +98,9 @@ class MonthCover extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: onCoverMuted),
+          Icon(icon, size: 16, color: onTile),
           const SizedBox(width: 8),
-          Text(label, style: const TextStyle(color: onCoverMuted)),
+          Text(label, style: const TextStyle(color: onTile)),
           const SizedBox(width: 16),
           Expanded(
             child: FittedBox(
@@ -107,11 +108,7 @@ class MonthCover extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: Text(
                 money(value, currency),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: onCover,
-                ),
+                style: dataText.copyWith(fontSize: 16, color: onTile),
               ),
             ),
           ),

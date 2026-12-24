@@ -7,6 +7,7 @@ import '../core/view/category_style.dart';
 import '../features/categories/model/category.dart';
 import '../models/category_total.dart';
 import '../models/finance.dart';
+import 'income_spending_chart.dart';
 
 /// Spending per category, largest first. Only the largest bar has the accent
 /// colour, because length carries the meaning; every amount is also written out.
@@ -62,7 +63,7 @@ class _SpendingBarsState extends State<SpendingBars> {
                 Icon(
                   categoryIcon(category?.icon ?? ''),
                   size: 18,
-                  color: categoryColor(category?.color ?? ''),
+                  color: categoryIconColor(category?.color ?? ''),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -80,7 +81,7 @@ class _SpendingBarsState extends State<SpendingBars> {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       money(total.amount, widget.currency),
-                      style: const TextStyle(fontWeight: FontWeight.w500),
+                      style: dataText,
                     ),
                   ),
                 ),
@@ -89,7 +90,7 @@ class _SpendingBarsState extends State<SpendingBars> {
                   child: Text(
                     percent < 1 ? '<1%' : '${percent.round()}%',
                     textAlign: TextAlign.end,
-                    style: const TextStyle(color: mutedInk),
+                    style: const TextStyle(color: textMuted),
                   ),
                 ),
               ],
@@ -103,7 +104,9 @@ class _SpendingBarsState extends State<SpendingBars> {
                   height: 4,
                   constraints: const BoxConstraints(minWidth: 2),
                   decoration: BoxDecoration(
-                    color: total.amount == largest ? green : quietBar,
+                    color: total.amount == largest
+                        ? IncomeSpendingChart.spendingColor
+                        : quietBar,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

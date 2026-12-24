@@ -18,7 +18,7 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
-    Size size = const Size(360, 1100),
+    Size size = const Size(360, 1300),
     FakeCategoryRepository? categories,
   }) => openTestApp(
     tester,
@@ -43,7 +43,7 @@ void main() {
   testWidgets('shows totals, shares and recent transactions', (tester) async {
     addSamples();
     await open(tester);
-    expect(find.text('Left over'), findsOneWidget);
+    expect(find.text('LEFT OVER'), findsOneWidget);
     expect(find.text('RM 2,900.00'), findsOneWidget);
     expect(find.text('3% of income spent'), findsOneWidget);
     expect(find.text('RM 3,000.00'), findsOneWidget);
@@ -56,7 +56,7 @@ void main() {
   testWidgets('says so when spending exceeds income', (tester) async {
     transactions.put(testTransaction('a', amount: 2500));
     await open(tester);
-    expect(find.text('Overspent by'), findsOneWidget);
+    expect(find.text('OVERSPENT BY'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
     expect(find.textContaining('of income spent'), findsNothing);
   });
@@ -115,7 +115,7 @@ void main() {
     expect(find.text('No connection'), findsOneWidget);
     overview.error = null;
     await tapOn(tester, find.text('Try again'));
-    expect(find.text('Left over'), findsOneWidget);
+    expect(find.text('LEFT OVER'), findsOneWidget);
   });
 
   testWidgets('fits a small phone with large amounts', (tester) async {

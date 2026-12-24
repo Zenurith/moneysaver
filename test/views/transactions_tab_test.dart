@@ -44,7 +44,7 @@ void main() {
     expect(find.text('Transaction saved'), findsOneWidget);
     expect(find.text('-RM 15.50'), findsOneWidget);
     expect(find.text('Lunch'), findsOneWidget);
-    expect(find.text('Thu, 24 Dec 2026'), findsOneWidget);
+    expect(find.text('THU, 24 DEC 2026'), findsOneWidget);
     expect(repository.stored.values.single.amount, 1550);
   });
 

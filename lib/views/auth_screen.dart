@@ -85,22 +85,15 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _headline(context),
+                  const SizedBox(height: 40),
                   Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _cover(context),
-                        Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Form(
-                            key: _form,
-                            child: AutofillGroup(
-                              child: _fields(context, state),
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Form(
+                        key: _form,
+                        child: AutofillGroup(child: _fields(context, state)),
+                      ),
                     ),
                   ),
                 ],
@@ -112,26 +105,28 @@ class _AuthScreenState extends State<AuthScreen> {
     ),
   );
 
-  Widget _cover(BuildContext context) => Container(
-    color: cover,
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.savings_rounded, color: onCoverMuted, size: 32),
-        const SizedBox(height: 40),
-        Text(
-          appName,
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(color: onCover),
+  Widget _headline(BuildContext context) => Column(
+    children: [
+      Text.rich(
+        const TextSpan(
+          children: [
+            TextSpan(text: 'Money '),
+            TextSpan(
+              text: 'Saver',
+              style: TextStyle(fontStyle: FontStyle.italic),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
-        const Text(
-          'What came in, what went out and what is left',
-          style: TextStyle(color: onCoverMuted),
-        ),
-      ],
-    ),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.displaySmall,
+      ),
+      const SizedBox(height: 12),
+      const Text(
+        'What came in, what went out and what is left',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 16, color: textMuted),
+      ),
+    ],
   );
 
   Widget _fields(BuildContext context, AuthState state) => Column(
@@ -194,7 +189,7 @@ class _AuthScreenState extends State<AuthScreen> {
               message,
               style: TextStyle(
                 color: state.error == null
-                    ? green
+                    ? textPrimary
                     : Theme.of(context).colorScheme.error,
               ),
             ),

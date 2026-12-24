@@ -76,7 +76,9 @@ Tests mirror these paths under `test/`.
 ## Design choices
 
 - **Material import:** `package:material_ui/material_ui.dart`.
-- **Look:** a bank passbook. The month's result sits on a deep green cover (`MonthCover`), rows are separated by ruled lines (`RuledCard`), and everything else stays quiet. Use weights 400 and 500, spacing in steps of 4, and `pagePadding()` on screens opened on top of home.
+- **Look:** a dark gallery. Pages are near-black, cards step up in grey without shadows, and only a few `FeatureTile` panels and `MonthCover` carry colour. White buttons are the main actions. Keep `signal` for data, never text.
+- **Type:** Newsreader Light for headlines and big figures, Inter for the interface, Roboto Mono (`dataText`, `MonoLabel`) for amounts and small labels. The fonts and their licences are in `assets/fonts/`.
+- **Layout values:** spacing in steps of 4, and `pagePadding()` on screens opened on top of home.
 - **Theme colours:** in `core/view/app_theme.dart`. Category icons and colours are in `core/view/category_style.dart`.
 - **Contracts** live with their feature. Only types used by several features go in `core/model/` or `models/`.
 - **Charts** use the colours in `income_spending_chart.dart`, which were checked for contrast and colour blindness. Always show the amounts as text too.

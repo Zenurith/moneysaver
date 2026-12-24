@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// White card with a title above its content.
+/// Card with a title above its content.
 class SectionCard extends StatelessWidget {
   final String title;
   final Widget child;
@@ -14,7 +14,7 @@ class SectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           child,
         ],
       ),

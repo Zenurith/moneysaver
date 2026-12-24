@@ -4,6 +4,7 @@ import '../core/view/app_theme.dart';
 import '../features/bills/model/bill.dart';
 import '../features/bills/presenter/bill_presenter.dart';
 import '../models/finance.dart';
+import 'feature_tile.dart';
 
 /// Opens the bills and says what needs paying.
 class BillsCard extends StatelessWidget {
@@ -48,18 +49,12 @@ class BillsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final overdue = _with(BillStatus.overdue).isNotEmpty;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: Icon(
-          overdue ? Icons.warning_amber_rounded : Icons.receipt_long_rounded,
-          color: overdue ? Theme.of(context).colorScheme.error : green,
-        ),
-        title: const Text('Bills'),
-        subtitle: Text(_message),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: onTap,
-      ),
+    return FeatureTile(
+      color: orchid,
+      icon: overdue ? Icons.warning_amber_rounded : Icons.receipt_long_rounded,
+      title: 'Bills',
+      message: _message,
+      onTap: onTap,
     );
   }
 }

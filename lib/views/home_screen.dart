@@ -120,24 +120,20 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 240,
     child: Material(
-      color: Colors.white,
+      color: abyss,
       shape: const Border(right: BorderSide(color: outline)),
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 28),
         children: [
           const Padding(
             padding: EdgeInsets.only(left: 12, bottom: 24),
-            child: Row(
-              children: [
-                Icon(Icons.savings_rounded, color: green, size: 24),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    appName,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
-                  ),
-                ),
-              ],
+            child: Text(
+              appName,
+              style: TextStyle(
+                fontFamily: displayFont,
+                fontSize: 24,
+                fontWeight: FontWeight.w300,
+              ),
             ),
           ),
           for (final (i, tab) in _tabs.indexed)
@@ -148,10 +144,10 @@ class _Sidebar extends StatelessWidget {
                 horizontalTitleGap: 12,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 selected: page == i,
-                selectedTileColor: selectedFill,
-                selectedColor: ink,
-                textColor: mutedInk,
-                iconColor: mutedInk,
+                selectedTileColor: steel,
+                selectedColor: textPrimary,
+                textColor: textMuted,
+                iconColor: textMuted,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(controlRadius),
                 ),

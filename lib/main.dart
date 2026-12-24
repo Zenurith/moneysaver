@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'composition/create_presenters.dart';
@@ -58,6 +59,9 @@ class _MoneySaverAppState extends State<MoneySaverApp> {
     title: appName,
     debugShowCheckedModeBanner: false,
     theme: buildAppTheme(),
+    // Light status bar icons, also on screens without an app bar.
+    builder: (context, child) =>
+        AnnotatedRegion(value: SystemUiOverlayStyle.light, child: child!),
     home: PresenterBuilder(
       presenter: widget.presenters.auth,
       builder: (context, state) {

@@ -39,5 +39,9 @@ Color categoryColor(String hex) {
   final value = RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(hex)
       ? int.parse(hex.substring(1), radix: 16)
       : null;
-  return value == null ? green : Color(0xFF000000 | value);
+  return value == null ? signal : Color(0xFF000000 | value);
 }
+
+/// The colour of a category, lightened so its icon shows on dark surfaces.
+Color categoryIconColor(String hex) =>
+    Color.lerp(categoryColor(hex), Colors.white, .35)!;

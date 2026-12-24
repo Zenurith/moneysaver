@@ -10,9 +10,9 @@ import '../models/finance.dart';
 /// Income and spending side by side for each month. Tap or hover over a month
 /// for its amounts; the screen also lists them below the chart.
 class IncomeSpendingChart extends StatelessWidget {
-  /// Checked for contrast and colour blindness against a white card.
-  static const incomeColor = Color(0xFF0F6F4C);
-  static const spendingColor = Color(0xFFDE7A28);
+  /// Checked for contrast and colour blindness against the dark card.
+  static const incomeColor = Color(0xFF00A5CC);
+  static const spendingColor = Color(0xFF847DFF);
   static const _height = 180.0, _axisWidth = 44.0, _labelHeight = 24.0;
 
   /// Room for the upper half of the top axis label.
@@ -66,9 +66,9 @@ class IncomeSpendingChart extends StatelessWidget {
                             alignment: Alignment.centerRight,
                             child: Text(
                               NumberFormat.compact().format(step * i / 100),
-                              style: const TextStyle(
+                              style: dataText.copyWith(
                                 fontSize: 11,
-                                color: mutedInk,
+                                color: textMuted,
                               ),
                             ),
                           ),
@@ -147,7 +147,7 @@ class IncomeSpendingChart extends StatelessWidget {
                       // A single letter when twelve months share the width.
                       DateFormat(months.length > 6 ? 'MMMMM' : 'MMM')
                           .format(month.month),
-                      style: const TextStyle(fontSize: 12, color: mutedInk),
+                      style: dataText.copyWith(fontSize: 12, color: textMuted),
                     ),
                   ),
                 ),
