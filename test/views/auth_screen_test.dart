@@ -25,7 +25,7 @@ void main() {
     expect(find.text('aina@example.com'), findsOneWidget);
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in to your account'), findsOneWidget);
   });
 
   testWidgets('empty fields show what is missing', (tester) async {
@@ -52,7 +52,7 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.textContaining('Check your email'), findsOneWidget);
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in to your account'), findsOneWidget);
     expect(repository.draft!.currency, 'MYR');
   });
 

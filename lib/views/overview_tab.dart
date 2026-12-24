@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
-import '../core/view/app_theme.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/categories/model/category.dart';
-import '../features/overview/model/month_summary.dart';
 import '../features/overview/presenter/overview_presenter.dart';
 import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
 import '../widgets/bills_card.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/month_cover.dart';
 import '../widgets/month_picker.dart';
+import '../widgets/ruled_card.dart';
 import '../widgets/savings_card.dart';
 import '../widgets/section_card.dart';
 import '../widgets/spending_bars.dart';
@@ -104,15 +104,11 @@ class OverviewTab extends StatelessWidget {
           title: 'Nothing to show yet',
           message: 'Nothing recorded for ${monthLabel(state.month)}.',
         ),
-        _bills(context),
-        const SizedBox(height: 16),
-        _savings(context),
+        _shortcuts(context),
       ] else ...[
-        _totals(context, summary),
+        MonthCover(summary: summary, currency: _currency),
         const SizedBox(height: 16),
-        _bills(context),
-        const SizedBox(height: 16),
-        _savings(context),
+        _shortcuts(context),
         if (summary.spendingByCategory.isNotEmpty) ...[
           const SizedBox(height: 16),
           SectionCard(
@@ -145,25 +141,42 @@ class OverviewTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (final transaction in summary.recent)
-                TransactionTile(
-                  transaction: transaction,
-                  category: categories[transaction.categoryId],
-                  currency: _currency,
-                  showDate: true,
-                  onTap: () =>
-                      showTransactionEditor(context, presenters, transaction),
-                ),
-            ],
-          ),
+        RuledCard(
+          children: [
+            for (final transaction in summary.recent)
+              TransactionTile(
+                transaction: transaction,
+                category: categories[transaction.categoryId],
+                currency: _currency,
+                showDate: true,
+                onTap: () =>
+                    showTransactionEditor(context, presenters, transaction),
+              ),
+          ],
         ),
       ],
     ];
   }
+
+  /// Bills and savings goals, side by side where there is room.
+  Widget _shortcuts(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth < 600
+        ? Column(
+            children: [
+              _bills(context),
+              const SizedBox(height: 12),
+              _savings(context),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _bills(context)),
+              const SizedBox(width: 16),
+              Expanded(child: _savings(context)),
+            ],
+          ),
+  );
 
   Widget _bills(BuildContext context) => PresenterBuilder(
     presenter: presenters.bills,
@@ -199,70 +212,4 @@ class OverviewTab extends StatelessWidget {
       },
     ),
   );
-
-  Widget _totals(BuildContext context, MonthSummary summary) {
-    Widget amount(String text, TextStyle? style) => FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(text, style: style),
-    );
-    Widget figure(String label, IconData icon, int value) => Expanded(
-      child: MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: mutedInk),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: mutedInk),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            amount(
-              money(value, _currency),
-              const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: ink,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              summary.left < 0 ? 'Overspent by' : 'Left over',
-              style: const TextStyle(color: mutedInk),
-            ),
-            const SizedBox(height: 4),
-            amount(
-              money(summary.left.abs(), _currency),
-              Theme.of(context).textTheme.headlineLarge,
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                figure('Income', Icons.south_west_rounded, summary.income),
-                const SizedBox(width: 16),
-                figure('Spending', Icons.north_east_rounded, summary.spending),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

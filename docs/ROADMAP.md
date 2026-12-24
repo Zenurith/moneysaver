@@ -7,6 +7,7 @@ Proposed build order. Finish and test each step before starting the next.
 - [x] **Where data lives:** Supabase (Postgres, sign-in and API), using email and password. Version 1 needs an internet connection.
 - [x] **Version 1 scope:** steps 1 to 6.
 - [x] **App name:** Money Saver. The Dart package name stays `pratical`.
+- [x] **Platform:** Android for now. iPhone is skipped (decided 24 December 2026), because there is no Mac or iPhone to build and test with. The iPhone code is untested.
 
 ## Version 1
 
@@ -26,12 +27,13 @@ Ideas for after version 1.
 - [ ] Wishlist, and funding goals from it
 - [x] Bills and commitments: due dates that repeat, paying a bill as a transaction, and undo
 - [ ] Money accounts, transfers and reconciliation
-- [ ] Notifications: bills, budgets and cash review
+- [x] Bill reminders on Android: the day before, on the day, and daily while overdue
+- [ ] Notifications for budgets and cash review
 - [ ] Cash forecast
 - [ ] Debt planner
 - [ ] Financial helper
 - [ ] Records: balances, CSV import, history and undo
-- [ ] Data export
+- [ ] Data export: the app is done, saving transactions as a CSV file. Remaining: try it on the phone.
 - [ ] Password reset (paused on 24 December 2026): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
 - [x] Account deletion, confirmed with the password
 - [ ] Email confirmation by code, instead of a link to `localhost:3000`

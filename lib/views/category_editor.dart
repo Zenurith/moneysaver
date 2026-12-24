@@ -78,6 +78,7 @@ class _CategoryEditorState extends State<CategoryEditor> {
               const SizedBox(height: 20),
               if (category == null) ...[
                 SegmentedButton<EntryType>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(
                       value: EntryType.expense,

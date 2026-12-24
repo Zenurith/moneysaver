@@ -68,7 +68,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(repository.calls.last, 'signOut');
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in to your account'), findsOneWidget);
     expect(find.textContaining('If this email'), findsNothing);
   });
 

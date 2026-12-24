@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/savings/model/savings_goal.dart';
 import '../features/savings/model/savings_repository.dart';
@@ -8,6 +9,7 @@ import '../features/savings/presenter/savings_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/goal_progress.dart';
+import '../widgets/ruled_card.dart';
 import 'goal_editor.dart';
 import 'savings_entry_editor.dart';
 
@@ -61,7 +63,7 @@ class GoalScreen extends StatelessWidget {
             onRefresh: _presenter.reload,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(24),
+              padding: pagePadding(context),
               children: goal == null
                   ? const [Text('This goal no longer exists.')]
                   : _content(context, state, goal),
@@ -123,27 +125,24 @@ class GoalScreen extends StatelessWidget {
       if (entries.isEmpty)
         const Text('Nothing added yet.')
       else
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (final entry in entries)
-                ListTile(
-                  title: Text(
-                    '${entry.type == SavingsType.deposit ? '+' : '-'}'
-                    '${money(entry.amount, _currency)}',
-                  ),
-                  subtitle: Text(dayLabel(entry.date)),
-                  trailing: IconButton(
-                    tooltip: 'Delete entry',
-                    onPressed: state.saving
-                        ? null
-                        : () => _deleteEntry(context, entry),
-                    icon: const Icon(Icons.delete_outline_rounded),
-                  ),
+        RuledCard(
+          children: [
+            for (final entry in entries)
+              ListTile(
+                title: Text(
+                  '${entry.type == SavingsType.deposit ? '+' : '-'}'
+                  '${money(entry.amount, _currency)}',
                 ),
-            ],
-          ),
+                subtitle: Text(dayLabel(entry.date)),
+                trailing: IconButton(
+                  tooltip: 'Delete entry',
+                  onPressed: state.saving
+                      ? null
+                      : () => _deleteEntry(context, entry),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                ),
+              ),
+          ],
         ),
       if (entries.length == SavingsRepository.maxEntries)
         const Padding(

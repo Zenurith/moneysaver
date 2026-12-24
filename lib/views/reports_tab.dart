@@ -127,8 +127,9 @@ class ReportsTab extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Wrap(
+          spacing: 64,
+          runSpacing: 20,
           children: [
             figure(
               report.left < 0 ? 'Overspent by' : 'Left over',
@@ -136,7 +137,6 @@ class ReportsTab extends StatelessWidget {
               'Over the last ${report.months.length} months, including this '
               'one',
             ),
-            const SizedBox(height: 20),
             figure(
               'Average monthly spending',
               average == null ? 'Not yet' : money(average, _currency),
@@ -155,10 +155,11 @@ class ReportsTab extends StatelessWidget {
   /// Newest first. Doubles as the chart's figures in text form.
   Widget _months(Report report) => Column(
     children: [
-      for (final month in report.months.reversed)
+      for (final (i, month) in report.months.reversed.indexed) ...[
+        if (i > 0) const Divider(),
         MergeSemantics(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               children: [
                 Expanded(
@@ -167,7 +168,7 @@ class ReportsTab extends StatelessWidget {
                     children: [
                       Text(
                         monthLabel(month.month),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontWeight: FontWeight.w500),
                       ),
                       Text(
                         month.isEmpty
@@ -194,7 +195,7 @@ class ReportsTab extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           child: Text(
                             money(month.left.abs(), _currency),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                            style: const TextStyle(fontWeight: FontWeight.w500),
                           ),
                         ),
                       ],
@@ -205,6 +206,7 @@ class ReportsTab extends StatelessWidget {
             ),
           ),
         ),
+      ],
     ],
   );
 }

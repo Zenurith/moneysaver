@@ -1,0 +1,98 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/view/app_theme.dart';
+import '../core/view/page_padding.dart';
+import '../core/view/presenter_builder.dart';
+import '../features/reminders/presenter/reminder_presenter.dart';
+import '../widgets/ruled_card.dart';
+
+/// "9:00 AM", or as the device writes times.
+String reminderTime(BuildContext context, int minuteOfDay) => TimeOfDay(
+  hour: minuteOfDay ~/ 60,
+  minute: minuteOfDay % 60,
+).format(context);
+
+/// Turns bill reminders on or off and sets their time.
+class RemindersScreen extends StatelessWidget {
+  final ReminderPresenter presenter;
+  const RemindersScreen({super.key, required this.presenter});
+
+  Future<void> _pickTime(BuildContext context, int current) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+    );
+    if (picked != null) {
+      await presenter.setTime(picked.hour * 60 + picked.minute);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PresenterBuilder(
+    presenter: presenter,
+    builder: (context, state) {
+      final settings = state.settings;
+      final message =
+          state.error ??
+          (state.blocked
+              ? 'Your phone is blocking these reminders. Allow notifications '
+                    'for Money Saver in your phone settings.'
+              : null);
+      return Scaffold(
+        appBar: AppBar(title: const Text('Bill reminders')),
+        body: SafeArea(
+          child: settings == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: pagePadding(context),
+                  children: [
+                    RuledCard(
+                      children: [
+                        SwitchListTile(
+                          title: const Text('Remind me about bills'),
+                          subtitle: const Text(
+                            'The day before one is due, on the day, and every day '
+                            'while it is overdue',
+                          ),
+                          value: settings.enabled,
+                          onChanged: state.busy ? null : presenter.setEnabled,
+                        ),
+                        ListTile(
+                          enabled: settings.enabled && !state.busy,
+                          title: const Text('Time'),
+                          trailing: Text(
+                            reminderTime(context, settings.minuteOfDay),
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                          onTap: () => _pickTime(context, settings.minuteOfDay),
+                        ),
+                      ],
+                    ),
+                    if (message != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            message,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Reminders show the name of the bill but not the amount, '
+                      'because they can appear on your lock screen. Your '
+                      'phone may deliver them up to an hour late to save '
+                      'battery. This setting is for this device only.',
+                      style: TextStyle(color: mutedInk),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    },
+  );
+}

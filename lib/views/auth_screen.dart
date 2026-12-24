@@ -85,21 +85,22 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.savings_rounded, color: green, size: 48),
-                  const SizedBox(height: 12),
-                  Text(
-                    appName,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineLarge,
-                  ),
-                  const SizedBox(height: 32),
                   Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Form(
-                        key: _form,
-                        child: AutofillGroup(child: _fields(context, state)),
-                      ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _cover(context),
+                        Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Form(
+                            key: _form,
+                            child: AutofillGroup(
+                              child: _fields(context, state),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -111,11 +112,33 @@ class _AuthScreenState extends State<AuthScreen> {
     ),
   );
 
+  Widget _cover(BuildContext context) => Container(
+    color: cover,
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.savings_rounded, color: onCoverMuted, size: 32),
+        const SizedBox(height: 40),
+        Text(
+          appName,
+          style: Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(color: onCover),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'What came in, what went out and what is left',
+          style: TextStyle(color: onCoverMuted),
+        ),
+      ],
+    ),
+  );
+
   Widget _fields(BuildContext context, AuthState state) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        _register ? 'Create your account' : 'Welcome back',
+        _register ? 'Create your account' : 'Sign in to your account',
         style: Theme.of(context).textTheme.titleLarge,
       ),
       const SizedBox(height: 24),

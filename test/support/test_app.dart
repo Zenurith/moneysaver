@@ -7,7 +7,9 @@ import 'fake_auth_repository.dart';
 import 'fake_bill_repository.dart';
 import 'fake_budget_repository.dart';
 import 'fake_category_repository.dart';
+import 'fake_file_sharer.dart';
 import 'fake_overview_repository.dart';
+import 'fake_reminder_repository.dart';
 import 'fake_report_repository.dart';
 import 'fake_savings_repository.dart';
 import 'fake_transaction_repository.dart';
@@ -24,6 +26,8 @@ Future<void> openTestApp(
   FakeReportRepository? reports,
   FakeSavingsRepository? savings,
   FakeBillRepository? bills,
+  FakeReminderRepository? reminders,
+  FakeFileSharer? sharer,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
   tester.view.devicePixelRatio = 1;
@@ -40,6 +44,8 @@ Future<void> openTestApp(
         reportRepository: reports ?? FakeReportRepository(stored),
         savingsRepository: savings ?? FakeSavingsRepository(),
         billRepository: bills ?? FakeBillRepository(stored),
+        reminderRepository: reminders ?? FakeReminderRepository(),
+        fileSharer: sharer ?? FakeFileSharer(),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),
     ),

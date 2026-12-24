@@ -8,8 +8,12 @@ import '../../features/budgets/model/budget_repository.dart';
 import '../../features/budgets/presenter/budget_presenter.dart';
 import '../../features/categories/model/category_repository.dart';
 import '../../features/categories/presenter/category_presenter.dart';
+import '../../features/export/model/file_sharer.dart';
+import '../../features/export/presenter/export_presenter.dart';
 import '../../features/overview/model/overview_repository.dart';
 import '../../features/overview/presenter/overview_presenter.dart';
+import '../../features/reminders/model/reminder_repository.dart';
+import '../../features/reminders/presenter/reminder_presenter.dart';
 import '../../features/reports/model/report_repository.dart';
 import '../../features/reports/presenter/report_presenter.dart';
 import '../../features/savings/model/savings_repository.dart';
@@ -28,6 +32,8 @@ class AppPresenters {
   final ReportPresenter reports;
   final SavingsPresenter savings;
   final BillPresenter bills;
+  final ReminderPresenter reminders;
+  final ExportPresenter export;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   AppPresenters({
@@ -39,6 +45,8 @@ class AppPresenters {
     required ReportRepository reportRepository,
     required SavingsRepository savingsRepository,
     required BillRepository billRepository,
+    required ReminderRepository reminderRepository,
+    required FileSharer fileSharer,
     DateTime Function()? now,
   }) : auth = AuthPresenter(authRepository),
        categories = CategoryPresenter(categoryRepository),
@@ -47,7 +55,14 @@ class AppPresenters {
        budgets = BudgetPresenter(budgetRepository, now: now),
        reports = ReportPresenter(reportRepository, now: now),
        savings = SavingsPresenter(savingsRepository, now: now),
-       bills = BillPresenter(billRepository, now: now) {
+       bills = BillPresenter(billRepository, now: now),
+       reminders = ReminderPresenter(reminderRepository, now: now),
+       export = ExportPresenter(
+         transactionRepository,
+         categoryRepository,
+         fileSharer,
+         now: now,
+       ) {
     _subscriptions.addAll([
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
@@ -57,7 +72,11 @@ class AppPresenters {
         reports.setAccount(state.account?.id);
         savings.setAccount(state.account?.id);
         bills.setAccount(state.account?.id);
+        export.setAccount(state.account?.id);
+        // While starting, or offline at the start, reminders stay as they are.
+        if (!state.starting) reminders.setAccount(state.account?.id);
       }),
+      bills.states.listen((state) => reminders.setBills(state.bills)),
       transactions.effects.listen((effect) {
         if (effect is! DataChanged) return;
         overview.reload();
@@ -88,7 +107,17 @@ class AppPresenters {
     }
   }
 
-  Future<void> initialize() => auth.restore();
+  Future<void> initialize() async {
+    unawaited(reminders.load());
+    await auth.restore();
+  }
+
+  /// Call when the app returns to the front. Bills may have been paid on
+  /// another device, or be due by now.
+  void resume() {
+    bills.reload();
+    reminders.checkPermission();
+  }
 
   void dispose() {
     for (final subscription in _subscriptions) {
@@ -102,5 +131,7 @@ class AppPresenters {
     reports.dispose();
     savings.dispose();
     bills.dispose();
+    reminders.dispose();
+    export.dispose();
   }
 }

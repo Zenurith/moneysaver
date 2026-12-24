@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/savings/model/savings_goal.dart';
 import '../features/savings/presenter/savings_presenter.dart';
@@ -44,7 +45,7 @@ class SavingsScreen extends StatelessWidget {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             // Leaves room for the add button below the last row.
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 96),
+            padding: pagePadding(context, bottom: 96),
             children: _content(context, state),
           ),
         ),
@@ -88,10 +89,7 @@ class SavingsScreen extends StatelessWidget {
                       goal.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
                     GoalProgress(

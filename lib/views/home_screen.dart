@@ -48,33 +48,12 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               // Keyed so tab state survives crossing the breakpoint.
               key: const ValueKey('content'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-                    child: Text(
-                      _tabs[_page].title,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
-                  Expanded(
-                    child: IndexedStack(
-                      index: _page,
-                      sizing: StackFit.expand,
-                      children: [
-                        OverviewTab(
-                          presenters: widget.presenters,
-                          onShowTransactions: () => _select(1),
-                        ),
-                        TransactionsTab(presenters: widget.presenters),
-                        BudgetsTab(presenters: widget.presenters),
-                        ReportsTab(presenters: widget.presenters),
-                        SettingsTab(presenters: widget.presenters),
-                      ],
-                    ),
-                  ),
-                ],
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1040),
+                  child: _content(context),
+                ),
               ),
             ),
           ],
@@ -82,16 +61,54 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: wide
           ? null
-          : NavigationBar(
-              selectedIndex: _page,
-              onDestinationSelected: _select,
-              destinations: [
-                for (final tab in _tabs)
-                  NavigationDestination(icon: Icon(tab.icon), label: tab.title),
-              ],
+          : DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: outline)),
+              ),
+              child: NavigationBar(
+                selectedIndex: _page,
+                onDestinationSelected: _select,
+                destinations: [
+                  for (final tab in _tabs)
+                    NavigationDestination(
+                      icon: Icon(tab.icon),
+                      label: tab.title,
+                    ),
+                ],
+              ),
             ),
     );
   }
+
+  Widget _content(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+        child: Text(
+          _tabs[_page].title,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+      ),
+      Expanded(
+        child: IndexedStack(
+          index: _page,
+          sizing: StackFit.expand,
+          children: [
+            OverviewTab(
+              presenters: widget.presenters,
+              onShowTransactions: () => _select(1),
+            ),
+            TransactionsTab(presenters: widget.presenters),
+            BudgetsTab(presenters: widget.presenters),
+            ReportsTab(presenters: widget.presenters),
+            SettingsTab(presenters: widget.presenters),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _Sidebar extends StatelessWidget {
@@ -101,27 +118,23 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 224,
+    width: 240,
     child: Material(
       color: Colors.white,
+      shape: const Border(right: BorderSide(color: outline)),
       child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 34),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 28),
         children: [
           const Padding(
-            padding: EdgeInsets.only(left: 12, bottom: 40),
+            padding: EdgeInsets.only(left: 12, bottom: 24),
             child: Row(
               children: [
-                Icon(Icons.savings_rounded, color: green, size: 30),
-                SizedBox(width: 10),
+                Icon(Icons.savings_rounded, color: green, size: 24),
+                SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     appName,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: ink,
-                      letterSpacing: -.5,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
@@ -129,17 +142,20 @@ class _Sidebar extends StatelessWidget {
           ),
           for (final (i, tab) in _tabs.indexed)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 4),
               child: ListTile(
+                minTileHeight: 40,
+                horizontalTitleGap: 12,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 selected: page == i,
                 selectedTileColor: selectedFill,
-                selectedColor: green,
+                selectedColor: ink,
                 textColor: mutedInk,
                 iconColor: mutedInk,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(controlRadius),
                 ),
-                leading: Icon(tab.icon, size: 21),
+                leading: Icon(tab.icon, size: 20),
                 title: Text(tab.title),
                 onTap: () => onSelect(i),
               ),

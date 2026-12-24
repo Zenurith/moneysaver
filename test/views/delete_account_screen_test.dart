@@ -28,7 +28,7 @@ void main() {
     await enterPassword(tester);
     await tapOn(tester, button);
     expect(repository.calls.last, 'deleteAccount secret');
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in to your account'), findsOneWidget);
     expect(find.text('Your account was deleted.'), findsOneWidget);
   });
 
@@ -60,6 +60,6 @@ void main() {
     expect(find.text('One moment…'), findsOneWidget);
     gate.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in to your account'), findsOneWidget);
   });
 }

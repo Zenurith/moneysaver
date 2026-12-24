@@ -8,8 +8,8 @@ import '../features/categories/model/category.dart';
 import '../models/category_total.dart';
 import '../models/finance.dart';
 
-/// Spending per category, largest first. Bars share one colour because their
-/// length carries the meaning; every amount is also written out.
+/// Spending per category, largest first. Only the largest bar has the accent
+/// colour, because length carries the meaning; every amount is also written out.
 class SpendingBars extends StatefulWidget {
   final List<CategoryTotal> totals;
   final Map<String, Category> categories;
@@ -80,7 +80,7 @@ class _SpendingBarsState extends State<SpendingBars> {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       money(total.amount, widget.currency),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontWeight: FontWeight.w500),
                     ),
                   ),
                 ),
@@ -94,19 +94,17 @@ class _SpendingBarsState extends State<SpendingBars> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
                 widthFactor: total.amount / largest,
                 child: Container(
-                  height: 8,
+                  height: 4,
                   constraints: const BoxConstraints(minWidth: 2),
-                  decoration: const BoxDecoration(
-                    color: green,
-                    borderRadius: BorderRadius.horizontal(
-                      right: Radius.circular(4),
-                    ),
+                  decoration: BoxDecoration(
+                    color: total.amount == largest ? green : quietBar,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),

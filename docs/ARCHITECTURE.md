@@ -55,6 +55,14 @@ Tests mirror these paths under `test/`.
 - Password reset uses a code sent by email, so no links have to open the app. The template is in `supabase/templates/`.
 - Email confirmation is on, so sign-up may return no account until the link is opened.
 
+## Reminders
+
+- `DeviceReminderRepository` schedules notifications on the phone, on Android and iPhone only. There is no server.
+- `ReminderPresenter` follows the bills. Any change clears all notifications and schedules the current ones again, and signing out clears them.
+- Overdue bills share one reminder a day, scheduled 30 days ahead and renewed whenever the app opens. At most 60 reminders wait at a time, because of an iPhone limit.
+- They leave out amounts, because they can appear on the lock screen.
+- The settings are kept on the device in secure storage.
+
 ## Adding a feature
 
 1. Define the repository interface and rules in `features/<name>/model/`.
@@ -68,6 +76,7 @@ Tests mirror these paths under `test/`.
 ## Design choices
 
 - **Material import:** `package:material_ui/material_ui.dart`.
+- **Look:** a bank passbook. The month's result sits on a deep green cover (`MonthCover`), rows are separated by ruled lines (`RuledCard`), and everything else stays quiet. Use weights 400 and 500, spacing in steps of 4, and `pagePadding()` on screens opened on top of home.
 - **Theme colours:** in `core/view/app_theme.dart`. Category icons and colours are in `core/view/category_style.dart`.
 - **Contracts** live with their feature. Only types used by several features go in `core/model/` or `models/`.
 - **Charts** use the colours in `income_spending_chart.dart`, which were checked for contrast and colour blindness. Always show the amounts as text too.
@@ -81,6 +90,9 @@ Tests mirror these paths under `test/`.
 | `supabase_flutter` | Database and sign-in |
 | `flutter_secure_storage` | Saved session |
 | `intl` | Money and date formatting |
+| `flutter_local_notifications` | Bill reminders. Needs `compileSdk` 37 and desugaring on Android |
+| `timezone` | Times for scheduled notifications |
+| `share_plus` | The share menu for exported files |
 | `http` (tests only) | Fake server responses |
 
-Likely later: `flutter_local_notifications` and `timezone` for reminders, `file_picker` for CSV import and export.
+Likely later: `file_picker` for CSV import and export.

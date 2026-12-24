@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/view/app_theme.dart';
 import '../features/savings/model/savings_goal.dart';
 import '../models/finance.dart';
+import 'amount_of.dart';
 
 /// How much of a goal is saved, with what is left and when it is due.
 class GoalProgress extends StatelessWidget {
@@ -24,18 +25,15 @@ class GoalProgress extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '${money(goal.saved, currency)} of ${money(goal.target, currency)}',
-          style: const TextStyle(color: mutedInk),
-        ),
-        const SizedBox(height: 8),
+        AmountOf(goal.saved, goal.target, currency),
+        const SizedBox(height: 12),
         ExcludeSemantics(
           child: LinearProgressIndicator(
             value: (goal.saved / goal.target).clamp(0, 1).toDouble(),
-            minHeight: 8,
+            minHeight: 4,
             color: green,
             backgroundColor: outline,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(2),
           ),
         ),
         const SizedBox(height: 8),
@@ -51,7 +49,7 @@ class GoalProgress extends StatelessWidget {
               size: 16,
               color: late ? warning : green,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 goal.reached

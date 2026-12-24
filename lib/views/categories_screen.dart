@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/view/category_style.dart';
+import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/categories/model/category.dart';
 import '../features/categories/presenter/category_presenter.dart';
 import '../models/finance.dart';
+import '../widgets/category_badge.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/ruled_card.dart';
 import 'category_editor.dart';
 
 class CategoriesScreen extends StatelessWidget {
@@ -55,7 +57,7 @@ class CategoriesScreen extends StatelessWidget {
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         // Leaves room for the add button below the last row.
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 96),
+        padding: pagePadding(context, bottom: 96),
         children: [
           if (state.loadError case final error?)
             Row(
@@ -79,23 +81,16 @@ class CategoriesScreen extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    for (final category in list)
-                      ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: categoryColor(category.color),
-                          foregroundColor: Colors.white,
-                          child: Icon(categoryIcon(category.icon), size: 20),
-                        ),
-                        title: Text(category.name),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => _edit(context, category),
-                      ),
-                  ],
-                ),
+              RuledCard(
+                children: [
+                  for (final category in list)
+                    ListTile(
+                      leading: CategoryBadge(category),
+                      title: Text(category.name),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _edit(context, category),
+                    ),
+                ],
               ),
             ],
         ],

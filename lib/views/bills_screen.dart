@@ -2,13 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
 import '../core/view/app_theme.dart';
-import '../core/view/category_style.dart';
+import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/bills/model/bill.dart';
 import '../features/bills/presenter/bill_presenter.dart';
 import '../features/categories/model/category.dart';
 import '../models/finance.dart';
+import '../widgets/category_badge.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/ruled_card.dart';
 import 'bill_editor.dart';
 import 'bill_screen.dart';
 
@@ -50,7 +52,7 @@ class BillsScreen extends StatelessWidget {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               // Leaves room for the add button below the last row.
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 96),
+              padding: pagePadding(context, bottom: 96),
               children: _content(context, state, {
                 for (final category in categories.categories)
                   category.id: category,
@@ -125,34 +127,26 @@ class BillsScreen extends StatelessWidget {
       const SizedBox(height: 24),
       Text(title, style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 8),
-      Card(
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            for (final bill in bills)
-              ListTile(
-                leading: Icon(
-                  categoryIcon(categories[bill.categoryId]?.icon ?? ''),
-                  color: categoryColor(
-                    categories[bill.categoryId]?.color ?? '',
-                  ),
-                ),
-                title: Text(
-                  bill.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  [
-                    money(bill.amount, _currency),
-                    if (bill.dueDate case final date?) dayLabel(date),
-                  ].join(' · '),
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _open(context, bill),
+      RuledCard(
+        children: [
+          for (final bill in bills)
+            ListTile(
+              leading: CategoryBadge(categories[bill.categoryId]),
+              title: Text(
+                bill.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-          ],
-        ),
+              subtitle: Text(
+                [
+                  money(bill.amount, _currency),
+                  if (bill.dueDate case final date?) dayLabel(date),
+                ].join(' · '),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(context, bill),
+            ),
+        ],
       ),
     ],
   ];

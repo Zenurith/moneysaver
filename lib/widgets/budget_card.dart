@@ -5,6 +5,7 @@ import '../core/view/category_style.dart';
 import '../features/budgets/model/budget.dart';
 import '../features/categories/model/category.dart';
 import '../models/finance.dart';
+import 'amount_of.dart';
 
 class BudgetCard extends StatelessWidget {
   final BudgetProgress progress;
@@ -68,35 +69,28 @@ class BudgetCard extends StatelessWidget {
                       overall ? 'All spending' : category?.name ?? 'Category',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                '${money(progress.spent, currency)} of '
-                '${money(limit, currency)}',
-                style: const TextStyle(color: mutedInk),
-              ),
-              const SizedBox(height: 8),
+              AmountOf(progress.spent, limit, currency),
+              const SizedBox(height: 12),
               ExcludeSemantics(
                 child: LinearProgressIndicator(
                   value: (progress.spent / limit).clamp(0, 1).toDouble(),
-                  minHeight: 8,
+                  minHeight: 4,
                   color: color,
                   backgroundColor: outline,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
                   Icon(icon, size: 16, color: color),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Expanded(child: Text(message)),
                 ],
               ),

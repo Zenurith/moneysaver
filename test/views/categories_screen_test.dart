@@ -68,7 +68,7 @@ void main() {
     await tapOn(tester, find.text('Food'));
     auth.ended.add(null);
     await tester.pumpAndSettle();
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in to your account'), findsOneWidget);
     expect(find.text('Edit category'), findsNothing);
     expect(find.text('Categories'), findsNothing);
   });

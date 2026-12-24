@@ -66,21 +66,22 @@ class TransactionsTab extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (newDay)
+              if (newDay) ...[
                 Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 8),
+                  padding: const EdgeInsets.only(top: 24, bottom: 8),
                   child: Text(
                     dayLabel(item.date),
                     style: const TextStyle(
                       color: mutedInk,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _row(context, item, categories[item.categoryId]),
-              ),
+                // A darker rule starts each day, like a passbook page.
+                const Divider(color: controlOutline),
+              ] else
+                const Divider(),
+              _row(context, item, categories[item.categoryId]),
             ],
           );
         },
@@ -89,8 +90,8 @@ class TransactionsTab extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, Transaction item, Category? category) =>
-      Card(
-        clipBehavior: Clip.antiAlias,
+      ListTileTheme.merge(
+        contentPadding: EdgeInsets.zero,
         child: TransactionTile(
           transaction: item,
           category: category,

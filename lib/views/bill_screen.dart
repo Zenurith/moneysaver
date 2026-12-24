@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
 import '../core/view/app_theme.dart';
+import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/bills/model/bill.dart';
 import '../features/bills/model/bill_repository.dart';
 import '../features/bills/presenter/bill_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
+import '../widgets/ruled_card.dart';
 import 'bill_editor.dart';
 import 'bill_payment_editor.dart';
 
@@ -64,7 +66,7 @@ class BillScreen extends StatelessWidget {
             onRefresh: _presenter.reload,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(24),
+              padding: pagePadding(context),
               children: bill == null
                   ? const [Text('This bill no longer exists.')]
                   : _content(context, state, bill),
@@ -102,35 +104,32 @@ class BillScreen extends StatelessWidget {
       if (payments.isEmpty)
         const Text('No payments yet.')
       else
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (final (i, payment) in payments.indexed)
-                ListTile(
-                  title: Text(switch (payment.amount) {
-                    final amount? => money(amount, _currency),
-                    null => 'Transaction deleted',
-                  }),
-                  subtitle: Text(
-                    [
-                      if (payment.paidOn case final date?)
-                        'Paid ${dayLabel(date)}',
-                      'Due ${dayLabel(payment.dueDate)}',
-                    ].join('\n'),
-                  ),
-                  // Undone one at a time, so due dates go back in order.
-                  trailing: i > 0
-                      ? null
-                      : TextButton(
-                          onPressed: state.saving
-                              ? null
-                              : () => _undo(context, payment),
-                          child: const Text('Undo'),
-                        ),
+        RuledCard(
+          children: [
+            for (final (i, payment) in payments.indexed)
+              ListTile(
+                title: Text(switch (payment.amount) {
+                  final amount? => money(amount, _currency),
+                  null => 'Transaction deleted',
+                }),
+                subtitle: Text(
+                  [
+                    if (payment.paidOn case final date?)
+                      'Paid ${dayLabel(date)}',
+                    'Due ${dayLabel(payment.dueDate)}',
+                  ].join('\n'),
                 ),
-            ],
-          ),
+                // Undone one at a time, so due dates go back in order.
+                trailing: i > 0
+                    ? null
+                    : TextButton(
+                        onPressed: state.saving
+                            ? null
+                            : () => _undo(context, payment),
+                        child: const Text('Undo'),
+                      ),
+              ),
+          ],
         ),
       if (payments.length == BillRepository.maxPayments)
         const Padding(
@@ -185,7 +184,7 @@ class BillScreen extends StatelessWidget {
             Row(
               children: [
                 Icon(icon, size: 16, color: color),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Expanded(child: Text(message)),
               ],
             ),

@@ -1,8 +1,11 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
 import '../core/presentation/app_presenters.dart';
+import '../data/device_file_sharer.dart';
+import '../data/device_reminder_repository.dart';
 import '../data/secure_session_storage.dart';
 import '../data/supabase_auth_repository.dart';
 import '../data/supabase_bill_repository.dart';
@@ -39,5 +42,10 @@ Future<AppPresenters> createPresenters() async {
     reportRepository: SupabaseReportRepository(supabase.client),
     savingsRepository: SupabaseSavingsRepository(supabase.client),
     billRepository: SupabaseBillRepository(supabase.client),
+    reminderRepository: DeviceReminderRepository(
+      storage,
+      FlutterLocalNotificationsPlugin(),
+    ),
+    fileSharer: const DeviceFileSharer(),
   );
 }

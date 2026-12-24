@@ -11,19 +11,20 @@ class MonthPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      IconButton(
-        tooltip: 'Previous month',
-        onPressed: () => onChanged(DateTime(month.year, month.month - 1)),
-        icon: const Icon(Icons.chevron_left_rounded),
-      ),
       Expanded(
         child: FittedBox(
           fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
           child: Text(
             monthLabel(month),
             style: Theme.of(context).textTheme.titleLarge,
           ),
         ),
+      ),
+      IconButton(
+        tooltip: 'Previous month',
+        onPressed: () => onChanged(DateTime(month.year, month.month - 1)),
+        icon: const Icon(Icons.chevron_left_rounded),
       ),
       IconButton(
         tooltip: 'Next month',

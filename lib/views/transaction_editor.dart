@@ -121,6 +121,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
               ),
               const SizedBox(height: 20),
               SegmentedButton<EntryType>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(
                     value: EntryType.expense,

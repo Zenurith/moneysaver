@@ -26,6 +26,7 @@ class MoneySaverApp extends StatefulWidget {
 class _MoneySaverAppState extends State<MoneySaverApp> {
   final _navigator = GlobalKey<NavigatorState>();
   late final StreamSubscription<Object?> _authStates;
+  late final AppLifecycleListener _lifecycle;
   bool _signedIn = false;
 
   @override
@@ -39,12 +40,14 @@ class _MoneySaverAppState extends State<MoneySaverApp> {
         _navigator.currentState?.popUntil((route) => route.isFirst);
       }
     });
+    _lifecycle = AppLifecycleListener(onResume: widget.presenters.resume);
     widget.presenters.initialize();
   }
 
   @override
   void dispose() {
     _authStates.cancel();
+    _lifecycle.dispose();
     widget.presenters.dispose();
     super.dispose();
   }

@@ -177,7 +177,7 @@ class _LegendItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(3),
         ),
       ),
-      const SizedBox(width: 6),
+      const SizedBox(width: 8),
       Text(label),
     ],
   );

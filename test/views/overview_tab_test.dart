@@ -45,6 +45,7 @@ void main() {
     await open(tester);
     expect(find.text('Left over'), findsOneWidget);
     expect(find.text('RM 2,900.00'), findsOneWidget);
+    expect(find.text('3% of income spent'), findsOneWidget);
     expect(find.text('RM 3,000.00'), findsOneWidget);
     expect(find.text('RM 100.00'), findsOneWidget);
     expect(find.text('75%'), findsOneWidget);
@@ -57,6 +58,7 @@ void main() {
     await open(tester);
     expect(find.text('Overspent by'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
+    expect(find.textContaining('of income spent'), findsNothing);
   });
 
   testWidgets('updates after an edit', (tester) async {

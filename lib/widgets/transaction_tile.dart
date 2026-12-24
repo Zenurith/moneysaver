@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/view/app_theme.dart';
-import '../core/view/category_style.dart';
 import '../features/categories/model/category.dart';
 import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
+import 'category_badge.dart';
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
@@ -29,11 +29,7 @@ class TransactionTile extends StatelessWidget {
       if (transaction.note.isNotEmpty) transaction.note,
     ].join(' · ');
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: categoryColor(category?.color ?? ''),
-        foregroundColor: Colors.white,
-        child: Icon(categoryIcon(category?.icon ?? ''), size: 20),
-      ),
+      leading: CategoryBadge(category),
       title: Text(
         category?.name ?? 'Category',
         maxLines: 1,
@@ -50,7 +46,7 @@ class TransactionTile extends StatelessWidget {
             '${income ? '+' : '-'}${money(transaction.amount, currency)}',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: income ? green : ink,
             ),
           ),

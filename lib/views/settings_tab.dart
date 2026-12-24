@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
 import '../core/view/presenter_builder.dart';
+import '../widgets/ruled_card.dart';
 import 'categories_screen.dart';
 import 'delete_account_screen.dart';
+import 'export_screen.dart';
+import 'reminders_screen.dart';
 
 class SettingsTab extends StatelessWidget {
   final AppPresenters presenters;
@@ -16,36 +19,51 @@ class SettingsTab extends StatelessWidget {
       final account = state.account;
       if (account == null) return const SizedBox.shrink();
       return ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.person_outline_rounded),
-                  title: Text(account.name),
-                  subtitle: Text(account.email),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.payments_outlined),
-                  title: const Text('Currency'),
-                  subtitle: Text(account.currency),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.category_outlined),
-                  title: const Text('Categories'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          CategoriesScreen(presenter: presenters.categories),
-                    ),
+          RuledCard(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.person_outline_rounded),
+                title: Text(account.name),
+                subtitle: Text(account.email),
+              ),
+              ListTile(
+                leading: const Icon(Icons.payments_outlined),
+                title: const Text('Currency'),
+                subtitle: Text(account.currency),
+              ),
+              ListTile(
+                leading: const Icon(Icons.category_outlined),
+                title: const Text('Categories'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        CategoriesScreen(presenter: presenters.categories),
                   ),
                 ),
-              ],
-            ),
+              ),
+              if (presenters.reminders.supported) _reminders(),
+              ListTile(
+                leading: const Icon(Icons.ios_share_rounded),
+                title: const Text('Export transactions'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  presenters.export.setMonth(null);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => ExportScreen(
+                        presenter: presenters.export,
+                        currency: account.currency,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
           if (state.error case final error?)
             Padding(
@@ -83,5 +101,29 @@ class SettingsTab extends StatelessWidget {
         ],
       );
     },
+  );
+
+  Widget _reminders() => PresenterBuilder(
+    presenter: presenters.reminders,
+    builder: (context, state) => ListTile(
+      leading: const Icon(Icons.notifications_outlined),
+      title: const Text('Bill reminders'),
+      subtitle: Text(switch (state.settings) {
+        null => 'Loading…',
+        final settings when !settings.enabled => 'Off',
+        _ when state.blocked => 'Blocked by your phone',
+        final settings => 'On, ${reminderTime(context, settings.minuteOfDay)}',
+      }),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () {
+        presenters.reminders.checkPermission();
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => RemindersScreen(presenter: presenters.reminders),
+          ),
+        );
+      },
+    ),
   );
 }
