@@ -9,7 +9,9 @@ class SupabaseCategoryRepository implements CategoryRepository {
   static const _columns = 'id, name, type, icon, color';
   static const _messages = {
     '23505': 'You already have a category with this name.',
-    '23503': 'This category is used by transactions, so it cannot be deleted.',
+    '23503':
+        'This category is used by transactions or bills, '
+        'so it cannot be deleted.',
     'PGRST116': 'This category no longer exists.',
   };
   final SupabaseClient _client;

@@ -8,12 +8,14 @@ import '../features/overview/model/month_summary.dart';
 import '../features/overview/presenter/overview_presenter.dart';
 import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
+import '../widgets/bills_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/month_picker.dart';
 import '../widgets/savings_card.dart';
 import '../widgets/section_card.dart';
 import '../widgets/spending_bars.dart';
 import '../widgets/transaction_tile.dart';
+import 'bills_screen.dart';
 import 'savings_screen.dart';
 import 'transaction_editor.dart';
 
@@ -47,6 +49,7 @@ class OverviewTab extends StatelessWidget {
           onRefresh: () => Future.wait([
             presenters.overview.reload(),
             presenters.savings.reload(),
+            presenters.bills.reload(),
           ]),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -101,9 +104,13 @@ class OverviewTab extends StatelessWidget {
           title: 'Nothing to show yet',
           message: 'Nothing recorded for ${monthLabel(state.month)}.',
         ),
+        _bills(context),
+        const SizedBox(height: 16),
         _savings(context),
       ] else ...[
         _totals(context, summary),
+        const SizedBox(height: 16),
+        _bills(context),
         const SizedBox(height: 16),
         _savings(context),
         if (summary.spendingByCategory.isNotEmpty) ...[
@@ -157,6 +164,24 @@ class OverviewTab extends StatelessWidget {
       ],
     ];
   }
+
+  Widget _bills(BuildContext context) => PresenterBuilder(
+    presenter: presenters.bills,
+    builder: (context, state) => BillsCard(
+      state: state,
+      currency: _currency,
+      today: presenters.bills.today,
+      onTap: () {
+        if (state.loadError != null) presenters.bills.reload();
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => BillsScreen(presenters: presenters),
+          ),
+        );
+      },
+    ),
+  );
 
   Widget _savings(BuildContext context) => PresenterBuilder(
     presenter: presenters.savings,

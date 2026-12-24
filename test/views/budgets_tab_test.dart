@@ -71,6 +71,7 @@ void main() {
     budgets.put('food', categoryId: 'food', limit: 20000);
     await open(tester);
     await tapOn(tester, find.text('Overview'));
+    await scrollTo(tester, find.text('-RM 85.00'));
     await tapOn(tester, find.text('-RM 85.00'));
     await tester.enterText(field('amount'), '250');
     await tapOn(tester, find.text('Save'));

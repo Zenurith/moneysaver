@@ -1,0 +1,105 @@
+import '../../../models/finance.dart';
+
+/// The names are stored in the database.
+enum BillRepeat {
+  none('Does not repeat'),
+  weekly('Every week'),
+  monthly('Every month'),
+  yearly('Every year');
+
+  final String label;
+  const BillRepeat(this.label);
+}
+
+enum BillStatus { overdue, dueSoon, later, paid }
+
+class Bill {
+  final String id, name, categoryId;
+  final int amount;
+  final BillRepeat repeat;
+
+  /// Null once a bill that does not repeat is paid.
+  final DateTime? dueDate;
+  const Bill({
+    required this.id,
+    required this.name,
+    required this.categoryId,
+    required this.amount,
+    required this.repeat,
+    required this.dueDate,
+  });
+
+  /// Due soon means within the next 7 days.
+  BillStatus status(DateTime today) {
+    final due = dueDate;
+    if (due == null) return BillStatus.paid;
+    if (due.isBefore(today)) return BillStatus.overdue;
+    return due.isAfter(DateTime(today.year, today.month, today.day + 7))
+        ? BillStatus.later
+        : BillStatus.dueSoon;
+  }
+}
+
+class BillDraft {
+  final String name, categoryId;
+  final int amount;
+  final BillRepeat repeat;
+
+  /// When editing, null keeps the bill's current date.
+  final DateTime? dueDate;
+  const BillDraft({
+    required this.name,
+    required this.categoryId,
+    required this.amount,
+    required this.repeat,
+    this.dueDate,
+  });
+}
+
+class BillPayment {
+  final String id;
+
+  /// The due date this payment covered.
+  final DateTime dueDate;
+
+  /// From the payment's transaction. Null if that was deleted.
+  final int? amount;
+  final DateTime? paidOn;
+  const BillPayment({
+    required this.id,
+    required this.dueDate,
+    this.amount,
+    this.paidOn,
+  });
+}
+
+/// What the repeating bills cost in an average month.
+int monthlyCommitment(Iterable<Bill> bills) {
+  final yearly = bills.fold(
+    0,
+    (sum, bill) =>
+        sum +
+        bill.amount *
+            switch (bill.repeat) {
+              BillRepeat.none => 0,
+              BillRepeat.weekly => 52,
+              BillRepeat.monthly => 12,
+              BillRepeat.yearly => 1,
+            },
+  );
+  return (yearly + 6) ~/ 12;
+}
+
+abstract final class BillInputRules {
+  static String? name(String? value) {
+    final length = (value ?? '').trim().runes.length;
+    return length < 1 || length > 60 ? 'Enter a name up to 60 letters' : null;
+  }
+
+  static String? amount(String? value) => minorUnits(value ?? '') == null
+      ? 'Enter an amount above zero, like 500'
+      : null;
+
+  static String? categoryId(String? value) =>
+      (value ?? '').isEmpty ? 'Choose a category' : null;
+}

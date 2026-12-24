@@ -10,6 +10,9 @@ declare
   b_food uuid;
   a_goal uuid := gen_random_uuid();
   b_goal uuid := gen_random_uuid();
+  a_bill uuid := gen_random_uuid();
+  b_bill uuid := gen_random_uuid();
+  a_payment uuid := gen_random_uuid();
   t text;
   n int;
 begin
@@ -28,6 +31,10 @@ begin
     values (b_goal, b, 'Trip', 100000);
   insert into public.savings_entries (user_id, goal_id, type, amount, date)
     values (b, b_goal, 'deposit', 5000, '2026-12-24');
+  insert into public.bills (id, user_id, name, category_id, amount, repeat, due_date, due_day)
+    values (b_bill, b, 'Rent', b_food, 100, 'monthly', '2026-12-31', 31);
+  insert into public.bill_payments (id, user_id, bill_id, due_date)
+    values (gen_random_uuid(), b, b_bill, '2026-11-30');
 
   -- Act as user A.
   perform set_config('request.jwt.claims',
@@ -37,7 +44,8 @@ begin
 
   select count(*) into n from public.profiles;
   assert n = 1, 'A should see only their own profile';
-  foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals', 'savings_entries'] loop
+  foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
+    'savings_entries', 'bills', 'bill_payments'] loop
     execute format('select count(*) from public.%I where user_id <> $1', t) into n using a;
     assert n = 0, 'A can read B''s ' || t;
     execute format('delete from public.%I where user_id = $1', t) using b;
@@ -105,12 +113,33 @@ begin
   exception when foreign_key_violation then null;
   end;
 
+  -- Bills: paying adds a transaction once and moves the due date.
+  insert into public.bills (id, name, category_id, amount, repeat, due_date, due_day)
+    values (a_bill, 'Phone', a_food, 5000, 'monthly', '2026-12-31', 31);
+  perform public.pay_bill(a_payment, a_bill, '2026-12-31', 5100, '2026-12-24');
+  perform public.pay_bill(a_payment, a_bill, '2026-12-31', 5200, '2026-12-24');
+  select count(*) into n from public.transactions where note = 'Phone' and amount = 5200;
+  assert n = 1, 'retrying a payment should keep exactly one transaction';
+  select count(*) into n from public.bills where id = a_bill and due_date = '2027-01-31';
+  assert n = 1, 'paying a bill did not move its due date';
+  begin
+    perform public.pay_bill(gen_random_uuid(), a_bill, '2026-12-31', 5000, '2026-12-24');
+    raise exception 'a bill can be paid twice';
+  exception when sqlstate 'MS001' then null;
+  end;
+  begin
+    perform public.pay_bill(gen_random_uuid(), b_bill, '2026-12-31', 100, '2026-12-24');
+    raise exception 'A can pay B''s bill';
+  exception when sqlstate 'MS001' then null;
+  end;
+
   -- Act as a visitor who is not signed in.
   reset role;
   perform set_config('request.jwt.claims', '{"role": "anon"}', true);
   perform set_config('request.jwt.claim.sub', '', true);
   set local role anon;
-  foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals', 'savings_entries'] loop
+  foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals',
+    'savings_entries', 'bills', 'bill_payments'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -127,6 +156,16 @@ begin
     raise exception 'visitors can call delete_account';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.pay_bill(gen_random_uuid(), b_bill, '2026-12-31', 100, '2026-12-24');
+    raise exception 'visitors can pay bills';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.undo_bill_payment(a_payment);
+    raise exception 'visitors can undo payments';
+  exception when insufficient_privilege then null;
+  end;
   reset role;
 
   -- A deletes their account. All of A's data goes, and B keeps theirs.
@@ -140,7 +179,8 @@ begin
   assert n = 0, 'A could not delete their account';
   select count(*) into n from public.profiles where id = a;
   assert n = 0, 'deleted account left its profile behind';
-  foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals', 'savings_entries'] loop
+  foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
+    'savings_entries', 'bills', 'bill_payments'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
     assert n = 0, 'deleted account left data behind in ' || t;
     execute format('select count(*) from public.%I where user_id = $1', t) into n using b;

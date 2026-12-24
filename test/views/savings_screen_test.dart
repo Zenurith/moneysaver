@@ -14,6 +14,7 @@ void main() {
     Size size = const Size(360, 900),
   }) async {
     await openTestApp(tester, size: size, savings: savings);
+    await scrollTo(tester, find.text('Savings goals'));
     await tapOn(tester, find.text('Savings goals'));
   }
 

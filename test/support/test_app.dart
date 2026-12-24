@@ -4,6 +4,7 @@ import 'package:pratical/core/presentation/app_presenters.dart';
 import 'package:pratical/main.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_bill_repository.dart';
 import 'fake_budget_repository.dart';
 import 'fake_category_repository.dart';
 import 'fake_overview_repository.dart';
@@ -22,6 +23,7 @@ Future<void> openTestApp(
   FakeBudgetRepository? budgets,
   FakeReportRepository? reports,
   FakeSavingsRepository? savings,
+  FakeBillRepository? bills,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
   tester.view.devicePixelRatio = 1;
@@ -37,9 +39,21 @@ Future<void> openTestApp(
         budgetRepository: budgets ?? FakeBudgetRepository(stored),
         reportRepository: reports ?? FakeReportRepository(stored),
         savingsRepository: savings ?? FakeSavingsRepository(),
+        billRepository: bills ?? FakeBillRepository(stored),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),
     ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the page on show down to [finder], for rows that a long list has not
+/// built yet.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    100,
+    scrollable: find.byType(Scrollable).first,
   );
   await tester.pumpAndSettle();
 }

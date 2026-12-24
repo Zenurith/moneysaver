@@ -5,6 +5,7 @@ Future<bool> confirmDelete(
   BuildContext context,
   String title, {
   String message = 'This cannot be undone.',
+  String action = 'Delete',
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -18,7 +19,7 @@ Future<bool> confirmDelete(
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(action),
           ),
         ],
       ),

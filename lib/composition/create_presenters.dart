@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../core/presentation/app_presenters.dart';
 import '../data/secure_session_storage.dart';
 import '../data/supabase_auth_repository.dart';
+import '../data/supabase_bill_repository.dart';
 import '../data/supabase_budget_repository.dart';
 import '../data/supabase_category_repository.dart';
 import '../data/supabase_overview_repository.dart';
@@ -37,5 +38,6 @@ Future<AppPresenters> createPresenters() async {
     budgetRepository: SupabaseBudgetRepository(supabase.client),
     reportRepository: SupabaseReportRepository(supabase.client),
     savingsRepository: SupabaseSavingsRepository(supabase.client),
+    billRepository: SupabaseBillRepository(supabase.client),
   );
 }

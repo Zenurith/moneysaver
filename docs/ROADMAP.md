@@ -24,7 +24,7 @@ Ideas for after version 1.
 - [x] Reports: income and spending over 6 or 12 months, averages, and spending by category
 - [x] Savings goals: a target, an optional date, and money added or taken out. Separate from spending.
 - [ ] Wishlist, and funding goals from it
-- [ ] Planning: bills and commitments
+- [x] Bills and commitments: due dates that repeat, paying a bill as a transaction, and undo
 - [ ] Money accounts, transfers and reconciliation
 - [ ] Notifications: bills, budgets and cash review
 - [ ] Cash forecast
