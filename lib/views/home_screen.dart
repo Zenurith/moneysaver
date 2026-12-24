@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           onShowTransactions: () => _select(1),
                         ),
                         TransactionsTab(presenters: widget.presenters),
-                        const BudgetsTab(),
+                        BudgetsTab(presenters: widget.presenters),
                         const ReportsTab(),
                         SettingsTab(presenters: widget.presenters),
                       ],

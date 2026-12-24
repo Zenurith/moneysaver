@@ -4,6 +4,7 @@ import 'package:pratical/core/presentation/app_presenters.dart';
 import 'package:pratical/main.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_budget_repository.dart';
 import 'fake_category_repository.dart';
 import 'fake_overview_repository.dart';
 import 'fake_transaction_repository.dart';
@@ -16,6 +17,7 @@ Future<void> openTestApp(
   FakeCategoryRepository? categories,
   FakeTransactionRepository? transactions,
   FakeOverviewRepository? overview,
+  FakeBudgetRepository? budgets,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
   tester.view.devicePixelRatio = 1;
@@ -28,6 +30,7 @@ Future<void> openTestApp(
         categoryRepository: categories ?? FakeCategoryRepository(),
         transactionRepository: stored,
         overviewRepository: overview ?? FakeOverviewRepository(stored),
+        budgetRepository: budgets ?? FakeBudgetRepository(stored),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),
     ),

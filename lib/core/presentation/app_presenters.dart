@@ -2,6 +2,8 @@ import 'dart:async';
 
 import '../../features/auth/model/auth_repository.dart';
 import '../../features/auth/presenter/auth_presenter.dart';
+import '../../features/budgets/model/budget_repository.dart';
+import '../../features/budgets/presenter/budget_presenter.dart';
 import '../../features/categories/model/category_repository.dart';
 import '../../features/categories/presenter/category_presenter.dart';
 import '../../features/overview/model/overview_repository.dart';
@@ -16,6 +18,7 @@ class AppPresenters {
   final CategoryPresenter categories;
   final TransactionPresenter transactions;
   final OverviewPresenter overview;
+  final BudgetPresenter budgets;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   AppPresenters({
@@ -23,22 +26,30 @@ class AppPresenters {
     required CategoryRepository categoryRepository,
     required TransactionRepository transactionRepository,
     required OverviewRepository overviewRepository,
+    required BudgetRepository budgetRepository,
     DateTime Function()? now,
   }) : auth = AuthPresenter(authRepository),
        categories = CategoryPresenter(categoryRepository),
        transactions = TransactionPresenter(transactionRepository, now: now),
-       overview = OverviewPresenter(overviewRepository, now: now) {
+       overview = OverviewPresenter(overviewRepository, now: now),
+       budgets = BudgetPresenter(budgetRepository, now: now) {
     _subscriptions.addAll([
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
         transactions.setAccount(state.account?.id);
         overview.setAccount(state.account?.id);
+        budgets.setAccount(state.account?.id);
       }),
       transactions.effects.listen((effect) {
-        if (effect is DataChanged) overview.reload();
+        if (effect is! DataChanged) return;
+        overview.reload();
+        budgets.reload();
       }),
       categories.effects.listen((effect) {
-        if (effect is DataChanged) _dropDeletedCategoryFilter();
+        if (effect is! DataChanged) return;
+        _dropDeletedCategoryFilter();
+        // Deleting a category deletes its budgets.
+        budgets.reload();
       }),
     ]);
   }
@@ -61,5 +72,6 @@ class AppPresenters {
     categories.dispose();
     transactions.dispose();
     overview.dispose();
+    budgets.dispose();
   }
 }

@@ -1,16 +1,6 @@
+import '../../../models/category_total.dart';
 import '../../../models/finance.dart';
 import '../../transactions/model/transaction.dart';
-
-class CategoryTotal {
-  final EntryType type;
-  final String categoryId;
-  final int amount;
-  const CategoryTotal({
-    required this.type,
-    required this.categoryId,
-    required this.amount,
-  });
-}
 
 class MonthSummary {
   final int income, spending;

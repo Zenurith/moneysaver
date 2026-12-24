@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:pratical/features/overview/model/month_summary.dart';
 import 'package:pratical/features/overview/model/overview_repository.dart';
+import 'package:pratical/models/category_total.dart';
 import 'package:pratical/models/finance.dart';
 
 import 'fake_transaction_repository.dart';

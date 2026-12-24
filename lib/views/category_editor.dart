@@ -41,8 +41,14 @@ class _CategoryEditorState extends State<CategoryEditor> {
   }
 
   Future<void> _delete(Category category) async {
-    if (!await confirmDelete(context, 'Delete "${category.name}"?')) return;
-    if (!mounted) return;
+    final confirmed = await confirmDelete(
+      context,
+      'Delete "${category.name}"?',
+      message: category.type == EntryType.expense
+          ? 'Its budgets in every month are deleted too. This cannot be undone.'
+          : 'This cannot be undone.',
+    );
+    if (!confirmed || !mounted) return;
     final deleted = await widget.presenter.delete(category.id);
     if (deleted && mounted) Navigator.pop(context);
   }

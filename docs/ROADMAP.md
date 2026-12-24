@@ -5,7 +5,7 @@ Proposed build order. Finish and test each step before starting the next.
 ## Open decisions
 
 - [x] **Where data lives:** Supabase (Postgres, sign-in and API), using email and password. Version 1 needs an internet connection.
-- [ ] **Version 1 scope.** Suggested: steps 1 to 6.
+- [x] **Version 1 scope:** steps 1 to 6. The Reports tab stays empty until reports are built.
 - [x] **App name:** Money Saver. The Dart package name stays `pratical`.
 
 ## Version 1
@@ -15,7 +15,7 @@ Proposed build order. Finish and test each step before starting the next.
 - [x] **3. Categories:** add, edit and delete, opened from Settings. The database creates the defaults. A category's type is fixed, and one with transactions cannot be deleted.
 - [x] **4. Transactions:** add, edit, delete, search notes, and filter by month, type and category.
 - [x] **5. Overview:** monthly income, spending and what is left, spending by category, and recent transactions.
-- [ ] **6. Budgets:** monthly limits with an alert threshold. Deleting a category also deletes its budgets, so its delete message must say so.
+- [x] **6. Budgets:** monthly limits for all spending or one category, a warning level, and copying the previous month.
 
 ## Later
 

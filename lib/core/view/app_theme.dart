@@ -7,6 +7,7 @@ const mutedInk = Color(0xFF526257);
 const green = Color(0xFF34785B);
 const canvas = Color(0xFFF7F8F3);
 const outline = Color(0xFFE0E6DC);
+const warning = Color(0xFFB26A00);
 const selectedFill = Color(0xFFEAF0E2);
 
 ThemeData buildAppTheme() {

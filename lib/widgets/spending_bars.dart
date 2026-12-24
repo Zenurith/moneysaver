@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/category_style.dart';
 import '../features/categories/model/category.dart';
-import '../features/overview/model/month_summary.dart';
+import '../models/category_total.dart';
 import '../models/finance.dart';
 
 /// Spending per category, largest first. Bars share one colour because their

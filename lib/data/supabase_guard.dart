@@ -31,3 +31,10 @@ Future<T> guardSupabase<T>(
 
 const _offline =
     'Cannot reach Money Saver. Check your connection and try again.';
+
+/// Waits for two requests at once. Unlike the built-in `wait`, it fails with
+/// the original error, whose message is readable.
+Future<(A, B)> waitBoth<A, B>(Future<A> a, Future<B> b) async {
+  final results = await Future.wait<Object?>([a, b]);
+  return (results[0] as A, results[1] as B);
+}
