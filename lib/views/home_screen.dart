@@ -16,6 +16,9 @@ const _tabs = [
   (title: 'Settings', icon: Icons.tune_rounded),
 ];
 
+/// Position of the Reports tab, which loads only when opened.
+const _reports = 3;
+
 /// Five-tab layout: bottom bar on narrow screens, sidebar on wide ones.
 class HomeScreen extends StatefulWidget {
   static const wideBreakpoint = 1000.0;
@@ -29,7 +32,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _page = 0;
 
-  void _select(int page) => setState(() => _page = page);
+  void _select(int page) {
+    setState(() => _page = page);
+    widget.presenters.reports.setVisible(page == _reports);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         TransactionsTab(presenters: widget.presenters),
                         BudgetsTab(presenters: widget.presenters),
-                        const ReportsTab(),
+                        ReportsTab(presenters: widget.presenters),
                         SettingsTab(presenters: widget.presenters),
                       ],
                     ),

@@ -5,7 +5,7 @@ Proposed build order. Finish and test each step before starting the next.
 ## Open decisions
 
 - [x] **Where data lives:** Supabase (Postgres, sign-in and API), using email and password. Version 1 needs an internet connection.
-- [x] **Version 1 scope:** steps 1 to 6. The Reports tab stays empty until reports are built.
+- [x] **Version 1 scope:** steps 1 to 6.
 - [x] **App name:** Money Saver. The Dart package name stays `pratical`.
 
 ## Version 1
@@ -21,7 +21,7 @@ Proposed build order. Finish and test each step before starting the next.
 
 Ideas for after version 1.
 
-- [ ] Reports and spending trends
+- [x] Reports: income and spending over 6 or 12 months, averages, and spending by category
 - [ ] Savings goals, wishlist and funding
 - [ ] Planning: bills and commitments
 - [ ] Money accounts, transfers and reconciliation

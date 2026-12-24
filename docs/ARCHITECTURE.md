@@ -66,6 +66,7 @@ Tests mirror these paths under `test/`.
 - **Material import:** `package:material_ui/material_ui.dart`.
 - **Theme colours:** in `core/view/app_theme.dart`. Category icons and colours are in `core/view/category_style.dart`.
 - **Contracts** live with their feature. Only types used by several features go in `core/model/` or `models/`.
+- **Charts** use the colours in `income_spending_chart.dart`, which were checked for contrast and colour blindness. Always show the amounts as text too.
 - **Small screen files:** each tab has its own file.
 - **Typed models:** prefer them over raw `Json` maps in state.
 

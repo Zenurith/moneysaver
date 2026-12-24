@@ -10,6 +10,7 @@ import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/month_picker.dart';
+import '../widgets/section_card.dart';
 import '../widgets/spending_bars.dart';
 import '../widgets/transaction_tile.dart';
 import 'transaction_editor.dart';
@@ -99,10 +100,9 @@ class OverviewTab extends StatelessWidget {
         _totals(context, summary),
         if (summary.spendingByCategory.isNotEmpty) ...[
           const SizedBox(height: 16),
-          _section(
-            context,
-            'Spending by category',
-            SpendingBars(
+          SectionCard(
+            title: 'Spending by category',
+            child: SpendingBars(
               totals: summary.spendingByCategory,
               categories: categories,
               currency: _currency,
@@ -149,20 +149,6 @@ class OverviewTab extends StatelessWidget {
       ],
     ];
   }
-
-  Widget _section(BuildContext context, String title, Widget child) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          child,
-        ],
-      ),
-    ),
-  );
 
   Widget _totals(BuildContext context, MonthSummary summary) {
     Widget amount(String text, TextStyle? style) => FittedBox(
