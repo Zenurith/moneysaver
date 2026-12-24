@@ -59,6 +59,10 @@ class SavingsPresenter extends Presenter<SavingsState> {
   int _generation = 0, _request = 0;
   String _newId = newUuid();
 
+  /// The goal that the last deposit may have completed. Only the goals loaded
+  /// after it can tell, because another device may have changed the amount.
+  String? _mayBeReached;
+
   SavingsPresenter(this._repository, {DateTime Function()? now})
     : _now = now ?? DateTime.now,
       super(SavingsState());
@@ -74,6 +78,7 @@ class SavingsPresenter extends Presenter<SavingsState> {
     _generation++;
     _request++;
     _newId = newUuid();
+    _mayBeReached = null;
     emit(SavingsState());
     if (owner != null) await reload();
   }
@@ -109,11 +114,23 @@ class SavingsPresenter extends Presenter<SavingsState> {
             loading: false,
           ),
         );
+        _announceReached();
       }
     } catch (error) {
       if (request == _request) {
         emit(state.copyWith(loading: false, loadError: () => error.toString()));
       }
+    }
+  }
+
+  void _announceReached() {
+    if (_mayBeReached == null || state.saving) return;
+    final goal = state.goals
+        ?.where((goal) => goal.id == _mayBeReached)
+        .firstOrNull;
+    _mayBeReached = null;
+    if (goal != null && goal.reached) {
+      effect(GoalReached(name: goal.name, saved: goal.saved));
     }
   }
 
@@ -146,8 +163,13 @@ class SavingsPresenter extends Presenter<SavingsState> {
   /// that there is enough, because another device may have changed it.
   Future<bool> addEntry(SavingsType type, int amount, DateTime date) async {
     final goalId = state.openGoalId;
-    if (goalId == null) return false;
-    return _change(
+    if (goalId == null || state.saving) return false;
+    final goal = state.openGoal;
+    // Set first: the goals may load again before this method continues.
+    _mayBeReached = type == SavingsType.deposit && goal != null && !goal.reached
+        ? goalId
+        : null;
+    final saved = await _change(
       () => _repository.addEntry(
         _newId,
         SavingsEntryDraft(
@@ -159,6 +181,8 @@ class SavingsPresenter extends Presenter<SavingsState> {
       ),
       invalid: _amount(amount),
     );
+    if (!saved) _mayBeReached = null;
+    return saved;
   }
 
   Future<bool> deleteEntry(String id) =>

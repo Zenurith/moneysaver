@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/motion.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/categories/model/category.dart';
 import '../features/overview/presenter/overview_presenter.dart';
@@ -60,7 +61,12 @@ class OverviewTab extends StatelessWidget {
                 month: state.month,
                 onChanged: presenters.overview.showMonth,
               ),
-              const SizedBox(height: 8),
+              SizedBox(
+                height: 8,
+                child: state.outdated
+                    ? const Center(child: LinearProgressIndicator(minHeight: 2))
+                    : null,
+              ),
               ..._content(context, state, {
                 for (final category in categories.categories)
                   category.id: category,
@@ -99,64 +105,101 @@ class OverviewTab extends StatelessWidget {
             child: Center(child: CircularProgressIndicator()),
           ),
       ] else if (summary.isEmpty) ...[
-        EmptyState(
-          icon: Icons.grid_view_rounded,
-          title: 'Nothing to show yet',
-          message: 'Nothing recorded for ${monthLabel(state.month)}.',
+        _figures(
+          context,
+          state,
+          EmptyState(
+            icon: Icons.grid_view_rounded,
+            title: 'Nothing to show yet',
+            message:
+                'Nothing recorded for '
+                '${monthLabel(state.summaryMonth ?? state.month)}.',
+          ),
         ),
         _shortcuts(context),
       ] else ...[
-        MonthCover(summary: summary, currency: _currency),
+        _figures(
+          context,
+          state,
+          MonthCover(summary: summary, currency: _currency),
+        ),
         const SizedBox(height: 16),
         _shortcuts(context),
-        if (summary.spendingByCategory.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          SectionCard(
-            title: 'Spending by category',
-            child: SpendingBars(
-              totals: summary.spendingByCategory,
-              categories: categories,
-              currency: _currency,
-            ),
+        _figures(
+          context,
+          state,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (summary.spendingByCategory.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SectionCard(
+                  title: 'Spending by category',
+                  child: SpendingBars(
+                    totals: summary.spendingByCategory,
+                    categories: categories,
+                    currency: _currency,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Recent transactions',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      presenters.transactions.setFilter(
+                        TransactionFilter(month: state.month),
+                      );
+                      onShowTransactions();
+                    },
+                    child: const Text('See all'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              RuledCard(
+                children: [
+                  for (final transaction in summary.recent)
+                    TransactionTile(
+                      transaction: transaction,
+                      category: categories[transaction.categoryId],
+                      currency: _currency,
+                      showDate: true,
+                      onTap: () => showTransactionEditor(
+                        context,
+                        presenters,
+                        transaction,
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
-        ],
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Recent transactions',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                presenters.transactions.setFilter(
-                  TransactionFilter(month: state.month),
-                );
-                onShowTransactions();
-              },
-              child: const Text('See all'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        RuledCard(
-          children: [
-            for (final transaction in summary.recent)
-              TransactionTile(
-                transaction: transaction,
-                category: categories[transaction.categoryId],
-                currency: _currency,
-                showDate: true,
-                onTap: () =>
-                    showTransactionEditor(context, presenters, transaction),
-              ),
-          ],
         ),
       ],
     ];
   }
+
+  /// Dims figures of another month and stops them being tapped or read out
+  /// until the chosen month has loaded.
+  Widget _figures(BuildContext context, OverviewState state, Widget child) =>
+      ExcludeSemantics(
+        excluding: state.outdated,
+        child: IgnorePointer(
+          ignoring: state.outdated,
+          child: AnimatedOpacity(
+            opacity: state.outdated ? .4 : 1,
+            duration: motion(context, 150),
+            child: child,
+          ),
+        ),
+      );
 
   /// Bills and savings goals, side by side where there is room.
   Widget _shortcuts(BuildContext context) => LayoutBuilder(

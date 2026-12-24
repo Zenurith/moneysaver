@@ -19,7 +19,7 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 32, color: mutedInk),
+          Icon(icon, size: 32, color: context.colors.mutedInk),
           const SizedBox(height: 16),
           Text(
             title,
@@ -29,7 +29,7 @@ class EmptyState extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             message,
-            style: const TextStyle(color: mutedInk),
+            style: TextStyle(color: context.colors.mutedInk),
             textAlign: TextAlign.center,
           ),
         ],

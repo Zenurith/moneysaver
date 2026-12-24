@@ -8,8 +8,8 @@ import '../features/categories/model/category.dart';
 import '../models/category_total.dart';
 import '../models/finance.dart';
 
-/// Spending per category, largest first. Only the largest bar has the accent
-/// colour, because length carries the meaning; every amount is also written out.
+/// Spending per category, largest first. Only the largest bar is in the
+/// dark ink, because length carries the meaning; every amount is also written out.
 class SpendingBars extends StatefulWidget {
   final List<CategoryTotal> totals;
   final Map<String, Category> categories;
@@ -62,7 +62,7 @@ class _SpendingBarsState extends State<SpendingBars> {
                 Icon(
                   categoryIcon(category?.icon ?? ''),
                   size: 18,
-                  color: categoryColor(category?.color ?? ''),
+                  color: categoryColor(context, category?.color ?? ''),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -80,7 +80,7 @@ class _SpendingBarsState extends State<SpendingBars> {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       money(total.amount, widget.currency),
-                      style: const TextStyle(fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -89,7 +89,7 @@ class _SpendingBarsState extends State<SpendingBars> {
                   child: Text(
                     percent < 1 ? '<1%' : '${percent.round()}%',
                     textAlign: TextAlign.end,
-                    style: const TextStyle(color: mutedInk),
+                    style: TextStyle(color: context.colors.mutedInk),
                   ),
                 ),
               ],
@@ -103,7 +103,9 @@ class _SpendingBarsState extends State<SpendingBars> {
                   height: 4,
                   constraints: const BoxConstraints(minWidth: 2),
                   decoration: BoxDecoration(
-                    color: total.amount == largest ? green : quietBar,
+                    color: total.amount == largest
+                        ? context.colors.ink
+                        : context.colors.quietBar,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

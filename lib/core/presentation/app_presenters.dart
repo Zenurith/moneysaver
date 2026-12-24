@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../features/appearance/model/appearance_repository.dart';
+import '../../features/appearance/presenter/appearance_presenter.dart';
 import '../../features/auth/model/auth_repository.dart';
 import '../../features/auth/presenter/auth_presenter.dart';
 import '../../features/bills/model/bill_repository.dart';
@@ -19,14 +21,17 @@ import '../../features/reports/presenter/report_presenter.dart';
 import '../../features/savings/model/savings_repository.dart';
 import '../../features/savings/presenter/savings_presenter.dart';
 import '../../features/transactions/model/transaction_repository.dart';
+import '../../features/transactions/presenter/frequent_categories_presenter.dart';
 import '../../features/transactions/presenter/transaction_presenter.dart';
 import 'presenter.dart';
 
 /// Owns every presenter and relays events between them.
 class AppPresenters {
+  final AppearancePresenter appearance;
   final AuthPresenter auth;
   final CategoryPresenter categories;
   final TransactionPresenter transactions;
+  final FrequentCategoriesPresenter frequentCategories;
   final OverviewPresenter overview;
   final BudgetPresenter budgets;
   final ReportPresenter reports;
@@ -46,11 +51,14 @@ class AppPresenters {
     required SavingsRepository savingsRepository,
     required BillRepository billRepository,
     required ReminderRepository reminderRepository,
+    required AppearanceRepository appearanceRepository,
     required FileSharer fileSharer,
     DateTime Function()? now,
-  }) : auth = AuthPresenter(authRepository),
+  }) : appearance = AppearancePresenter(appearanceRepository),
+       auth = AuthPresenter(authRepository),
        categories = CategoryPresenter(categoryRepository),
        transactions = TransactionPresenter(transactionRepository, now: now),
+       frequentCategories = FrequentCategoriesPresenter(transactionRepository),
        overview = OverviewPresenter(overviewRepository, now: now),
        budgets = BudgetPresenter(budgetRepository, now: now),
        reports = ReportPresenter(reportRepository, now: now),
@@ -67,6 +75,7 @@ class AppPresenters {
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
         transactions.setAccount(state.account?.id);
+        frequentCategories.setAccount(state.account?.id);
         overview.setAccount(state.account?.id);
         budgets.setAccount(state.account?.id);
         reports.setAccount(state.account?.id);
@@ -79,6 +88,7 @@ class AppPresenters {
       bills.states.listen((state) => reminders.setBills(state.bills)),
       transactions.effects.listen((effect) {
         if (effect is! DataChanged) return;
+        frequentCategories.reload();
         overview.reload();
         budgets.reload();
         reports.invalidate();
@@ -86,6 +96,7 @@ class AppPresenters {
       bills.effects.listen((effect) {
         if (effect is! DataChanged) return;
         transactions.reload();
+        frequentCategories.reload();
         overview.reload();
         budgets.reload();
         reports.invalidate();
@@ -123,9 +134,11 @@ class AppPresenters {
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
+    appearance.dispose();
     auth.dispose();
     categories.dispose();
     transactions.dispose();
+    frequentCategories.dispose();
     overview.dispose();
     budgets.dispose();
     reports.dispose();

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
 import '../core/view/presenter_builder.dart';
+import '../features/appearance/model/appearance_repository.dart';
 import '../widgets/ruled_card.dart';
 import 'categories_screen.dart';
 import 'delete_account_screen.dart';
@@ -45,6 +46,7 @@ class SettingsTab extends StatelessWidget {
                   ),
                 ),
               ),
+              _appearance(),
               if (presenters.reminders.supported) _reminders(),
               ListTile(
                 leading: const Icon(Icons.ios_share_rounded),
@@ -101,6 +103,41 @@ class SettingsTab extends StatelessWidget {
         ],
       );
     },
+  );
+
+  Widget _appearance() => PresenterBuilder(
+    presenter: presenters.appearance,
+    builder: (context, state) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const ListTile(
+          leading: Icon(Icons.contrast_rounded),
+          title: Text('Appearance'),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: SegmentedButton<Appearance>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: Appearance.system, label: Text('System')),
+              ButtonSegment(value: Appearance.light, label: Text('Light')),
+              ButtonSegment(value: Appearance.dark, label: Text('Dark')),
+            ],
+            selected: {state.appearance},
+            onSelectionChanged: (value) =>
+                presenters.appearance.choose(value.single),
+          ),
+        ),
+        if (state.error case final error?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+      ],
+    ),
   );
 
   Widget _reminders() => PresenterBuilder(

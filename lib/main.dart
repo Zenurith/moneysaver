@@ -1,18 +1,23 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'composition/create_presenters.dart';
 import 'core/presentation/app_presenters.dart';
 import 'core/view/app_theme.dart';
 import 'core/view/presenter_builder.dart';
+import 'features/appearance/model/appearance_repository.dart';
 import 'views/auth_screen.dart';
 import 'views/home_screen.dart';
 import 'views/start_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(MoneySaverApp(presenters: await createPresenters()));
+  final presenters = await createPresenters();
+  // Before the first frame, so the app never flashes in the wrong colours.
+  await presenters.appearance.load();
+  runApp(MoneySaverApp(presenters: presenters));
 }
 
 class MoneySaverApp extends StatefulWidget {
@@ -53,25 +58,41 @@ class _MoneySaverAppState extends State<MoneySaverApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    navigatorKey: _navigator,
-    title: appName,
-    debugShowCheckedModeBanner: false,
-    theme: buildAppTheme(),
-    home: PresenterBuilder(
-      presenter: widget.presenters.auth,
-      builder: (context, state) {
-        final auth = widget.presenters.auth;
-        if (state.starting) return StartScreen(presenter: auth);
-        final account = state.account;
-        return account == null
-            ? AuthScreen(presenter: auth)
-            // Keyed so nothing on screen carries over between accounts.
-            : HomeScreen(
-                key: ValueKey(account.id),
-                presenters: widget.presenters,
-              );
+  Widget build(BuildContext context) => PresenterBuilder(
+    presenter: widget.presenters.appearance,
+    builder: (context, state) => MaterialApp(
+      navigatorKey: _navigator,
+      title: appName,
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(Brightness.light),
+      darkTheme: buildAppTheme(Brightness.dark),
+      themeMode: switch (state.appearance) {
+        Appearance.system => ThemeMode.system,
+        Appearance.light => ThemeMode.light,
+        Appearance.dark => ThemeMode.dark,
       },
+      // Keeps the clock and battery readable on screens without an app bar.
+      builder: (context, child) => AnnotatedRegion(
+        value: Theme.of(context).brightness == Brightness.light
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        child: child!,
+      ),
+      home: PresenterBuilder(
+        presenter: widget.presenters.auth,
+        builder: (context, state) {
+          final auth = widget.presenters.auth;
+          if (state.starting) return StartScreen(presenter: auth);
+          final account = state.account;
+          return account == null
+              ? AuthScreen(presenter: auth)
+              // Keyed so nothing on screen carries over between accounts.
+              : HomeScreen(
+                  key: ValueKey(account.id),
+                  presenters: widget.presenters,
+                );
+        },
+      ),
     ),
   );
 }

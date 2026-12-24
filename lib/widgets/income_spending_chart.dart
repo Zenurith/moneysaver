@@ -9,10 +9,10 @@ import '../models/finance.dart';
 
 /// Income and spending side by side for each month. Tap or hover over a month
 /// for its amounts; the screen also lists them below the chart.
+///
+/// The two colours are at least 3:1 against the card and each other, so they
+/// differ in lightness and not only in hue.
 class IncomeSpendingChart extends StatelessWidget {
-  /// Checked for contrast and colour blindness against a white card.
-  static const incomeColor = Color(0xFF0F6F4C);
-  static const spendingColor = Color(0xFFDE7A28);
   static const _height = 180.0, _axisWidth = 44.0, _labelHeight = 24.0;
 
   /// Room for the upper half of the top axis label.
@@ -37,12 +37,12 @@ class IncomeSpendingChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Wrap(
+        Wrap(
           spacing: 16,
           runSpacing: 4,
           children: [
-            _LegendItem(color: incomeColor, label: 'Income'),
-            _LegendItem(color: spendingColor, label: 'Spending'),
+            _LegendItem(color: context.colors.positive, label: 'Income'),
+            _LegendItem(color: context.colors.spending, label: 'Spending'),
           ],
         ),
         const SizedBox(height: 16),
@@ -66,16 +66,19 @@ class IncomeSpendingChart extends StatelessWidget {
                             alignment: Alignment.centerRight,
                             child: Text(
                               NumberFormat.compact().format(step * i / 100),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: mutedInk,
+                                color: context.colors.mutedInk,
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
-                          child: Divider(height: 1, color: outline),
+                        Expanded(
+                          child: Divider(
+                            height: 1,
+                            color: context.colors.outline,
+                          ),
                         ),
                       ],
                     ),
@@ -88,7 +91,7 @@ class IncomeSpendingChart extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final month in months)
-                      Expanded(child: _group(month, step * gaps)),
+                      Expanded(child: _group(context, month, step * gaps)),
                   ],
                 ),
               ),
@@ -99,7 +102,7 @@ class IncomeSpendingChart extends StatelessWidget {
     );
   }
 
-  Widget _group(ReportMonth month, int top) {
+  Widget _group(BuildContext context, ReportMonth month, int top) {
     Widget bar(int value, Color color) => Flexible(
       child: Container(
         height: value == 0 ? 0 : max(2, _height * value / top),
@@ -130,9 +133,9 @@ class IncomeSpendingChart extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    bar(month.income, incomeColor),
+                    bar(month.income, context.colors.positive),
                     const SizedBox(width: 2),
-                    bar(month.spending, spendingColor),
+                    bar(month.spending, context.colors.spending),
                   ],
                 ),
               ),
@@ -147,7 +150,10 @@ class IncomeSpendingChart extends StatelessWidget {
                       // A single letter when twelve months share the width.
                       DateFormat(months.length > 6 ? 'MMMMM' : 'MMM')
                           .format(month.month),
-                      style: const TextStyle(fontSize: 12, color: mutedInk),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.colors.mutedInk,
+                      ),
                     ),
                   ),
                 ),

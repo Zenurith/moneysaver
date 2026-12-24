@@ -15,11 +15,14 @@ class AmountOf extends StatelessWidget {
       children: [
         TextSpan(
           text: money(amount, currency),
-          style: const TextStyle(color: ink, fontWeight: FontWeight.w500),
+          style: TextStyle(
+            color: context.colors.ink,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         TextSpan(text: ' of ${money(total, currency)}'),
       ],
     ),
-    style: const TextStyle(color: mutedInk),
+    style: TextStyle(color: context.colors.mutedInk),
   );
 }

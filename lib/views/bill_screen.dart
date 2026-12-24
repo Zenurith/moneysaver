@@ -153,16 +153,20 @@ class BillScreen extends StatelessWidget {
         'Overdue since ${dayLabel(date!)}',
       ),
       BillStatus.dueSoon => (
-        warning,
+        context.colors.warning,
         Icons.schedule_rounded,
         'Due ${dayLabel(date!)}',
       ),
       BillStatus.later => (
-        green,
+        context.colors.positive,
         Icons.schedule_rounded,
         'Due ${dayLabel(date!)}',
       ),
-      BillStatus.paid => (green, Icons.check_circle_outline_rounded, 'Paid'),
+      BillStatus.paid => (
+        context.colors.positive,
+        Icons.check_circle_outline_rounded,
+        'Paid',
+      ),
     };
     return Card(
       child: Padding(
@@ -179,7 +183,10 @@ class BillScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(bill.repeat.label, style: const TextStyle(color: mutedInk)),
+            Text(
+              bill.repeat.label,
+              style: TextStyle(color: context.colors.mutedInk),
+            ),
             const SizedBox(height: 12),
             Row(
               children: [

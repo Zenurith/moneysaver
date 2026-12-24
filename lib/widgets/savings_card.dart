@@ -18,12 +18,14 @@ class SavingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final goals = state.goals;
     return Card(
+      color: colors.savingsFill,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        leading: const Icon(Icons.savings_rounded, color: green),
-        title: const Text('Savings goals'),
+        leading: Icon(Icons.savings_rounded, color: colors.onSavings),
+        title: Text('Savings goals', style: TextStyle(color: colors.onSavings)),
         subtitle: Text(
           goals == null
               ? state.loadError == null
@@ -33,8 +35,9 @@ class SavingsCard extends StatelessWidget {
               ? 'Set your first goal'
               : '${money(state.totalSaved, currency)} saved in '
                     '${goals.length} ${goals.length == 1 ? 'goal' : 'goals'}',
+          style: TextStyle(color: colors.onSavings),
         ),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: Icon(Icons.chevron_right_rounded, color: colors.onSavings),
         onTap: onTap,
       ),
     );

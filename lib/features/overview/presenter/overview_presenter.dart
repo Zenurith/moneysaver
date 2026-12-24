@@ -5,16 +5,22 @@ import '../model/overview_repository.dart';
 class OverviewState {
   final DateTime month;
 
-  /// Null until the month has loaded.
+  /// Null until a month has loaded. While another month loads, these are
+  /// still the figures of [summaryMonth].
   final MonthSummary? summary;
+  final DateTime? summaryMonth;
   final bool loading;
   final String? error;
   const OverviewState({
     required this.month,
     this.summary,
+    this.summaryMonth,
     this.loading = false,
     this.error,
   });
+
+  /// Whether the figures belong to a month other than the chosen one.
+  bool get outdated => summary != null && summaryMonth != month;
 }
 
 class OverviewPresenter extends Presenter<OverviewState> {
@@ -39,7 +45,13 @@ class OverviewPresenter extends Presenter<OverviewState> {
 
   Future<void> showMonth(DateTime month) async {
     if (_owner == null || disposed) return;
-    emit(OverviewState(month: _monthOf(month)));
+    emit(
+      OverviewState(
+        month: _monthOf(month),
+        summary: state.summary,
+        summaryMonth: state.summaryMonth,
+      ),
+    );
     await reload();
   }
 
@@ -48,19 +60,30 @@ class OverviewPresenter extends Presenter<OverviewState> {
     if (_owner == null || disposed) return;
     final request = ++_request;
     final month = state.month;
-    final previous = state.summary;
-    emit(OverviewState(month: month, summary: previous, loading: true));
+    final previous = state;
+    emit(
+      OverviewState(
+        month: month,
+        summary: previous.summary,
+        summaryMonth: previous.summaryMonth,
+        loading: true,
+      ),
+    );
     try {
       final summary = await _repository.load(month);
       if (request == _request) {
-        emit(OverviewState(month: month, summary: summary));
+        emit(
+          OverviewState(month: month, summary: summary, summaryMonth: month),
+        );
       }
     } catch (error) {
       if (request == _request) {
         emit(
           OverviewState(
             month: month,
-            summary: previous,
+            // Figures of another month would be wrong here for good.
+            summary: previous.outdated ? null : previous.summary,
+            summaryMonth: previous.outdated ? null : previous.summaryMonth,
             error: error.toString(),
           ),
         );

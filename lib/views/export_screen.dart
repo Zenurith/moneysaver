@@ -68,10 +68,10 @@ class ExportScreen extends StatelessWidget {
                 label: Text(state.busy ? 'One moment…' : 'Export'),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'The file is not locked. Anyone who has it can read your '
                 'transactions, so choose carefully where you save or send it.',
-                style: TextStyle(color: mutedInk),
+                style: TextStyle(color: context.colors.mutedInk),
               ),
             ],
           ),

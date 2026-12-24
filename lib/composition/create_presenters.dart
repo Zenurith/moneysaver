@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
 import '../core/presentation/app_presenters.dart';
+import '../data/device_appearance_repository.dart';
 import '../data/device_file_sharer.dart';
 import '../data/device_reminder_repository.dart';
 import '../data/secure_session_storage.dart';
@@ -46,6 +47,7 @@ Future<AppPresenters> createPresenters() async {
       storage,
       FlutterLocalNotificationsPlugin(),
     ),
+    appearanceRepository: const DeviceAppearanceRepository(storage),
     fileSharer: const DeviceFileSharer(),
   );
 }

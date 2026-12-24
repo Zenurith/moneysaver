@@ -31,8 +31,8 @@ class GoalProgress extends StatelessWidget {
           child: LinearProgressIndicator(
             value: (goal.saved / goal.target).clamp(0, 1).toDouble(),
             minHeight: 4,
-            color: green,
-            backgroundColor: outline,
+            color: context.colors.positive,
+            backgroundColor: context.colors.outline,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -47,7 +47,7 @@ class GoalProgress extends StatelessWidget {
                   ? Icons.warning_amber_rounded
                   : Icons.flag_outlined,
               size: 16,
-              color: late ? warning : green,
+              color: late ? context.colors.warning : context.colors.positive,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -67,7 +67,7 @@ class GoalProgress extends StatelessWidget {
                   ? 'Was due ${dayLabel(date)}'
                   : 'Save ${money(monthly, currency)} a month to finish by '
                         '${dayLabel(date)}',
-              style: const TextStyle(color: mutedInk),
+              style: TextStyle(color: context.colors.mutedInk),
             ),
           ),
       ],

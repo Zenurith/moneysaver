@@ -14,7 +14,8 @@ void main() {
   final button = find.text('Delete my account');
 
   Future<void> open(WidgetTester tester) async {
-    await openTestApp(tester, auth: repository);
+    // Tall enough to show the button at the end of Settings.
+    await openTestApp(tester, size: const Size(360, 900), auth: repository);
     await tapOn(tester, find.text('Settings'));
     await tapOn(tester, find.text('Delete account'));
   }

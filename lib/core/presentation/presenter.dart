@@ -38,6 +38,15 @@ class DataChanged extends PresentationEffect {
   const DataChanged({this.month});
 }
 
+/// Adding money has just completed a savings goal.
+class GoalReached extends PresentationEffect {
+  final String name;
+
+  /// Minor units.
+  final int saved;
+  const GoalReached({required this.name, required this.saved});
+}
+
 class ActionState {
   final bool busy;
   final String? error;

@@ -46,12 +46,14 @@ void main() {
     );
   });
 
-  test('changes month and drops the old figures at once', () async {
+  test('keeps the old figures, marked as old, until a month loads', () async {
     await presenter.setAccount('a');
     final change = presenter.showMonth(DateTime(2026, 11, 15));
-    expect(presenter.state.summary, isNull);
-    await change;
     expect(presenter.state.month, DateTime(2026, 11));
+    expect(presenter.state.summary!.spending, 10550);
+    expect(presenter.state.outdated, isTrue);
+    await change;
+    expect(presenter.state.outdated, isFalse);
     expect(presenter.state.summary!.spending, 7);
   });
 
@@ -64,6 +66,14 @@ void main() {
     repository.error = null;
     await presenter.reload();
     expect(presenter.state.error, isNull);
+  });
+
+  test('figures of another month go when the chosen one fails', () async {
+    await presenter.setAccount('a');
+    repository.error = const AppFailure('offline');
+    await presenter.showMonth(DateTime(2026, 11));
+    expect(presenter.state.summary, isNull);
+    expect(presenter.state.error, 'offline');
   });
 
   test('a slow result for another month is ignored', () async {

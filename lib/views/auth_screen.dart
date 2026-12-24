@@ -76,6 +76,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) => PresenterBuilder(
     presenter: widget.presenter,
     builder: (context, state) => Scaffold(
+      backgroundColor: context.colors.cover,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -85,22 +86,16 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _cover(),
+                  const SizedBox(height: 24),
                   Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _cover(context),
-                        Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Form(
-                            key: _form,
-                            child: AutofillGroup(
-                              child: _fields(context, state),
-                            ),
-                          ),
-                        ),
-                      ],
+                    color: context.colors.surface,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Form(
+                        key: _form,
+                        child: AutofillGroup(child: _fields(context, state)),
+                      ),
                     ),
                   ),
                 ],
@@ -112,26 +107,31 @@ class _AuthScreenState extends State<AuthScreen> {
     ),
   );
 
-  Widget _cover(BuildContext context) => Container(
-    color: cover,
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.savings_rounded, color: onCoverMuted, size: 32),
-        const SizedBox(height: 40),
-        Text(
-          appName,
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(color: onCover),
+  /// The app name as large as the width allows, its lines almost touching.
+  Widget _cover() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          appName.replaceFirst(' ', '\n'),
+          semanticsLabel: appName,
+          style: TextStyle(
+            fontSize: 88,
+            height: .9,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -3,
+            color: context.colors.onCover,
+          ),
         ),
-        const SizedBox(height: 4),
-        const Text(
-          'What came in, what went out and what is left',
-          style: TextStyle(color: onCoverMuted),
-        ),
-      ],
-    ),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        'What came in, what went out and what is left',
+        style: TextStyle(color: context.colors.onCoverMuted),
+      ),
+    ],
   );
 
   Widget _fields(BuildContext context, AuthState state) => Column(
@@ -194,7 +194,7 @@ class _AuthScreenState extends State<AuthScreen> {
               message,
               style: TextStyle(
                 color: state.error == null
-                    ? green
+                    ? context.colors.positive
                     : Theme.of(context).colorScheme.error,
               ),
             ),

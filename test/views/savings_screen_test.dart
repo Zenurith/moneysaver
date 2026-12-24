@@ -62,6 +62,24 @@ void main() {
     expect(find.text('-RM 50.00'), findsOneWidget);
   });
 
+  testWidgets('celebrates once when a goal is reached', (tester) async {
+    savings.put('Trip', target: 10000, saved: 5000);
+    await open(tester);
+    await tapOn(tester, find.text('Trip'));
+    await tapOn(tester, find.text('Add money'));
+    await tester.enterText(field('entry amount'), '50');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('RM 100.00'), findsOneWidget);
+    expect(find.text('saved for Trip'), findsOneWidget);
+    await tapOn(tester, find.text('Done'));
+    expect(find.text('RM 100.00 of RM 100.00'), findsOneWidget);
+
+    await tapOn(tester, find.text('Add money'));
+    await tester.enterText(field('entry amount'), '1');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('Done'), findsNothing);
+  });
+
   testWidgets('shows a plan, a late goal and a finished one', (tester) async {
     savings
       ..put('Plan', target: 10000, date: DateTime(2027, 1, 31))

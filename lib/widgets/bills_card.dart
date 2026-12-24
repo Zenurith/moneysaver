@@ -47,17 +47,19 @@ class BillsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final overdue = _with(BillStatus.overdue).isNotEmpty;
     return Card(
+      color: colors.billsFill,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: Icon(
           overdue ? Icons.warning_amber_rounded : Icons.receipt_long_rounded,
-          color: overdue ? Theme.of(context).colorScheme.error : green,
+          color: overdue ? Theme.of(context).colorScheme.error : colors.onBills,
         ),
-        title: const Text('Bills'),
-        subtitle: Text(_message),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        title: Text('Bills', style: TextStyle(color: colors.onBills)),
+        subtitle: Text(_message, style: TextStyle(color: colors.onBills)),
+        trailing: Icon(Icons.chevron_right_rounded, color: colors.onBills),
         onTap: onTap,
       ),
     );

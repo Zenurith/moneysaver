@@ -71,14 +71,14 @@ class TransactionsTab extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 24, bottom: 8),
                   child: Text(
                     dayLabel(item.date),
-                    style: const TextStyle(
-                      color: mutedInk,
-                      fontWeight: FontWeight.w500,
+                    style: TextStyle(
+                      color: context.colors.mutedInk,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                // A darker rule starts each day, like a passbook page.
-                const Divider(color: controlOutline),
+                // A darker rule starts each day.
+                Divider(color: context.colors.controlOutline),
               ] else
                 const Divider(),
               _row(context, item, categories[item.categoryId]),

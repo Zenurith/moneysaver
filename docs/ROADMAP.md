@@ -36,5 +36,7 @@ Ideas for after version 1.
 - [ ] Data export: the app is done, saving transactions as a CSV file. Remaining: try it on the phone.
 - [ ] Password reset (paused on 24 December 2026): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
 - [x] Account deletion, confirmed with the password
+- [x] Dark mode: follows the phone, or set to light or dark in Settings
+- [x] Quicker entry: most used categories and recent days in one tap, and a celebration when a savings goal is reached
 - [ ] Email confirmation by code, instead of a link to `localhost:3000`
 - [ ] Offline sync, wishlist chat, reading transactions from typed text

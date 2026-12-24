@@ -1,0 +1,42 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/transactions/presenter/frequent_categories_presenter.dart';
+
+import '../../../support/fake_transaction_repository.dart';
+
+void main() {
+  late FakeTransactionRepository repository;
+  late FrequentCategoriesPresenter presenter;
+  setUp(() {
+    repository = FakeTransactionRepository()
+      ..put(testTransaction('a', categoryId: 'bills'))
+      ..put(testTransaction('b', date: DateTime(2026, 11, 2)))
+      ..put(testTransaction('c', date: DateTime(2026, 11)))
+      ..put(testTransaction('d', categoryId: 'pets', date: DateTime(2026, 10)));
+    presenter = FrequentCategoriesPresenter(repository);
+  });
+  tearDown(() => presenter.dispose());
+
+  test('ranks by use, then by the latest', () async {
+    await presenter.setAccount('a');
+    expect(presenter.state, ['food', 'bills', 'pets']);
+  });
+
+  test('a failed load keeps the order', () async {
+    await presenter.setAccount('a');
+    repository.loadError = const AppFailure('offline');
+    await presenter.reload();
+    expect(presenter.state, hasLength(3));
+  });
+
+  test("one user's categories never reach the next user", () async {
+    final slow = repository.loadGate = Completer();
+    final load = presenter.setAccount('a');
+    await presenter.setAccount(null);
+    slow.complete();
+    await load;
+    expect(presenter.state, isEmpty);
+  });
+}

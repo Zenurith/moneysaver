@@ -10,13 +10,13 @@ class CategoryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = categoryColor(category?.color ?? '');
+    final color = categoryColor(context, category?.color ?? '');
     return Container(
       width: 36,
       height: 36,
       decoration: BoxDecoration(
         color: color.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(8),
+        shape: BoxShape.circle,
       ),
       child: Icon(categoryIcon(category?.icon ?? ''), size: 20, color: color),
     );

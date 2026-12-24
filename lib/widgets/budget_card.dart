@@ -28,12 +28,12 @@ class BudgetCard extends StatelessWidget {
     // Colour always comes with an icon and words.
     final (color, icon, message) = switch (progress.status) {
       BudgetStatus.onTrack => (
-        green,
+        context.colors.positive,
         Icons.check_circle_outline_rounded,
         '$amount left',
       ),
       BudgetStatus.nearLimit => (
-        warning,
+        context.colors.warning,
         Icons.warning_amber_rounded,
         progress.left == 0 ? 'Limit reached' : 'Close to limit: $amount left',
       ),
@@ -60,8 +60,8 @@ class BudgetCard extends StatelessWidget {
                         : categoryIcon(category?.icon ?? ''),
                     size: 20,
                     color: overall
-                        ? green
-                        : categoryColor(category?.color ?? ''),
+                        ? context.colors.ink
+                        : categoryColor(context, category?.color ?? ''),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -82,7 +82,7 @@ class BudgetCard extends StatelessWidget {
                   value: (progress.spent / limit).clamp(0, 1).toDouble(),
                   minHeight: 4,
                   color: color,
-                  backgroundColor: outline,
+                  backgroundColor: context.colors.outline,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

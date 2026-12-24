@@ -37,7 +37,6 @@ void main() {
 
     await tester.enterText(field('amount'), '15.50');
     await tester.enterText(field('note'), 'Lunch');
-    await tapOn(tester, find.text('Category').last);
     await tapOn(tester, find.text('Food').last);
     await tapOn(tester, find.text('Save'));
     expect(find.text('New transaction'), findsNothing);
@@ -46,6 +45,42 @@ void main() {
     expect(find.text('Lunch'), findsOneWidget);
     expect(find.text('Thu, 24 Dec 2026'), findsOneWidget);
     expect(repository.stored.values.single.amount, 1550);
+  });
+
+  testWidgets('shows the most used categories first, the rest on request', (
+    tester,
+  ) async {
+    categories.stored = [
+      for (var i = 0; i < 8; i++) testCategory('c$i', 'Cat $i'),
+    ];
+    repository.put(testTransaction('t', categoryId: 'c7'));
+    await open(tester);
+    await tapOn(tester, find.text('Add transaction'));
+    expect(find.widgetWithText(ChoiceChip, 'Cat 7'), findsOneWidget);
+    expect(find.text('Cat 4'), findsNothing);
+    await tapOn(tester, find.text('More'));
+    await tester.enterText(field('amount'), '5');
+    await tapOn(tester, find.text('Cat 4'));
+    await tapOn(tester, find.text('Save'));
+    expect(repository.stored.values.last.categoryId, 'c4');
+  });
+
+  testWidgets('picks yesterday or any other day', (tester) async {
+    await open(tester);
+    await tapOn(tester, find.text('Add transaction'));
+    await tester.enterText(field('amount'), '5');
+    await tapOn(tester, find.widgetWithText(ChoiceChip, 'Food'));
+    await tapOn(tester, find.text('Yesterday'));
+    await tapOn(tester, find.text('Save'));
+    expect(repository.stored.values.single.date, DateTime(2026, 12, 23));
+
+    await tapOn(tester, find.text('-RM 5.00'));
+    await tapOn(tester, find.text('Other day'));
+    await tapOn(tester, find.text('10'));
+    await tapOn(tester, find.text('OK'));
+    expect(find.text('Thu, 10 Dec 2026'), findsOneWidget);
+    await tapOn(tester, find.text('Save'));
+    expect(repository.stored.values.single.date, DateTime(2026, 12, 10));
   });
 
   testWidgets('changing the type clears the category', (tester) async {

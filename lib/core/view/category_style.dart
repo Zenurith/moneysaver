@@ -35,9 +35,13 @@ const categoryColors = <String, String>{
 IconData categoryIcon(String name) =>
     (categoryIcons[name] ?? categoryIcons['category']!).icon;
 
-Color categoryColor(String hex) {
-  final value = RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(hex)
-      ? int.parse(hex.substring(1), radix: 16)
-      : null;
-  return value == null ? green : Color(0xFF000000 | value);
+/// Lighter in dark mode, so the darker colours can still be seen.
+Color categoryColor(BuildContext context, String hex) {
+  if (!RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(hex)) {
+    return context.colors.positive;
+  }
+  final color = Color(0xFF000000 | int.parse(hex.substring(1), radix: 16));
+  return Theme.of(context).brightness == Brightness.dark
+      ? Color.lerp(color, Colors.white, .25)!
+      : color;
 }

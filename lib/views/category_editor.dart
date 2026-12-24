@@ -115,7 +115,8 @@ class _CategoryEditorState extends State<CategoryEditor> {
                       tooltip: style.label,
                       isSelected: _icon == name,
                       style: IconButton.styleFrom(
-                        backgroundColor: _icon == name ? selectedFill : null,
+                        backgroundColor: _icon == name ? lime : null,
+                        foregroundColor: _icon == name ? onLime : null,
                       ),
                       onPressed: () => setState(() => _icon = name),
                       icon: Icon(style.icon),
@@ -137,12 +138,12 @@ class _CategoryEditorState extends State<CategoryEditor> {
                       onPressed: () => setState(() => _color = hex),
                       icon: CircleAvatar(
                         radius: 16,
-                        backgroundColor: categoryColor(hex),
+                        backgroundColor: categoryColor(context, hex),
                         child: _color == hex
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check_rounded,
                                 size: 18,
-                                color: Colors.white,
+                                color: context.colors.canvas,
                               )
                             : null,
                       ),

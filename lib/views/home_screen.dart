@@ -63,8 +63,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ? null
           : DecoratedBox(
               position: DecorationPosition.foreground,
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: outline)),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: context.colors.outline)),
               ),
               child: NavigationBar(
                 selectedIndex: _page,
@@ -120,21 +120,25 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 240,
     child: Material(
-      color: Colors.white,
-      shape: const Border(right: BorderSide(color: outline)),
+      color: context.colors.surface,
+      shape: Border(right: BorderSide(color: context.colors.outline)),
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 28),
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(left: 12, bottom: 24),
             child: Row(
               children: [
-                Icon(Icons.savings_rounded, color: green, size: 24),
+                Icon(
+                  Icons.savings_rounded,
+                  color: context.colors.ink,
+                  size: 24,
+                ),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     appName,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -148,13 +152,11 @@ class _Sidebar extends StatelessWidget {
                 horizontalTitleGap: 12,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 selected: page == i,
-                selectedTileColor: selectedFill,
-                selectedColor: ink,
-                textColor: mutedInk,
-                iconColor: mutedInk,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(controlRadius),
-                ),
+                selectedTileColor: lime,
+                selectedColor: onLime,
+                textColor: context.colors.mutedInk,
+                iconColor: context.colors.mutedInk,
+                shape: const StadiumBorder(),
                 leading: Icon(tab.icon, size: 20),
                 title: Text(tab.title),
                 onTap: () => onSelect(i),

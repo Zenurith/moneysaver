@@ -76,10 +76,13 @@ Tests mirror these paths under `test/`.
 ## Design choices
 
 - **Material import:** `package:material_ui/material_ui.dart`.
-- **Look:** a bank passbook. The month's result sits on a deep green cover (`MonthCover`), rows are separated by ruled lines (`RuledCard`), and everything else stays quiet. Use weights 400 and 500, spacing in steps of 4, and `pagePadding()` on screens opened on top of home.
-- **Theme colours:** in `core/view/app_theme.dart`. Category icons and colours are in `core/view/category_style.dart`.
+- **Look:** bold blocks of flat colour with forest green text. In light mode the month's result (`MonthCover`) and sign-in are lime; in dark mode they are lime text on forest green. In both, the bills and savings cards each have a colour of their own. Other cards are a quiet green on the canvas. No shadows. Buttons are pills, and rows are separated by ruled lines (`RuledCard`). The font is Plus Jakarta Sans, bundled in `assets/fonts/`. Use weights 400 and 600, and 800 only for the name on sign-in. Use spacing in steps of 4, and `pagePadding()` on screens opened on top of home.
+- **Theme colours:** in `core/view/app_theme.dart`. Read them with `context.colors`, never as fixed values, so they follow light and dark mode. Check new ones for contrast in both. `lime` is only for filled areas under `onLime`, because it is too faint for text, icons or lines. `positive`, `warning` and `negative` always come with an icon, a sign or words. Category icons and colours are in `core/view/category_style.dart`.
+- **Light and dark:** `AppearancePresenter` holds the choice of System, Light or Dark, kept on the device and not per account. It loads before the first frame.
+- **Motion:** get durations from `motion()`, which is zero when the phone reduces motion. Keep everyday motion under 300 ms, and save anything bigger for rare moments, such as `GoalReachedScreen`.
+- **Choices:** use `ChoicePill` when a few options cover most uses. `CategoryChoice` puts the most used categories first, from `FrequentCategoriesPresenter`, which counts the latest 100 transactions.
 - **Contracts** live with their feature. Only types used by several features go in `core/model/` or `models/`.
-- **Charts** use the colours in `income_spending_chart.dart`, which were checked for contrast and colour blindness. Always show the amounts as text too.
+- **Charts** use the colours in `income_spending_chart.dart`, which differ in lightness as well as hue. Always show the amounts as text too.
 - **Small screen files:** each tab has its own file.
 - **Typed models:** prefer them over raw `Json` maps in state.
 

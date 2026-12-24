@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/presentation/presenter.dart';
 import 'package:pratical/features/savings/model/savings_goal.dart';
 import 'package:pratical/features/savings/presenter/savings_presenter.dart';
 
@@ -45,6 +46,37 @@ void main() {
     expect(presenter.state.openGoal!.saved, 6500);
     expect(presenter.state.totalSaved, 6500);
     expect(presenter.state.entries, hasLength(3));
+  });
+
+  test('says when a deposit completes the goal, and only then', () async {
+    repository.put('trip', target: 10000, saved: 5000);
+    final reached = <GoalReached>[];
+    presenter.effects.listen((effect) {
+      if (effect is GoalReached) reached.add(effect);
+    });
+    await presenter.openGoal('trip');
+    await add(4999);
+    await pumpEventQueue();
+    expect(reached, isEmpty);
+    await add(1);
+    await pumpEventQueue();
+    expect(reached.single.saved, 10000);
+    await add(1);
+    await pumpEventQueue();
+    expect(reached, hasLength(1));
+  });
+
+  test('does not celebrate if money was taken out elsewhere', () async {
+    repository.put('trip', target: 10000, saved: 5000);
+    var reached = 0;
+    presenter.effects.listen((effect) {
+      if (effect is GoalReached) reached++;
+    });
+    await presenter.openGoal('trip');
+    repository.put('trip', target: 10000, saved: 1000);
+    await add(5000);
+    await pumpEventQueue();
+    expect(reached, 0);
   });
 
   test('reports a refused withdrawal', () async {

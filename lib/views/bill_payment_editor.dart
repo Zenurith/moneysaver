@@ -4,6 +4,7 @@ import '../core/presentation/app_presenters.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/bills/model/bill.dart';
 import '../models/finance.dart';
+import '../widgets/date_choice.dart';
 
 /// Asks how much was paid and when, then marks [bill] as paid.
 Future<void> showBillPaymentEditor(
@@ -112,10 +113,11 @@ class _BillPaymentEditorState extends State<BillPaymentEditor> {
               validator: BillInputRules.amount,
             ),
             const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today_rounded, size: 18),
-              label: Text(dayLabel(_date)),
+            DateChoice(
+              date: _date,
+              today: widget.presenters.bills.today,
+              onChanged: (date) => setState(() => _date = date),
+              onPickOther: _pickDate,
             ),
             if (state.error case final message?)
               Padding(

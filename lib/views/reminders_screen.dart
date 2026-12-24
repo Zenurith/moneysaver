@@ -82,12 +82,12 @@ class RemindersScreen extends StatelessWidget {
                         ),
                       ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Reminders show the name of the bill but not the amount, '
                       'because they can appear on your lock screen. Your '
                       'phone may deliver them up to an hour late to save '
                       'battery. This setting is for this device only.',
-                      style: TextStyle(color: mutedInk),
+                      style: TextStyle(color: context.colors.mutedInk),
                     ),
                   ],
                 ),

@@ -83,7 +83,7 @@ class ReportsTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        SectionCard(title: 'Month by month', child: _months(report)),
+        SectionCard(title: 'Month by month', child: _months(context, report)),
         if (report.spendingByCategory.isNotEmpty) ...[
           const SizedBox(height: 16),
           SectionCard(
@@ -110,7 +110,7 @@ class ReportsTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: mutedInk)),
+          Text(label, style: TextStyle(color: context.colors.mutedInk)),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -120,7 +120,10 @@ class ReportsTab extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineMedium,
             ),
           ),
-          Text(note, style: const TextStyle(color: mutedInk, fontSize: 12)),
+          Text(
+            note,
+            style: TextStyle(color: context.colors.mutedInk, fontSize: 12),
+          ),
         ],
       ),
     );
@@ -153,7 +156,7 @@ class ReportsTab extends StatelessWidget {
   }
 
   /// Newest first. Doubles as the chart's figures in text form.
-  Widget _months(Report report) => Column(
+  Widget _months(BuildContext context, Report report) => Column(
     children: [
       for (final (i, month) in report.months.reversed.indexed) ...[
         if (i > 0) const Divider(),
@@ -168,14 +171,17 @@ class ReportsTab extends StatelessWidget {
                     children: [
                       Text(
                         monthLabel(month.month),
-                        style: const TextStyle(fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       Text(
                         month.isEmpty
                             ? 'Nothing recorded'
                             : 'Income ${money(month.income, _currency)}\n'
                                   'Spending ${money(month.spending, _currency)}',
-                        style: const TextStyle(color: mutedInk, fontSize: 13),
+                        style: TextStyle(
+                          color: context.colors.mutedInk,
+                          fontSize: 13,
+                        ),
                       ),
                     ],
                   ),
@@ -189,13 +195,16 @@ class ReportsTab extends StatelessWidget {
                       children: [
                         Text(
                           month.left < 0 ? 'Overspent' : 'Left over',
-                          style: const TextStyle(color: mutedInk, fontSize: 12),
+                          style: TextStyle(
+                            color: context.colors.mutedInk,
+                            fontSize: 12,
+                          ),
                         ),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
                             money(month.left.abs(), _currency),
-                            style: const TextStyle(fontWeight: FontWeight.w500),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],

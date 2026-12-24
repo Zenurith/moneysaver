@@ -5,6 +5,8 @@ import '../core/view/presenter_builder.dart';
 import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
+import '../widgets/category_choice.dart';
+import '../widgets/date_choice.dart';
 
 /// Opens the editor and confirms the change once it is saved.
 Future<void> showTransactionEditor(
@@ -153,10 +155,11 @@ class _TransactionEditorState extends State<TransactionEditor> {
               const SizedBox(height: 16),
               _categoryField(),
               const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: _pickDate,
-                icon: const Icon(Icons.calendar_today_rounded, size: 18),
-                label: Text(dayLabel(_date)),
+              DateChoice(
+                date: _date,
+                today: widget.presenters.transactions.today,
+                onChanged: (date) => setState(() => _date = date),
+                onPickOther: _pickDate,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -214,19 +217,12 @@ class _TransactionEditorState extends State<TransactionEditor> {
         );
       }
       final ids = [for (final category in categories) category.id];
-      return DropdownButtonFormField<String>(
+      return CategoryChoice(
         // Rebuilt from scratch whenever the choices change.
         key: ValueKey('category ${ids.join()}'),
-        isExpanded: true,
+        categories: categories,
+        frequent: widget.presenters.frequentCategories.state,
         initialValue: ids.contains(_categoryId) ? _categoryId : null,
-        decoration: const InputDecoration(labelText: 'Category'),
-        items: [
-          for (final category in categories)
-            DropdownMenuItem(
-              value: category.id,
-              child: Text(category.name, overflow: TextOverflow.ellipsis),
-            ),
-        ],
         onChanged: (value) => _categoryId = value,
         validator: TransactionInputRules.categoryId,
       );

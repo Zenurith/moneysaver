@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/presentation/presenter.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/savings/model/savings_goal.dart';
@@ -11,15 +14,46 @@ import '../widgets/confirm_delete.dart';
 import '../widgets/goal_progress.dart';
 import '../widgets/ruled_card.dart';
 import 'goal_editor.dart';
+import 'goal_reached_screen.dart';
 import 'savings_entry_editor.dart';
 
 /// The goal opened in the presenter, with its history.
-class GoalScreen extends StatelessWidget {
+class GoalScreen extends StatefulWidget {
   final AppPresenters presenters;
   const GoalScreen({super.key, required this.presenters});
 
+  @override
+  State<GoalScreen> createState() => _GoalScreenState();
+}
+
+class _GoalScreenState extends State<GoalScreen> {
+  late final StreamSubscription<PresentationEffect> _effects;
+
+  AppPresenters get presenters => widget.presenters;
   SavingsPresenter get _presenter => presenters.savings;
   String get _currency => presenters.auth.state.account?.currency ?? '';
+
+  @override
+  void initState() {
+    super.initState();
+    _effects = _presenter.effects.listen((effect) {
+      if (effect is GoalReached) unawaited(_celebrate(effect));
+    });
+  }
+
+  @override
+  void dispose() {
+    _effects.cancel();
+    super.dispose();
+  }
+
+  Future<void> _celebrate(GoalReached goal) async {
+    // The sheet for adding money closes first.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    await showGoalReached(context, goal.name, money(goal.saved, _currency));
+  }
 
   Future<void> _edit(BuildContext context, SavingsGoal goal) async {
     final deleted = await showGoalEditor(context, presenters, goal);

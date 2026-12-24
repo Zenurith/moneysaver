@@ -46,8 +46,8 @@ class TransactionTile extends StatelessWidget {
             '${income ? '+' : '-'}${money(transaction.amount, currency)}',
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: income ? green : ink,
+              fontWeight: FontWeight.w600,
+              color: income ? context.colors.positive : context.colors.ink,
             ),
           ),
         ),
