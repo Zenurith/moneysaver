@@ -1,0 +1,128 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/savings/model/savings_goal.dart';
+import 'package:pratical/features/savings/presenter/savings_presenter.dart';
+
+import '../../../support/fake_savings_repository.dart';
+
+void main() {
+  final today = DateTime(2026, 12, 24);
+  late FakeSavingsRepository repository;
+  late SavingsPresenter presenter;
+  setUp(() async {
+    repository = FakeSavingsRepository()..put('trip', saved: 5000);
+    presenter = SavingsPresenter(repository, now: () => today);
+    await presenter.setAccount('a');
+  });
+  tearDown(() => presenter.dispose());
+
+  Future<bool> add(int amount, [SavingsType type = SavingsType.deposit]) =>
+      presenter.addEntry(type, amount, today);
+
+  test('adds, edits and deletes a goal', () async {
+    const draft = SavingsGoalDraft(name: ' Laptop ', target: 300000);
+    expect(await presenter.saveGoal(draft), isTrue);
+    await pumpEventQueue();
+    expect(presenter.state.goals!.last.name, 'Laptop');
+    final id = presenter.state.goals!.last.id;
+    await presenter.saveGoal(
+      const SavingsGoalDraft(name: 'Phone', target: 1),
+      id: id,
+    );
+    await presenter.deleteGoal('trip');
+    await pumpEventQueue();
+    expect(presenter.state.goals!.single.name, 'Phone');
+  });
+
+  test('money in and out changes the total and history', () async {
+    await presenter.openGoal('trip');
+    expect(presenter.state.entries, hasLength(1));
+    expect(await add(2000), isTrue);
+    expect(await add(500, SavingsType.withdrawal), isTrue);
+    await pumpEventQueue();
+    expect(presenter.state.openGoal!.saved, 6500);
+    expect(presenter.state.totalSaved, 6500);
+    expect(presenter.state.entries, hasLength(3));
+  });
+
+  test('reports a refused withdrawal', () async {
+    await presenter.openGoal('trip');
+    expect(await add(5001, SavingsType.withdrawal), isFalse);
+    expect(presenter.state.error, contains('more than you have saved'));
+    expect(presenter.state.saving, isFalse);
+    presenter.beginEditing();
+    expect(presenter.state.error, isNull);
+  });
+
+  test('retrying after a lost reply counts the money once', () async {
+    await presenter.openGoal('trip');
+    presenter.beginEditing();
+    repository
+      ..changeError = const AppFailure('offline')
+      ..loseReply = true;
+    expect(await add(1000), isFalse);
+    repository
+      ..changeError = null
+      ..loseReply = false;
+    expect(await add(1000), isTrue);
+    expect(repository.saved('trip'), 6000);
+  });
+
+  test('invalid input never reaches the repository', () async {
+    expect(await add(100), isFalse, reason: 'no goal is open');
+    await presenter.openGoal('trip');
+    await add(0);
+    await presenter.saveGoal(const SavingsGoalDraft(name: ' ', target: 1));
+    await presenter.saveGoal(const SavingsGoalDraft(name: 'x', target: 0));
+    expect(repository.changes, isEmpty);
+    expect(presenter.state.error, isNotNull);
+  });
+
+  test('a second change is ignored while saving', () async {
+    await presenter.openGoal('trip');
+    repository.changeGate = Completer();
+    final first = add(100);
+    expect(await add(100), isFalse);
+    repository.changeGate!.complete();
+    expect(await first, isTrue);
+    expect(repository.changes, ['addEntry']);
+  });
+
+  test("another goal's slow history is ignored", () async {
+    repository.put('car');
+    final slow = repository.loadGate = Completer();
+    final first = presenter.openGoal('trip');
+    repository.loadGate = null;
+    await presenter.openGoal('car');
+    slow.complete();
+    await first;
+    expect(presenter.state.entries, isEmpty);
+  });
+
+  test('a failed refresh keeps the goals', () async {
+    repository.loadError = const AppFailure('offline');
+    await presenter.openGoal('trip');
+    expect(presenter.state.goals, hasLength(1));
+    expect(presenter.state.loadError, 'offline');
+    repository.loadError = null;
+    await presenter.reload();
+    expect(presenter.state.loadError, isNull);
+    expect(presenter.state.entries, hasLength(1));
+  });
+
+  test("one user's goals never reach the next user", () async {
+    await presenter.openGoal('trip');
+    final slow = repository.loadGate = Completer();
+    repository.changeGate = slow;
+    final reload = presenter.reload();
+    final save = add(100);
+    await presenter.setAccount(null);
+    slow.complete();
+    await reload;
+    expect(await save, isFalse);
+    expect(presenter.state.goals, isNull);
+    expect(presenter.state.openGoalId, isNull);
+  });
+}

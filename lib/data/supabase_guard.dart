@@ -26,7 +26,7 @@ Future<T> guardSupabase<T>(
   } on PostgrestException catch (error) {
     throw AppFailure(
       messages[error.code] ??
-          (error.code == 'PGRST205'
+          (error.code == 'PGRST205' || error.code == 'PGRST202'
               ? 'The database is not set up yet.'
               : 'Something went wrong. Please try again.'),
     );

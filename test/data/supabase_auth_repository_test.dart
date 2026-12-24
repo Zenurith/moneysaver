@@ -219,6 +219,67 @@ void main() {
     });
   });
 
+  group('account deletion', () {
+    const rpc = '/rest/v1/rpc/delete_account';
+    setUp(() async {
+      await repository.signIn('aina@example.com', 'x');
+      requests.clear();
+      routes[rpc] = (_) => http.Response('', 204);
+    });
+    void refusePassword() =>
+        routes['/auth/v1/token'] = (_) =>
+            _json({'error_code': 'invalid_credentials', 'msg': 'raw'}, 400);
+    bool deleted() => requests.any((r) => r.url.path == rpc);
+
+    test('checks the password, deletes and signs out', () async {
+      await repository.deleteAccount('secret');
+      expect(
+        [for (final r in requests.take(2)) r.url.path],
+        ['/auth/v1/token', rpc],
+      );
+      final login = jsonDecode(requests.first.body) as Map;
+      expect(login['email'], 'aina@example.com');
+      expect(login['password'], 'secret');
+      expect(client.auth.currentSession, isNull);
+    });
+
+    test('a wrong password deletes nothing', () async {
+      refusePassword();
+      routes['/auth/v1/user'] = (_) => _json(_user);
+      await expectLater(
+        repository.deleteAccount('wrong'),
+        fails('password is incorrect'),
+      );
+      expect(deleted(), isFalse);
+      expect(client.auth.currentSession, isNotNull);
+    });
+
+    test('a failed deletion keeps the session', () async {
+      routes[rpc] = (_) => throw http.ClientException('down');
+      await expectLater(
+        repository.deleteAccount('secret'),
+        fails('Cannot reach'),
+      );
+      expect(client.auth.currentSession, isNotNull);
+    });
+
+    test('a retry after a lost reply finishes signing out', () async {
+      refusePassword();
+      routes['/auth/v1/user'] = (_) =>
+          _json({'error_code': 'user_not_found', 'msg': 'raw'}, 403);
+      await repository.deleteAccount('secret');
+      expect(client.auth.currentSession, isNull);
+    });
+
+    test('explains when the database function is missing', () async {
+      routes[rpc] = (_) => _json({'code': 'PGRST202', 'message': 'raw'}, 404);
+      await expectLater(
+        repository.deleteAccount('secret'),
+        fails('not set up yet'),
+      );
+    });
+  });
+
   test('sign-out works offline and reports the session end', () async {
     await repository.signIn('a@b.co', 'x');
     routes['/auth/v1/logout'] = (_) => throw http.ClientException('down');

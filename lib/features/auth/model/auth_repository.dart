@@ -20,6 +20,10 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  /// Checks [password], then permanently deletes the signed-in account and all
+  /// its data, and ends the session.
+  Future<void> deleteAccount(String password);
+
   /// Always ends the session on this device, even without a connection.
   Future<void> signOut();
 

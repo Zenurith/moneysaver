@@ -83,6 +83,34 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
+  Future<void> deleteAccount(String password) => _guard(() async {
+    final email = _client.auth.currentUser?.email;
+    if (email == null) {
+      throw const AppFailure('Your session ended. Sign in again.');
+    }
+    try {
+      await _client.auth.signInWithPassword(email: email, password: password);
+      await _client.rpc<void>('delete_account');
+    } on AuthException catch (error) {
+      if (error.code != 'invalid_credentials') rethrow;
+      // Also the answer when an earlier attempt worked but its reply was lost.
+      if (!await _accountIsGone()) {
+        throw const AppFailure('The password is incorrect.');
+      }
+    }
+    await signOut();
+  });
+
+  Future<bool> _accountIsGone() async {
+    try {
+      await _client.auth.getUser();
+      return false;
+    } on AuthException catch (error) {
+      return error.code == 'user_not_found';
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     try {
       await _client.auth.signOut();

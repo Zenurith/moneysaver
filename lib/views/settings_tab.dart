@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/presentation/app_presenters.dart';
 import '../core/view/presenter_builder.dart';
 import 'categories_screen.dart';
+import 'delete_account_screen.dart';
 
 class SettingsTab extends StatelessWidget {
   final AppPresenters presenters;
@@ -59,6 +60,25 @@ class SettingsTab extends StatelessWidget {
             onPressed: state.busy ? null : presenters.auth.signOut,
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Sign out'),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: state.busy
+                ? null
+                : () {
+                    presenters.auth.clearMessages();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            DeleteAccountScreen(presenter: presenters.auth),
+                      ),
+                    );
+                  },
+            child: const Text('Delete account'),
           ),
         ],
       );

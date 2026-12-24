@@ -39,7 +39,7 @@ Tests mirror these paths under `test/`.
 - **Validation:** pure static functions that return an error message or `null`, in the feature's `model/`. Presenters check again before saving.
 - **Input:** pass user input as a typed draft, such as `CategoryDraft`.
 - **Stale results:** a presenter with per-user data has `setAccount()` and a generation counter. After each `await`, discard the result if the generation changed.
-- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
+- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Savings goals open from a card on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
 
 ## Supabase
 
@@ -48,7 +48,9 @@ Tests mirror these paths under `test/`.
 - Sessions are kept in secure storage by `SecureSessionStorage`.
 - Row Level Security limits each user to their own rows. The database fills in `user_id`.
 - Totals are added up in the database (`monthly_totals`), because the API returns at most 1,000 rows per request.
+- `savings_goals.saved_amount` is kept by a trigger on `savings_entries`, and a check stops it going below zero. Savings are separate from transactions, so they never change the Overview, budgets or reports.
 - A database trigger creates the profile and default categories at sign-up.
+- Deleting an account asks for the password again, then calls `delete_account()`. Every table with user data must reference `auth.users`, directly or through a parent row, with `on delete cascade`, so nothing is left behind.
 - Password reset uses a code sent by email, so no links have to open the app. The template is in `supabase/templates/`.
 - Email confirmation is on, so sign-up may return no account until the link is opened.
 

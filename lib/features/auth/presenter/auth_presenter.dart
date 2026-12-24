@@ -176,6 +176,24 @@ class AuthPresenter extends Presenter<AuthState> {
     }
   }
 
+  /// Permanently deletes the account and all its data.
+  Future<void> deleteAccount(String password) async {
+    final account = state.account;
+    if (account == null || state.busy || disposed) return;
+    final invalid = AuthInputRules.password(password);
+    if (invalid != null) {
+      emit(AuthState(account: account, error: invalid));
+      return;
+    }
+    emit(AuthState(account: account, busy: true));
+    try {
+      await _repository.deleteAccount(password);
+      emit(const AuthState(notice: 'Your account was deleted.'));
+    } catch (error) {
+      emit(AuthState(account: account, error: error.toString()));
+    }
+  }
+
   void clearMessages() {
     if (!state.busy && !state.starting) {
       emit(AuthState(account: state.account));

@@ -10,9 +10,11 @@ import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/month_picker.dart';
+import '../widgets/savings_card.dart';
 import '../widgets/section_card.dart';
 import '../widgets/spending_bars.dart';
 import '../widgets/transaction_tile.dart';
+import 'savings_screen.dart';
 import 'transaction_editor.dart';
 
 class OverviewTab extends StatelessWidget {
@@ -42,7 +44,10 @@ class OverviewTab extends StatelessWidget {
       builder: (context, categories) => PresenterBuilder(
         presenter: presenters.overview,
         builder: (context, state) => RefreshIndicator(
-          onRefresh: presenters.overview.reload,
+          onRefresh: () => Future.wait([
+            presenters.overview.reload(),
+            presenters.savings.reload(),
+          ]),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             // Leaves room for the add button below the last row.
@@ -90,14 +95,17 @@ class OverviewTab extends StatelessWidget {
             padding: EdgeInsets.all(32),
             child: Center(child: CircularProgressIndicator()),
           ),
-      ] else if (summary.isEmpty)
+      ] else if (summary.isEmpty) ...[
         EmptyState(
           icon: Icons.grid_view_rounded,
           title: 'Nothing to show yet',
           message: 'Nothing recorded for ${monthLabel(state.month)}.',
-        )
-      else ...[
+        ),
+        _savings(context),
+      ] else ...[
         _totals(context, summary),
+        const SizedBox(height: 16),
+        _savings(context),
         if (summary.spendingByCategory.isNotEmpty) ...[
           const SizedBox(height: 16),
           SectionCard(
@@ -149,6 +157,23 @@ class OverviewTab extends StatelessWidget {
       ],
     ];
   }
+
+  Widget _savings(BuildContext context) => PresenterBuilder(
+    presenter: presenters.savings,
+    builder: (context, state) => SavingsCard(
+      state: state,
+      currency: _currency,
+      onTap: () {
+        if (state.loadError != null) presenters.savings.reload();
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => SavingsScreen(presenters: presenters),
+          ),
+        );
+      },
+    ),
+  );
 
   Widget _totals(BuildContext context, MonthSummary summary) {
     Widget amount(String text, TextStyle? style) => FittedBox(

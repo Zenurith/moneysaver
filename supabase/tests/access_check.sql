@@ -8,6 +8,8 @@ declare
   b uuid := gen_random_uuid();
   a_food uuid;
   b_food uuid;
+  a_goal uuid := gen_random_uuid();
+  b_goal uuid := gen_random_uuid();
   t text;
   n int;
 begin
@@ -22,6 +24,11 @@ begin
   insert into public.budgets (user_id, category_id, period, limit_amount)
     values (b, b_food, '2026-12', 50000);
 
+  insert into public.savings_goals (id, user_id, name, target_amount)
+    values (b_goal, b, 'Trip', 100000);
+  insert into public.savings_entries (user_id, goal_id, type, amount, date)
+    values (b, b_goal, 'deposit', 5000, '2026-12-24');
+
   -- Act as user A.
   perform set_config('request.jwt.claims',
     json_build_object('sub', a, 'role', 'authenticated')::text, true);
@@ -30,7 +37,7 @@ begin
 
   select count(*) into n from public.profiles;
   assert n = 1, 'A should see only their own profile';
-  foreach t in array array['categories', 'transactions', 'budgets'] loop
+  foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals', 'savings_entries'] loop
     execute format('select count(*) from public.%I where user_id <> $1', t) into n using a;
     assert n = 0, 'A can read B''s ' || t;
     execute format('delete from public.%I where user_id = $1', t) using b;
@@ -73,12 +80,37 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  -- Savings: the total follows the entries and cannot be set or overdrawn.
+  insert into public.savings_goals (id, name, target_amount) values (a_goal, 'Laptop', 300000);
+  insert into public.savings_entries (goal_id, type, amount, date) values
+    (a_goal, 'deposit', 1000, '2026-12-24'),
+    (a_goal, 'withdrawal', 400, '2026-12-24');
+  select saved_amount into n from public.savings_goals where id = a_goal;
+  assert n = 600, 'the amount saved does not match the entries';
+  begin
+    insert into public.savings_entries (goal_id, type, amount, date)
+      values (a_goal, 'withdrawal', 601, '2026-12-24');
+    raise exception 'A can take out more than is saved';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.savings_goals set saved_amount = 999999 where id = a_goal;
+    raise exception 'A can set the amount saved';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.savings_entries (goal_id, type, amount, date)
+      values (b_goal, 'withdrawal', 100, '2026-12-24');
+    raise exception 'A can use B''s savings goal';
+  exception when foreign_key_violation then null;
+  end;
+
   -- Act as a visitor who is not signed in.
   reset role;
   perform set_config('request.jwt.claims', '{"role": "anon"}', true);
   perform set_config('request.jwt.claim.sub', '', true);
   set local role anon;
-  foreach t in array array['profiles', 'categories', 'transactions', 'budgets'] loop
+  foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals', 'savings_entries'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -90,12 +122,32 @@ begin
     raise exception 'visitors can read monthly totals';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.delete_account();
+    raise exception 'visitors can call delete_account';
+  exception when insufficient_privilege then null;
+  end;
   reset role;
 
-  -- Deleting an account removes all of its data.
-  delete from auth.users where id = a;
-  select count(*) into n from public.transactions where user_id = a;
-  assert n = 0, 'deleted account left data behind';
+  -- A deletes their account. All of A's data goes, and B keeps theirs.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  perform public.delete_account();
+  reset role;
+  select count(*) into n from auth.users where id = a;
+  assert n = 0, 'A could not delete their account';
+  select count(*) into n from public.profiles where id = a;
+  assert n = 0, 'deleted account left its profile behind';
+  foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals', 'savings_entries'] loop
+    execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
+    assert n = 0, 'deleted account left data behind in ' || t;
+    execute format('select count(*) from public.%I where user_id = $1', t) into n using b;
+    assert n > 0, 'deleting A removed B''s ' || t;
+  end loop;
+  select count(*) into n from auth.users where id = b;
+  assert n = 1, 'deleting A removed B';
 end;
 $$;
 

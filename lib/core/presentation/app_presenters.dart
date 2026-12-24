@@ -10,6 +10,8 @@ import '../../features/overview/model/overview_repository.dart';
 import '../../features/overview/presenter/overview_presenter.dart';
 import '../../features/reports/model/report_repository.dart';
 import '../../features/reports/presenter/report_presenter.dart';
+import '../../features/savings/model/savings_repository.dart';
+import '../../features/savings/presenter/savings_presenter.dart';
 import '../../features/transactions/model/transaction_repository.dart';
 import '../../features/transactions/presenter/transaction_presenter.dart';
 import 'presenter.dart';
@@ -22,6 +24,7 @@ class AppPresenters {
   final OverviewPresenter overview;
   final BudgetPresenter budgets;
   final ReportPresenter reports;
+  final SavingsPresenter savings;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   AppPresenters({
@@ -31,13 +34,15 @@ class AppPresenters {
     required OverviewRepository overviewRepository,
     required BudgetRepository budgetRepository,
     required ReportRepository reportRepository,
+    required SavingsRepository savingsRepository,
     DateTime Function()? now,
   }) : auth = AuthPresenter(authRepository),
        categories = CategoryPresenter(categoryRepository),
        transactions = TransactionPresenter(transactionRepository, now: now),
        overview = OverviewPresenter(overviewRepository, now: now),
        budgets = BudgetPresenter(budgetRepository, now: now),
-       reports = ReportPresenter(reportRepository, now: now) {
+       reports = ReportPresenter(reportRepository, now: now),
+       savings = SavingsPresenter(savingsRepository, now: now) {
     _subscriptions.addAll([
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
@@ -45,6 +50,7 @@ class AppPresenters {
         overview.setAccount(state.account?.id);
         budgets.setAccount(state.account?.id);
         reports.setAccount(state.account?.id);
+        savings.setAccount(state.account?.id);
       }),
       transactions.effects.listen((effect) {
         if (effect is! DataChanged) return;
@@ -81,5 +87,6 @@ class AppPresenters {
     overview.dispose();
     budgets.dispose();
     reports.dispose();
+    savings.dispose();
   }
 }

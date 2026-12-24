@@ -48,6 +48,12 @@ class FakeAuthRepository implements AuthRepository {
   }) => _run('resetPassword $email $code $password', testAccount);
 
   @override
+  Future<void> deleteAccount(String password) async {
+    await _run('deleteAccount $password', null);
+    ended.add(null);
+  }
+
+  @override
   Future<void> signOut() async {
     await _run('signOut', null);
     ended.add(null);

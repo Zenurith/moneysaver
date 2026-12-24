@@ -22,7 +22,8 @@ Proposed build order. Finish and test each step before starting the next.
 Ideas for after version 1.
 
 - [x] Reports: income and spending over 6 or 12 months, averages, and spending by category
-- [ ] Savings goals, wishlist and funding
+- [x] Savings goals: a target, an optional date, and money added or taken out. Separate from spending.
+- [ ] Wishlist, and funding goals from it
 - [ ] Planning: bills and commitments
 - [ ] Money accounts, transfers and reconciliation
 - [ ] Notifications: bills, budgets and cash review
@@ -31,7 +32,7 @@ Ideas for after version 1.
 - [ ] Financial helper
 - [ ] Records: balances, CSV import, history and undo
 - [ ] Data export
-- [ ] Password reset: the app is done. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
-- [ ] Account deletion
+- [ ] Password reset (paused on 24 December 2026): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
+- [x] Account deletion, confirmed with the password
 - [ ] Email confirmation by code, instead of a link to `localhost:3000`
 - [ ] Offline sync, wishlist chat, reading transactions from typed text

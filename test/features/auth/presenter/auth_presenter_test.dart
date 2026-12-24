@@ -173,6 +173,32 @@ void main() {
       expect(presenter.state.notice, isNull);
     });
 
+    test('deleting the account signs out with a confirmation', () async {
+      await presenter.signIn('a@b.co', 'x');
+      await presenter.deleteAccount('secret');
+      expect(repository.calls.last, 'deleteAccount secret');
+      expect(presenter.state.account, isNull);
+      expect(presenter.state.notice, 'Your account was deleted.');
+    });
+
+    test('a failed deletion keeps the user signed in', () async {
+      await presenter.signIn('a@b.co', 'x');
+      repository.error = const AppFailure('offline');
+      await presenter.deleteAccount('secret');
+      expect(presenter.state.account, testAccount);
+      expect(presenter.state.busy, isFalse);
+      expect(presenter.state.error, 'offline');
+    });
+
+    test('deletion needs an account and a password', () async {
+      await presenter.deleteAccount('secret');
+      await presenter.signIn('a@b.co', 'x');
+      await presenter.deleteAccount('');
+      expect(repository.calls, ['restore', 'signIn a@b.co']);
+      expect(presenter.state.account, testAccount);
+      expect(presenter.state.error, isNotNull);
+    });
+
     test('a session ended by the server signs the user out', () async {
       await presenter.signIn('a@b.co', 'x');
       repository.ended.add(null);

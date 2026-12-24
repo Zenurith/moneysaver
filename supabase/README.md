@@ -10,6 +10,8 @@ These build the database. Run each one **once**, in this order. They contain no 
 | --- | --- | --- |
 | `migrations/20261224000000_version_1.sql` | Tables, access rules, and the profile and default categories for new accounts | Yes, December 2026 |
 | `migrations/20261224100000_monthly_totals.sql` | Monthly totals for the Overview | Yes, December 2026 |
+| `migrations/20261224200000_delete_account.sql` | Lets users delete their own account | Yes, December 2026 |
+| `migrations/20261224300000_savings_goals.sql` | Savings goals, and money added or taken out | Yes, December 2026 |
 
 - Never edit a file that has been run. Add a new one, so this folder always matches the live database.
 - To set up a new Supabase project, run them all from top to bottom, then run the access check.

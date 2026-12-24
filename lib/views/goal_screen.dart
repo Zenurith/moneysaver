@@ -1,0 +1,159 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/presentation/app_presenters.dart';
+import '../core/view/presenter_builder.dart';
+import '../features/savings/model/savings_goal.dart';
+import '../features/savings/model/savings_repository.dart';
+import '../features/savings/presenter/savings_presenter.dart';
+import '../models/finance.dart';
+import '../widgets/confirm_delete.dart';
+import '../widgets/goal_progress.dart';
+import 'goal_editor.dart';
+import 'savings_entry_editor.dart';
+
+/// The goal opened in the presenter, with its history.
+class GoalScreen extends StatelessWidget {
+  final AppPresenters presenters;
+  const GoalScreen({super.key, required this.presenters});
+
+  SavingsPresenter get _presenter => presenters.savings;
+  String get _currency => presenters.auth.state.account?.currency ?? '';
+
+  Future<void> _edit(BuildContext context, SavingsGoal goal) async {
+    final deleted = await showGoalEditor(context, presenters, goal);
+    if (deleted && context.mounted) Navigator.pop(context);
+  }
+
+  Future<void> _deleteEntry(BuildContext context, SavingsEntry entry) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await confirmDelete(
+      context,
+      'Delete this entry?',
+      message: 'The amount saved will change to match.',
+    );
+    if (!confirmed) return;
+    final deleted = await _presenter.deleteEntry(entry.id);
+    final message = deleted ? 'Entry deleted' : _presenter.state.error;
+    if (message != null && context.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PresenterBuilder(
+    presenter: _presenter,
+    builder: (context, state) {
+      final goal = state.openGoal;
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(goal?.name ?? 'Savings goal'),
+          actions: [
+            if (goal != null)
+              IconButton(
+                tooltip: 'Edit goal',
+                onPressed: () => _edit(context, goal),
+                icon: const Icon(Icons.edit_outlined),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _presenter.reload,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(24),
+              children: goal == null
+                  ? const [Text('This goal no longer exists.')]
+                  : _content(context, state, goal),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  List<Widget> _content(
+    BuildContext context,
+    SavingsState state,
+    SavingsGoal goal,
+  ) => [
+    Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: GoalProgress(
+          goal: goal,
+          currency: _currency,
+          today: _presenter.today,
+        ),
+      ),
+    ),
+    const SizedBox(height: 16),
+    FilledButton.icon(
+      onPressed: () =>
+          showSavingsEntryEditor(context, presenters, SavingsType.deposit),
+      icon: const Icon(Icons.add_rounded),
+      label: const Text('Add money'),
+    ),
+    const SizedBox(height: 8),
+    OutlinedButton.icon(
+      onPressed: goal.saved == 0
+          ? null
+          : () => showSavingsEntryEditor(
+              context,
+              presenters,
+              SavingsType.withdrawal,
+            ),
+      icon: const Icon(Icons.remove_rounded),
+      label: const Text('Take money out'),
+    ),
+    const SizedBox(height: 24),
+    Text('History', style: Theme.of(context).textTheme.titleLarge),
+    const SizedBox(height: 8),
+    if (state.loadError case final error?)
+      Row(
+        children: [
+          Expanded(child: Text(error)),
+          TextButton(
+            onPressed: _presenter.reload,
+            child: const Text('Try again'),
+          ),
+        ],
+      ),
+    if (state.entries case final entries?) ...[
+      if (entries.isEmpty)
+        const Text('Nothing added yet.')
+      else
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final entry in entries)
+                ListTile(
+                  title: Text(
+                    '${entry.type == SavingsType.deposit ? '+' : '-'}'
+                    '${money(entry.amount, _currency)}',
+                  ),
+                  subtitle: Text(dayLabel(entry.date)),
+                  trailing: IconButton(
+                    tooltip: 'Delete entry',
+                    onPressed: state.saving
+                        ? null
+                        : () => _deleteEntry(context, entry),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      if (entries.length == SavingsRepository.maxEntries)
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Text('Showing the latest ${SavingsRepository.maxEntries}.'),
+        ),
+    ] else if (state.loading)
+      const Padding(
+        padding: EdgeInsets.all(32),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+  ];
+}
