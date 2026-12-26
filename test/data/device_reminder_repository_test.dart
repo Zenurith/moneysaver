@@ -13,11 +13,12 @@ void main() {
   late List<MethodCall> calls;
   late DeviceReminderRepository repository;
 
-  /// Ids of the notifications the phone is showing.
-  late List<int> shown;
+  /// Notifications the phone is showing or has waiting.
+  late List<Map<String, Object?>> shown, waiting;
   setUp(() {
     calls = [];
     shown = [];
+    waiting = [];
     FlutterSecureStorage.setMockInitialValues({});
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
@@ -27,9 +28,8 @@ void main() {
           (call) async {
             calls.add(call);
             return switch (call.method) {
-              'getActiveNotifications' => [
-                for (final id in shown) {'id': id},
-              ],
+              'getActiveNotifications' => shown,
+              'pendingNotificationRequests' => waiting,
               'initialize' => true,
               _ => null,
             };
@@ -45,21 +45,31 @@ void main() {
   test('remembers the settings', () async {
     expect((await repository.loadSettings()).enabled, isFalse);
     await repository.saveSettings(
-      const ReminderSettings(enabled: true, budgets: true, minuteOfDay: 600),
+      const ReminderSettings(
+        enabled: true,
+        budgets: true,
+        cashReview: true,
+        reviewDay: DateTime.friday,
+        minuteOfDay: 600,
+      ),
     );
     final saved = await repository.loadSettings();
     expect(saved.enabled, isTrue);
     expect(saved.budgets, isTrue);
+    expect(saved.cashReview, isTrue);
+    expect(saved.reviewDay, DateTime.friday);
     expect(saved.minuteOfDay, 600);
   });
 
-  test('reads settings saved before budget alerts existed', () async {
+  test('reads settings saved by an older version', () async {
     FlutterSecureStorage.setMockInitialValues({
       'bill_reminders': '{"enabled":true,"minute":600}',
     });
     final saved = await repository.loadSettings();
     expect(saved.enabled, isTrue);
     expect(saved.budgets, isFalse);
+    expect(saved.cashReview, isFalse);
+    expect(saved.reviewDay, DateTime.sunday);
   });
 
   test('remembers budget levels for one account', () async {
@@ -75,7 +85,10 @@ void main() {
     final alert =
         (calls.singleWhere((c) => c.method == 'show').arguments as Map)['id']
             as int;
-    shown = [3, alert];
+    shown = [
+      {'id': 3, 'title': 'Rent is overdue'},
+      {'id': alert, 'title': 'You are over'},
+    ];
     List<Object?> cancelled() => [
       for (final call in calls)
         if (call.method == 'cancel') (call.arguments as Map)['id'],
@@ -101,7 +114,7 @@ void main() {
       [for (final call in calls) call.method],
       [
         'initialize',
-        'cancelAllPendingNotifications',
+        'pendingNotificationRequests',
         'getActiveNotifications',
         'zonedSchedule',
         'zonedSchedule',
@@ -119,6 +132,48 @@ void main() {
       0,
     );
     expect(first['id'], isNot((calls[4].arguments as Map)['id']));
+  });
+
+  test('keeps a reminder on its way, and replaces the rest', () async {
+    final past = DateTime.now().subtract(const Duration(minutes: 2));
+    final later = DateTime.now().add(const Duration(days: 1));
+    await repository.replaceAll([
+      Reminder.cashReview(later),
+      Reminder.bill(later, 'Old bill is due today'),
+    ]);
+    List<Map<Object?, Object?>> scheduled() => [
+      for (final call in calls)
+        if (call.method == 'zonedSchedule') call.arguments as Map,
+    ];
+    // As the phone would hold them, once the first one's time has passed.
+    final due = Reminder.cashReview(past);
+    final payload = '${past.toIso8601String()} ${due.title}';
+    waiting = [
+      {'id': 0, 'title': due.title, 'body': due.body, 'payload': payload},
+      {
+        'id': 1,
+        'title': scheduled().last['title'],
+        'body': '',
+        'payload': scheduled().last['payload'],
+      },
+    ];
+    shown = [
+      {'id': 2, 'title': 'Rent is overdue'},
+      {'id': 4, 'title': 'Paid is overdue'},
+    ];
+    calls.clear();
+    await repository.replaceAll(
+      [Reminder.bill(later, 'Rent is overdue'), Reminder.cashReview(later)],
+      due: [due, Reminder.bill(past, 'Delivered already')],
+    );
+    expect(
+      [
+        for (final call in calls)
+          if (call.method == 'cancel') (call.arguments as Map)['id'],
+      ],
+      [1, 4],
+    );
+    expect([for (final call in scheduled()) call['id']], [1, 3]);
   });
 
   test('is only for phones', () {

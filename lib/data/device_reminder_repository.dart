@@ -25,7 +25,7 @@ class DeviceReminderRepository
       'bill_reminders',
       'Reminders',
       channelDescription:
-          'Bills that are due, and wishlist waits that are over',
+          'Bills that are due, wishlist waits that are over, and cash reviews',
     ),
     iOS: DarwinNotificationDetails(),
   );
@@ -64,8 +64,10 @@ class DeviceReminderRepository
     final json = jsonDecode(text) as Map<String, dynamic>;
     return ReminderSettings(
       enabled: json['enabled'] as bool,
-      // Missing in settings saved before budget alerts existed.
+      // These are missing in settings saved before they existed.
       budgets: json['budgets'] as bool? ?? false,
+      cashReview: json['review'] as bool? ?? false,
+      reviewDay: json['reviewDay'] as int? ?? DateTime.sunday,
       minuteOfDay: json['minute'] as int,
     );
   }
@@ -76,6 +78,8 @@ class DeviceReminderRepository
     value: jsonEncode({
       'enabled': settings.enabled,
       'budgets': settings.budgets,
+      'review': settings.cashReview,
+      'reviewDay': settings.reviewDay,
       'minute': settings.minuteOfDay,
     }),
   );
@@ -97,13 +101,42 @@ class DeviceReminderRepository
   }
 
   @override
-  Future<void> replaceAll(List<Reminder> reminders) async {
+  Future<void> replaceAll(
+    List<Reminder> reminders, {
+    List<Reminder> due = const [],
+  }) async {
     await _initialize();
-    await _plugin.cancelAllPendingNotifications();
-    await _cancelShown((id) => id < _firstAlertId);
-    for (final (id, reminder) in reminders.indexed) {
+    // Asked from the phone, because the app may have restarted since. A
+    // delivered reminder is no longer waiting.
+    final used = <int>{};
+    final onTheirWay = {for (final reminder in due) _payload(reminder)};
+    for (final waiting in await _plugin.pendingNotificationRequests()) {
+      if (onTheirWay.contains(waiting.payload)) {
+        used.add(waiting.id);
+      } else {
+        await _plugin.cancel(id: waiting.id);
+      }
+    }
+    final titles = {
+      for (final reminder in [...due, ...reminders]) reminder.title,
+    };
+    for (final shown in await _plugin.getActiveNotifications()) {
+      final id = shown.id;
+      if (id == null || id >= _firstAlertId) continue;
+      if (titles.contains(shown.title)) {
+        used.add(id);
+      } else {
+        await _plugin.cancel(id: id);
+      }
+    }
+    var id = -1;
+    for (final reminder in reminders) {
+      do {
+        id++;
+      } while (used.contains(id));
       await _plugin.zonedSchedule(
         id: id,
+        payload: _payload(reminder),
         title: reminder.title,
         body: reminder.body,
         // One fixed moment, already worked out in the phone's own time zone.
@@ -162,19 +195,19 @@ class DeviceReminderRepository
   @override
   Future<void> hideAll() async {
     await _initialize();
-    await _cancelShown((id) => id >= _firstAlertId);
+    for (final shown in await _plugin.getActiveNotifications()) {
+      final id = shown.id;
+      if (id != null && id >= _firstAlertId) await _plugin.cancel(id: id);
+    }
   }
+
+  /// Recognizes a reminder among the ones the phone holds.
+  static String _payload(Reminder reminder) =>
+      '${reminder.at.toIso8601String()} ${reminder.title}';
 
   /// The same for a budget every time, from the start of its UUID.
   static int _alertId(String budgetId) =>
       _firstAlertId + int.parse(budgetId.substring(0, 7), radix: 16);
-
-  Future<void> _cancelShown(bool Function(int id) matches) async {
-    for (final shown in await _plugin.getActiveNotifications()) {
-      final id = shown.id;
-      if (id != null && matches(id)) await _plugin.cancel(id: id);
-    }
-  }
 
   /// Does not ask for permission; that waits until reminders are turned on.
   Future<void> _initialize() async {

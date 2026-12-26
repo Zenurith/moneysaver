@@ -69,8 +69,10 @@ Tests mirror these paths under `test/`.
 ## Reminders
 
 - `DeviceReminderRepository` schedules notifications on the phone, on Android and iPhone only. There is no server.
-- `ReminderPresenter` follows the bills and the wishlist, under one switch and time. It waits for both to load, but a wishlist that fails to load does not hold back the bills. A wishlist item gets one reminder, on the day its wait is over. Any change clears all reminders and schedules the current ones again, and signing out clears them.
+- `ReminderPresenter` follows the bills and the wishlist, under one switch and time. It waits for both to load, but a wishlist that fails to load does not hold back the bills. A wishlist item gets one reminder, on the day its wait is over. Any change schedules the current ones in place of the earlier ones, and signing out clears them.
+- Android may deliver up to an hour late, so a reminder can still be waiting after its time. The phone is asked what is waiting, and one from today that is still wanted is left alone. Cancelling it would lose it, because its time has passed.
 - Overdue bills share one reminder a day, scheduled 30 days ahead and renewed whenever the app opens. At most 60 reminders wait at a time, because of an iPhone limit.
+- The weekly cash review has its own switch and day, shares the time, and works even when the bills cannot load. It is scheduled 8 weeks ahead and renewed whenever the app opens.
 - They leave out amounts, because they can appear on the lock screen.
 - The settings are kept on the device in secure storage.
 

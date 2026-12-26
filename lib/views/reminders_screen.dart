@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/view/app_theme.dart';
@@ -25,6 +26,27 @@ class RemindersScreen extends StatelessWidget {
     if (picked != null) {
       await presenter.setTime(picked.hour * 60 + picked.minute);
     }
+  }
+
+  /// 1 January 2024 was a Monday.
+  static String _dayName(int day) =>
+      DateFormat('EEEE').format(DateTime(2024, 1, day));
+
+  Future<void> _pickDay(BuildContext context) async {
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Review day'),
+        children: [
+          for (var day = DateTime.monday; day <= DateTime.sunday; day++)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, day),
+              child: Text(_dayName(day)),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) await presenter.setReviewDay(picked);
   }
 
   @override
@@ -58,8 +80,29 @@ class RemindersScreen extends StatelessWidget {
                           value: settings.enabled,
                           onChanged: state.busy ? null : presenter.setEnabled,
                         ),
+                        SwitchListTile(
+                          title: const Text('Cash review'),
+                          subtitle: const Text(
+                            'Once a week, to check that your money accounts '
+                            'match what you really have.',
+                          ),
+                          value: settings.cashReview,
+                          onChanged: state.busy
+                              ? null
+                              : presenter.setCashReview,
+                        ),
+                        if (settings.cashReview)
+                          ListTile(
+                            enabled: !state.busy,
+                            title: const Text('Review day'),
+                            trailing: Text(
+                              _dayName(settings.reviewDay),
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                            onTap: () => _pickDay(context),
+                          ),
                         ListTile(
-                          enabled: settings.enabled && !state.busy,
+                          enabled: settings.anyTimed && !state.busy,
                           title: const Text('Time'),
                           trailing: Text(
                             reminderTime(context, settings.minuteOfDay),
@@ -95,8 +138,9 @@ class RemindersScreen extends StatelessWidget {
                     Text(
                       'Notifications show names but not amounts, because they '
                       'can appear on your lock screen. Your phone may deliver '
-                      'bill and wishlist reminders up to an hour late to save '
-                      'battery. Budgets are checked when you save spending or '
+                      'timed reminders up to an hour late to save battery, and '
+                      'cash reviews stop if you do not open the app for 8 '
+                      'weeks. Budgets are checked when you save spending or '
                       'open the app. These settings are for this device only.',
                       style: TextStyle(color: context.colors.mutedInk),
                     ),

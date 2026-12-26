@@ -39,7 +39,9 @@ class ReminderPresenter extends Presenter<ReminderState> {
 
   /// Null while the wishlist is loading.
   List<Wish>? _wishes;
-  List<Reminder>? _scheduled;
+
+  /// What the device was last given: the reminders to come, and those due.
+  (List<Reminder>, List<Reminder>)? _scheduled;
   bool _syncing = false, _syncAgain = false;
 
   ReminderPresenter(this._repository, {DateTime Function()? now})
@@ -102,6 +104,15 @@ class ReminderPresenter extends Presenter<ReminderState> {
   Future<void> setBudgets(bool enabled) =>
       _change((settings) => settings.copyWith(budgets: enabled), ask: enabled);
 
+  Future<void> setCashReview(bool enabled) => _change(
+    (settings) => settings.copyWith(cashReview: enabled),
+    ask: enabled,
+  );
+
+  /// [day] is from [DateTime.monday] to [DateTime.sunday].
+  Future<void> setReviewDay(int day) =>
+      _change((settings) => settings.copyWith(reviewDay: day));
+
   Future<void> setTime(int minuteOfDay) =>
       _change((settings) => settings.copyWith(minuteOfDay: minuteOfDay));
 
@@ -160,21 +171,37 @@ class ReminderPresenter extends Presenter<ReminderState> {
   Future<void> _update() async {
     final settings = state.settings, bills = _bills, wishes = _wishes;
     if (!supported || settings == null || !_ownerKnown || disposed) return;
-    final List<Reminder> reminders;
-    if (_owner == null || !settings.enabled) {
-      reminders = const [];
-    } else if (bills == null || wishes == null) {
+    final now = _now();
+    final List<Reminder> reminders, due;
+    if (_owner == null || !settings.anyTimed) {
+      reminders = due = const [];
+    } else if (settings.enabled && (bills == null || wishes == null)) {
       return;
     } else {
-      reminders = upcomingReminders(bills, wishes, settings, _now());
+      List<Reminder> after(DateTime time) => upcomingReminders(
+        bills ?? const [],
+        wishes ?? const [],
+        settings,
+        time,
+      );
+      reminders = after(now);
+      due = [
+        for (final reminder in after(_stillCurrent(now)))
+          if (!reminder.at.isAfter(now)) reminder,
+      ];
     }
-    if (_upToDate(reminders)) return;
+    final scheduled = _scheduled;
+    if (scheduled != null &&
+        _same(scheduled.$1, reminders) &&
+        _same(scheduled.$2, due)) {
+      return;
+    }
     _scheduled = null;
     try {
-      await _repository.replaceAll(reminders);
-      _scheduled = reminders;
+      await _repository.replaceAll(reminders, due: due);
+      _scheduled = (reminders, due);
     } catch (_) {
-      if (settings.enabled) {
+      if (settings.anyTimed) {
         emit(
           ReminderState(
             settings: state.settings,
@@ -187,22 +214,18 @@ class ReminderPresenter extends Presenter<ReminderState> {
     }
   }
 
-  bool _upToDate(List<Reminder> wanted) {
-    final scheduled = _scheduled;
-    if (scheduled == null) return false;
-    if (wanted.isEmpty) return scheduled.isEmpty;
-    final now = _now();
-    final waiting = scheduled.where((r) => r.at.isAfter(now)).toList();
-    final startsTheSame =
-        waiting.length <= wanted.length &&
-        waiting.indexed.every((item) => item.$2 == wanted[item.$1]);
-    if (!startsTheSame) return false;
-    // The phone may deliver up to an hour late, and replacing the list would
-    // cancel a reminder on its way. Adding later days can wait until then.
-    final onItsWay = scheduled.any(
-      (r) =>
-          !r.at.isAfter(now) && now.difference(r.at) < const Duration(hours: 1),
-    );
-    return onItsWay || waiting.length == wanted.length;
+  /// A late reminder still makes sense on the same day, or within an hour
+  /// across midnight. "Due tomorrow" would be wrong the day after.
+  static DateTime _stillCurrent(DateTime now) {
+    final today = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(const Duration(seconds: 1));
+    final hourAgo = now.subtract(const Duration(hours: 1));
+    return hourAgo.isBefore(today) ? hourAgo : today;
   }
+
+  static bool _same(List<Reminder> a, List<Reminder> b) =>
+      a.length == b.length && a.indexed.every((item) => item.$2 == b[item.$1]);
 }

@@ -33,7 +33,7 @@ Ideas for after version 1.
 - [x] The transactions of one money account, and the account in the CSV export
 - [x] Bill reminders on Android: the day before, on the day, and daily while overdue
 - [x] Budget alerts: a notification at a budget's warning level and when it is over, tried on the phone
-- [ ] Notification for a cash review
+- [x] Cash review: a weekly reminder, on a chosen day, to check that the money accounts match the real money
 - [x] Cash forecast: the money left at the end of this month and the next, from account balances, bills due, and the usual income and spending of the last 3 months
 - [ ] Debt planner
 - [x] Financial helper, in three parts:

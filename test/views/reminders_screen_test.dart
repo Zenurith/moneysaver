@@ -44,6 +44,22 @@ void main() {
     expect(reminders.titles, isEmpty);
   });
 
+  testWidgets('reviews cash weekly on a chosen day', (tester) async {
+    await openSettings(tester);
+    await tapOn(tester, find.text('Reminders'));
+    expect(find.text('Review day'), findsNothing);
+    await tapOn(tester, find.text('Cash review'));
+    expect(find.text('Sunday'), findsOneWidget);
+    await tapOn(tester, find.text('Review day'));
+    await tapOn(tester, find.text('Friday'));
+    expect(find.text('Friday'), findsOneWidget);
+    expect(reminders.titles, ['Time to check your money']);
+    expect(reminders.schedules.last.first.at, DateTime(2026, 12, 25, 9));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('On, 9:00 AM'), findsOneWidget);
+  });
+
   testWidgets('alerts about a budget as soon as spending reaches it', (
     tester,
   ) async {

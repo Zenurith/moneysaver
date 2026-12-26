@@ -18,6 +18,9 @@ class FakeReminderRepository
   /// Every schedule sent to the device, the latest last.
   final schedules = <List<Reminder>>[];
 
+  /// The reminders to leave alone if still on their way, for each schedule.
+  final due = <List<Reminder>>[];
+
   /// Every budget alert shown, and those still on the phone by budget id.
   final alerts = <String>[];
   final visibleAlerts = <String, String>{};
@@ -41,10 +44,14 @@ class FakeReminderRepository
   @override
   Future<bool> requestPermission() async => permission;
   @override
-  Future<void> replaceAll(List<Reminder> reminders) async {
+  Future<void> replaceAll(
+    List<Reminder> reminders, {
+    List<Reminder> due = const [],
+  }) async {
     await gate?.future;
     if (error != null) throw error!;
     schedules.add(reminders);
+    this.due.add(due);
   }
 
   @override

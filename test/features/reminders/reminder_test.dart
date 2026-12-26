@@ -74,6 +74,39 @@ void main() {
     );
   });
 
+  test('reviews cash once a week, without the bills', () {
+    // Now is a Thursday.
+    List<Reminder> review(int day, DateTime now) => upcomingReminders(
+      [bill('Rent', DateTime(2027, 1, 2))],
+      const [],
+      ReminderSettings(
+        cashReview: true,
+        reviewDay: day,
+        minuteOfDay: 9 * 60 + 30,
+      ),
+      now,
+    );
+    final sunday = review(DateTime.sunday, now);
+    expect(sunday.take(2), [
+      Reminder.cashReview(DateTime(2027, 1, 3, 9, 30)),
+      Reminder.cashReview(DateTime(2027, 1, 10, 9, 30)),
+    ]);
+    expect(sunday.length, greaterThanOrEqualTo(reviewWeeks));
+    expect(
+      review(DateTime.thursday, now).first.at,
+      DateTime(2027, 1, 7, 9, 30),
+      reason: 'the time has just passed today',
+    );
+    expect(
+      review(DateTime.thursday, DateTime(2026, 12, 31, 9)).first.at,
+      DateTime(2026, 12, 31, 9, 30),
+    );
+    expect(
+      review(DateTime.wednesday, now).first.at,
+      DateTime(2027, 1, 6, 9, 30),
+    );
+  });
+
   test('keeps the earliest when there are too many', () {
     final reminders = upcomingReminders(
       [for (var i = 50; i > 0; i--) bill('$i', DateTime(2027, 1, 5 + i))],

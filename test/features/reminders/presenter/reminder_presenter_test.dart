@@ -55,25 +55,44 @@ void main() {
     expect(repository.schedules, isEmpty);
   });
 
-  test('a reminder still on its way survives opening the app', () async {
+  test('leaves alone what is due today and may still be on its way', () async {
     await start();
     now = DateTime(2026, 12, 25, 9, 1);
-    // The bills load again, unchanged.
-    await presenter.setBills(bills('Rent'));
-    expect(repository.schedules, hasLength(1));
-    // An hour later, the list is brought up to date.
-    now = DateTime(2026, 12, 25, 10, 1);
-    await presenter.setBills(bills('Rent'));
-    expect(repository.schedules, hasLength(2));
+    await presenter.setBills([...bills('Rent'), ...bills('Phone')]);
+    expect(repository.due.last, [
+      Reminder.bill(DateTime(2026, 12, 25, 9), 'Rent is due today'),
+      Reminder.bill(DateTime(2026, 12, 25, 9), 'Phone is due today'),
+    ]);
+    expect(repository.schedules.last.first.at, DateTime(2026, 12, 26, 9));
+    await presenter.setBills(bills('Phone'));
+    expect(repository.due.last.single.title, 'Phone is due today');
+    // The next day "today" would be wrong.
+    now = DateTime(2026, 12, 26, 8);
+    await presenter.setBills(bills('Phone'));
+    expect(repository.due.last, isEmpty);
   });
 
-  test('paying a bill cancels its reminder even if on its way', () async {
-    await start();
+  test('a restarted app leaves them alone too', () async {
     now = DateTime(2026, 12, 25, 9, 1);
-    await presenter.setBills(bills('Phone'));
-    expect(repository.titles, ['Phone is overdue']);
-    await presenter.setBills([]);
-    expect(repository.titles, isEmpty);
+    await start();
+    expect(repository.due.single.single.title, 'Rent is due today');
+  });
+
+  test('a late reminder survives midnight for an hour', () async {
+    repository.settings = const ReminderSettings(
+      cashReview: true,
+      reviewDay: DateTime.thursday,
+      minuteOfDay: 23 * 60 + 50,
+    );
+    now = DateTime(2026, 12, 25, 0, 20);
+    await presenter.load();
+    await presenter.setAccount('a');
+    expect(repository.due.last, [
+      Reminder.cashReview(DateTime(2026, 12, 24, 23, 50)),
+    ]);
+    now = DateTime(2026, 12, 25, 1);
+    await presenter.setReviewDay(DateTime.thursday);
+    expect(repository.due.last, isEmpty);
   });
 
   test('waits for the wishlist, then follows it', () async {
@@ -154,6 +173,24 @@ void main() {
     repository.permission = false;
     await presenter.checkPermission();
     expect(presenter.state.blocked, isTrue);
+  });
+
+  test('the cash review works without bills, on the chosen day', () async {
+    repository.settings = const ReminderSettings();
+    await presenter.load();
+    await presenter.setAccount('a');
+    // The bills never load.
+    await presenter.setCashReview(true);
+    expect(repository.settings.enabled, isFalse);
+    // Now is Thursday 24 December.
+    expect(repository.schedules.last.first.at, DateTime(2026, 12, 27, 9));
+    await presenter.setReviewDay(DateTime.friday);
+    expect(repository.schedules.last.first.at, DateTime(2026, 12, 25, 9));
+    await presenter.setTime(20 * 60);
+    expect(repository.schedules.last.first.at, DateTime(2026, 12, 25, 20));
+    await presenter.setCashReview(false);
+    expect(repository.titles, isEmpty);
+    expect(repository.settings.reviewDay, DateTime.friday);
   });
 
   test('changing the time moves them', () async {
