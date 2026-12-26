@@ -150,9 +150,20 @@ class BillPresenter extends Presenter<BillState> {
   Future<bool> delete(String id) => _change(() => _repository.delete(id));
 
   /// Pays [bill], as it was when the user chose to pay it.
-  Future<bool> pay(Bill bill, {required int amount, required DateTime paidOn}) {
+  Future<bool> pay(
+    Bill bill, {
+    required int amount,
+    required DateTime paidOn,
+    String? moneyAccountId,
+  }) {
     return _change(
-      () => _repository.pay(_newId, bill, amount: amount, paidOn: paidOn),
+      () => _repository.pay(
+        _newId,
+        bill,
+        amount: amount,
+        paidOn: paidOn,
+        moneyAccountId: moneyAccountId,
+      ),
       invalid:
           _amount(amount) ??
           (paidOn.isAfter(today) ? 'Choose today or an earlier date' : null),

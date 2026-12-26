@@ -26,5 +26,6 @@ abstract interface class WishlistRepository {
     required String categoryId,
     required int amount,
     required DateTime boughtOn,
+    String? moneyAccountId,
   });
 }

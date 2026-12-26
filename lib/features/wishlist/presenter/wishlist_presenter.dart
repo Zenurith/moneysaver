@@ -122,6 +122,7 @@ class WishlistPresenter extends Presenter<WishlistState> {
     required String categoryId,
     required int amount,
     required DateTime boughtOn,
+    String? moneyAccountId,
   }) => _change(
     () => _repository.buy(
       _newId,
@@ -129,6 +130,7 @@ class WishlistPresenter extends Presenter<WishlistState> {
       categoryId: categoryId,
       amount: amount,
       boughtOn: boughtOn,
+      moneyAccountId: moneyAccountId,
     ),
     invalid:
         _tooEarly(wish) ??

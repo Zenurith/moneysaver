@@ -147,8 +147,9 @@ class SettingsTab extends StatelessWidget {
       title: const Text('Reminders'),
       subtitle: Text(switch (state.settings) {
         null => 'Loading…',
-        final settings when !settings.enabled => 'Off',
+        final settings when !settings.anyOn => 'Off',
         _ when state.blocked => 'Blocked by your phone',
+        final settings when !settings.enabled => 'On for budgets',
         final settings => 'On, ${reminderTime(context, settings.minuteOfDay)}',
       }),
       trailing: const Icon(Icons.chevron_right_rounded),

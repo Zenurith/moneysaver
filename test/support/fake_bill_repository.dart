@@ -118,6 +118,7 @@ class FakeBillRepository implements BillRepository {
     Bill bill, {
     required int amount,
     required DateTime paidOn,
+    String? moneyAccountId,
   }) => _change('pay ${bill.id}', () {
     final repeated = payments.containsKey(paymentId);
     final due = bill.dueDate!;
@@ -131,6 +132,7 @@ class FakeBillRepository implements BillRepository {
         amount: amount,
         date: paidOn,
         note: bill.name,
+        moneyAccountId: moneyAccountId,
       ),
     );
     if (repeated) return;

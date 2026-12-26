@@ -14,6 +14,7 @@ import '../data/supabase_auth_repository.dart';
 import '../data/supabase_bill_repository.dart';
 import '../data/supabase_budget_repository.dart';
 import '../data/supabase_category_repository.dart';
+import '../data/supabase_money_account_repository.dart';
 import '../data/supabase_overview_repository.dart';
 import '../data/supabase_report_repository.dart';
 import '../data/supabase_savings_repository.dart';
@@ -34,10 +35,15 @@ Future<AppPresenters> createPresenters() async {
     debug: false,
   );
   final transactions = SupabaseTransactionRepository(supabase.client);
+  final notifications = DeviceReminderRepository(
+    storage,
+    FlutterLocalNotificationsPlugin(),
+  );
   return AppPresenters(
     authRepository: SupabaseAuthRepository(supabase.client),
     categoryRepository: SupabaseCategoryRepository(supabase.client),
     transactionRepository: transactions,
+    moneyAccountRepository: SupabaseMoneyAccountRepository(supabase.client),
     overviewRepository: SupabaseOverviewRepository(
       supabase.client,
       transactions,
@@ -47,10 +53,8 @@ Future<AppPresenters> createPresenters() async {
     savingsRepository: SupabaseSavingsRepository(supabase.client),
     billRepository: SupabaseBillRepository(supabase.client),
     wishlistRepository: SupabaseWishlistRepository(supabase.client),
-    reminderRepository: DeviceReminderRepository(
-      storage,
-      FlutterLocalNotificationsPlugin(),
-    ),
+    reminderRepository: notifications,
+    budgetAlertRepository: notifications,
     appearanceRepository: const DeviceAppearanceRepository(storage),
     fileSharer: const DeviceFileSharer(),
     adviceRepository: SupabaseAdviceRepository(supabase.client),

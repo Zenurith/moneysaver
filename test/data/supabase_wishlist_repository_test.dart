@@ -51,8 +51,14 @@ void main() {
     'wait_days': 7,
   };
   final day = DateTime(2026, 12, 24);
-  Future<void> buy() =>
-      repository.buy('t1', 'w1', categoryId: 'c1', amount: 8000, boughtOn: day);
+  Future<void> buy() => repository.buy(
+    't1',
+    'w1',
+    categoryId: 'c1',
+    amount: 8000,
+    boughtOn: day,
+    moneyAccountId: 'm1',
+  );
   Matcher fails(String text) => throwsA(
     isA<AppFailure>().having((e) => e.message, 'message', contains(text)),
   );
@@ -102,6 +108,7 @@ void main() {
       'p_category_id': 'c1',
       'p_amount': 8000,
       'p_bought_on': '2026-12-24',
+      'p_money_account_id': 'm1',
     });
   });
 

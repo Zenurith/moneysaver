@@ -32,6 +32,14 @@ void main() {
     });
   }
 
+  testWidgets('sidebar rows are tall enough to tap', (tester) async {
+    await openTestApp(tester, size: const Size(1200, 800));
+    for (final tab in _emptyTitles.keys) {
+      final row = find.widgetWithText(ListTile, tab).first;
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(48), reason: tab);
+    }
+  });
+
   testWidgets('selected tab survives a resize', (tester) async {
     await openTestApp(tester);
     await tester.tap(find.text('Budgets'));

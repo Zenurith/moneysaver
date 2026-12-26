@@ -43,6 +43,7 @@ void main() {
     'amount': 1550,
     'date': '2026-12-24',
     'note': 'Bonus',
+    'money_account_id': 'm1',
   };
   final draft = TransactionDraft(
     type: EntryType.expense,
@@ -50,6 +51,7 @@ void main() {
     amount: 1550,
     date: DateTime(2026, 12, 24, 23, 30),
     note: 'Lunch',
+    moneyAccountId: 'm1',
   );
   Matcher fails(String text) => throwsA(
     isA<AppFailure>().having((e) => e.message, 'message', contains(text)),
@@ -67,6 +69,7 @@ void main() {
     final first = page.items.first;
     expect(first.amount, 1550);
     expect(first.type, EntryType.income);
+    expect(first.moneyAccountId, 'm1');
     expect(first.date, DateTime(2026, 12, 24));
   });
 
@@ -104,6 +107,7 @@ void main() {
       'amount': 1550,
       'date': '2026-12-24',
       'note': 'Lunch',
+      'money_account_id': 'm1',
     });
   });
 

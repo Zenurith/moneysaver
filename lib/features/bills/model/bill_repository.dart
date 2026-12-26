@@ -26,6 +26,7 @@ abstract interface class BillRepository {
     Bill bill, {
     required int amount,
     required DateTime paidOn,
+    String? moneyAccountId,
   });
 
   /// Removes the bill's latest payment with its transaction, and brings its

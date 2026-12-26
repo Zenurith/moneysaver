@@ -7,6 +7,7 @@ import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/category_choice.dart';
 import '../widgets/date_choice.dart';
+import 'money_account_field.dart';
 
 /// Opens the editor.
 Future<void> showTransactionEditor(
@@ -54,6 +55,12 @@ class _TransactionEditorState extends State<TransactionEditor> {
   late var _date =
       widget.transaction?.date ?? widget.presenters.transactions.today;
 
+  /// An older transaction without an account stays that way.
+  late var _moneyAccountId = switch (widget.transaction) {
+    final transaction? => transaction.moneyAccountId,
+    null => suggestedAccount(widget.presenters),
+  };
+
   @override
   void dispose() {
     _amount.dispose();
@@ -82,6 +89,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
         amount: minorUnits(_amount.text)!,
         date: _date,
         note: _note.text,
+        moneyAccountId: _moneyAccountId,
       ),
       id: widget.transaction?.id,
     );
@@ -150,6 +158,11 @@ class _TransactionEditorState extends State<TransactionEditor> {
               ),
               const SizedBox(height: 16),
               _categoryField(),
+              MoneyAccountField(
+                presenters: widget.presenters,
+                selected: _moneyAccountId,
+                onChanged: (id) => setState(() => _moneyAccountId = id),
+              ),
               const SizedBox(height: 16),
               DateChoice(
                 date: _date,
@@ -217,7 +230,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
         // Rebuilt from scratch whenever the choices change.
         key: ValueKey('category ${ids.join()}'),
         categories: categories,
-        frequent: widget.presenters.frequentCategories.state,
+        frequent: widget.presenters.recentChoices.state.categoryIds,
         initialValue: ids.contains(_categoryId) ? _categoryId : null,
         onChanged: (value) => _categoryId = value,
         validator: TransactionInputRules.categoryId,

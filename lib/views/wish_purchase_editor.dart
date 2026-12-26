@@ -7,6 +7,7 @@ import '../features/wishlist/model/wish.dart';
 import '../models/finance.dart';
 import '../widgets/category_choice.dart';
 import '../widgets/date_choice.dart';
+import 'money_account_field.dart';
 
 /// Asks for the price paid, category and date, then marks [wish] as bought.
 Future<void> showWishPurchaseEditor(
@@ -44,6 +45,7 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
   );
   late var _date = widget.presenters.wishlist.today;
   String? _categoryId;
+  late var _moneyAccountId = suggestedAccount(widget.presenters);
 
   @override
   void dispose() {
@@ -69,6 +71,7 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
       categoryId: _categoryId ?? '',
       amount: minorUnits(_amount.text)!,
       boughtOn: _date,
+      moneyAccountId: _moneyAccountId,
     );
     if (bought && mounted) Navigator.pop(context);
   }
@@ -113,6 +116,11 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
             const SizedBox(height: 16),
             _categoryField(),
             _budgetNote(),
+            MoneyAccountField(
+              presenters: widget.presenters,
+              selected: _moneyAccountId,
+              onChanged: (id) => setState(() => _moneyAccountId = id),
+            ),
             const SizedBox(height: 16),
             DateChoice(
               date: _date,
@@ -213,7 +221,7 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
         // Rebuilt from scratch whenever the choices change.
         key: ValueKey('category ${ids.join()}'),
         categories: categories,
-        frequent: widget.presenters.frequentCategories.state,
+        frequent: widget.presenters.recentChoices.state.categoryIds,
         initialValue: ids.contains(_categoryId) ? _categoryId : null,
         onChanged: (value) => setState(() => _categoryId = value),
         validator: WishInputRules.categoryId,

@@ -9,7 +9,9 @@ class SupabaseWishlistRepository implements WishlistRepository {
   static const _decided =
       'This item was already bought, skipped or deleted. Refresh and check it.';
   static const _messages = {
-    '23503': 'This category is no longer available. Choose another one.',
+    '23503':
+        'This category or account is no longer available. '
+        'Choose another one.',
     // No row matched the change.
     'PGRST116': _decided,
     // Raised by the database function.
@@ -78,6 +80,7 @@ class SupabaseWishlistRepository implements WishlistRepository {
     required String categoryId,
     required int amount,
     required DateTime boughtOn,
+    String? moneyAccountId,
   }) => guardSupabase(
     () async => await _client.rpc<void>(
       'buy_wishlist_item',
@@ -87,6 +90,7 @@ class SupabaseWishlistRepository implements WishlistRepository {
         'p_category_id': categoryId,
         'p_amount': amount,
         'p_bought_on': dateOf(boughtOn),
+        'p_money_account_id': moneyAccountId,
       },
     ),
     messages: _messages,

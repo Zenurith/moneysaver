@@ -2,20 +2,29 @@ import '../../../core/presentation/presenter.dart';
 import '../model/transaction.dart';
 import '../model/transaction_repository.dart';
 
-/// Ids of the categories used lately, the most used first. Only decides the
-/// order of choices, so a failed load is not shown.
-class FrequentCategoriesPresenter extends Presenter<List<String>> {
+class RecentChoices {
+  /// Ids, the most used first.
+  final List<String> categoryIds;
+
+  /// The money account of the latest transaction that has one.
+  final String? moneyAccountId;
+  const RecentChoices({this.categoryIds = const [], this.moneyAccountId});
+}
+
+/// What the latest transactions used. Only decides the order of choices and
+/// what is preselected, so a failed load is not shown.
+class RecentChoicesPresenter extends Presenter<RecentChoices> {
   static const _sample = 100;
   final TransactionRepository _repository;
   String? _owner;
   int _request = 0;
-  FrequentCategoriesPresenter(this._repository) : super(const []);
+  RecentChoicesPresenter(this._repository) : super(const RecentChoices());
 
   Future<void> setAccount(String? owner) async {
     if (_owner == owner) return;
     _owner = owner;
     _request++;
-    emit(const []);
+    emit(const RecentChoices());
     if (owner != null) await reload();
   }
 
@@ -28,9 +37,18 @@ class FrequentCategoriesPresenter extends Presenter<List<String>> {
         offset: 0,
         limit: _sample,
       );
-      if (request == _request) emit(rank(page.items));
+      if (request != _request) return;
+      emit(
+        RecentChoices(
+          categoryIds: rank(page.items),
+          moneyAccountId: page.items
+              .map((item) => item.moneyAccountId)
+              .nonNulls
+              .firstOrNull,
+        ),
+      );
     } catch (_) {
-      // Keeps the order it had.
+      // Keeps what it had.
     }
   }
 

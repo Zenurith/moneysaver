@@ -28,9 +28,11 @@ Ideas for after version 1.
 - [ ] Wishlist reminders and facts: a reminder when a wait ends, and what an item means for this month's money and budgets. The app is done. Remaining: try it on the phone.
 - [ ] Wishlist extras: mood when adding an item, "Was it worth it?" after buying, and funding goals from it
 - [x] Bills and commitments: due dates that repeat, paying a bill as a transaction, and undo
-- [ ] Money accounts, transfers and reconciliation
+- [x] Money accounts: balances for bank, cash and e-wallet, an optional account on transactions, bills and wishlist purchases, and moving money between them
+- [ ] Money accounts, next: correcting a balance to match the real one, the transactions of one account, and the account in the CSV export
 - [x] Bill reminders on Android: the day before, on the day, and daily while overdue
-- [ ] Notifications for budgets and cash review
+- [x] Budget alerts: a notification at a budget's warning level and when it is over, tried on the phone
+- [ ] Notification for a cash review
 - [ ] Cash forecast
 - [ ] Debt planner
 - [x] Financial helper, in three parts:

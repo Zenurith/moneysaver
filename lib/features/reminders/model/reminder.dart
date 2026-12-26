@@ -3,11 +3,28 @@ import '../../wishlist/model/wish.dart';
 
 /// Kept on this device, so each phone has its own.
 class ReminderSettings {
+  /// Reminders for bills and the wishlist.
   final bool enabled;
 
-  /// Time of day to remind, in minutes after midnight.
+  /// Alerts when a budget is near or over its limit.
+  final bool budgets;
+
+  /// Time of day for bills and the wishlist, in minutes after midnight.
   final int minuteOfDay;
-  const ReminderSettings({this.enabled = false, this.minuteOfDay = 9 * 60});
+  const ReminderSettings({
+    this.enabled = false,
+    this.budgets = false,
+    this.minuteOfDay = 9 * 60,
+  });
+
+  bool get anyOn => enabled || budgets;
+
+  ReminderSettings copyWith({bool? enabled, bool? budgets, int? minuteOfDay}) =>
+      ReminderSettings(
+        enabled: enabled ?? this.enabled,
+        budgets: budgets ?? this.budgets,
+        minuteOfDay: minuteOfDay ?? this.minuteOfDay,
+      );
 }
 
 class Reminder {

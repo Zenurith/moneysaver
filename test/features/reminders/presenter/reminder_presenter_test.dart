@@ -137,6 +137,25 @@ void main() {
     expect(presenter.state.error, contains('blocked'));
   });
 
+  test('budget alerts have their own switch', () async {
+    repository
+      ..settings = const ReminderSettings(minuteOfDay: 600)
+      ..permission = false;
+    await start();
+    await presenter.setBudgets(true);
+    expect(repository.settings.budgets, isFalse);
+    expect(presenter.state.error, contains('blocked'));
+    repository.permission = true;
+    await presenter.setBudgets(true);
+    expect(repository.settings.budgets, isTrue);
+    expect(repository.settings.enabled, isFalse);
+    expect(repository.settings.minuteOfDay, 600);
+    expect(repository.titles, isEmpty, reason: 'bills stay off');
+    repository.permission = false;
+    await presenter.checkPermission();
+    expect(presenter.state.blocked, isTrue);
+  });
+
   test('changing the time moves them', () async {
     await start();
     await presenter.setTime(20 * 60 + 15);

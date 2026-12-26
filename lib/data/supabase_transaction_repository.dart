@@ -7,7 +7,9 @@ import 'supabase_guard.dart';
 
 class SupabaseTransactionRepository implements TransactionRepository {
   static const _messages = {
-    '23503': 'This category is no longer available. Choose another one.',
+    '23503':
+        'This category or account is no longer available. '
+        'Choose another one.',
     'PGRST116': 'This transaction no longer exists.',
   };
   final SupabaseClient _client;
@@ -21,7 +23,9 @@ class SupabaseTransactionRepository implements TransactionRepository {
     required int offset,
     required int limit,
   }) => guardSupabase(() async {
-    var query = _table.select('id, type, category_id, amount, date, note');
+    var query = _table.select(
+      'id, type, category_id, amount, date, note, money_account_id',
+    );
     if (filter.month case final month?) {
       query = query
           .gte('date', dateOf(DateTime(month.year, month.month)))
@@ -67,12 +71,13 @@ class SupabaseTransactionRepository implements TransactionRepository {
   Future<void> delete(String id) =>
       guardSupabase(() async => await _table.delete().eq('id', id));
 
-  static Map<String, Object> _values(TransactionDraft draft) => {
+  static Map<String, Object?> _values(TransactionDraft draft) => {
     'type': draft.type.name,
     'category_id': draft.categoryId,
     'amount': draft.amount,
     'date': dateOf(draft.date),
     'note': draft.note,
+    'money_account_id': draft.moneyAccountId,
   };
 
   static Transaction _transaction(Map<String, dynamic> row) => Transaction(
@@ -82,5 +87,6 @@ class SupabaseTransactionRepository implements TransactionRepository {
     amount: row['amount'] as int,
     date: DateTime.parse(row['date'] as String),
     note: row['note'] as String,
+    moneyAccountId: row['money_account_id'] as String?,
   );
 }

@@ -10,6 +10,7 @@ import 'fake_bill_repository.dart';
 import 'fake_budget_repository.dart';
 import 'fake_category_repository.dart';
 import 'fake_file_sharer.dart';
+import 'fake_money_account_repository.dart';
 import 'fake_overview_repository.dart';
 import 'fake_reminder_repository.dart';
 import 'fake_report_repository.dart';
@@ -24,6 +25,7 @@ Future<void> openTestApp(
   FakeAuthRepository? auth,
   FakeCategoryRepository? categories,
   FakeTransactionRepository? transactions,
+  FakeMoneyAccountRepository? moneyAccounts,
   FakeOverviewRepository? overview,
   FakeBudgetRepository? budgets,
   FakeReportRepository? reports,
@@ -37,6 +39,7 @@ Future<void> openTestApp(
   FakeAdviceConsentRepository? consent,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
+  final notifications = reminders ?? FakeReminderRepository();
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
@@ -46,13 +49,16 @@ Future<void> openTestApp(
         authRepository: auth ?? (FakeAuthRepository()..saved = testAccount),
         categoryRepository: categories ?? FakeCategoryRepository(),
         transactionRepository: stored,
+        moneyAccountRepository:
+            moneyAccounts ?? FakeMoneyAccountRepository(stored),
         overviewRepository: overview ?? FakeOverviewRepository(stored),
         budgetRepository: budgets ?? FakeBudgetRepository(stored),
         reportRepository: reports ?? FakeReportRepository(stored),
         savingsRepository: savings ?? FakeSavingsRepository(),
         billRepository: bills ?? FakeBillRepository(stored),
         wishlistRepository: wishlist ?? FakeWishlistRepository(stored),
-        reminderRepository: reminders ?? FakeReminderRepository(),
+        reminderRepository: notifications,
+        budgetAlertRepository: notifications,
         appearanceRepository: appearance ?? FakeAppearanceRepository(),
         fileSharer: sharer ?? FakeFileSharer(),
         adviceRepository: advice ?? FakeAdviceRepository(),

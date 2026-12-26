@@ -35,7 +35,15 @@ const categoryColors = <String, String>{
 IconData categoryIcon(String name) =>
     (categoryIcons[name] ?? categoryIcons['category']!).icon;
 
-/// Lighter in dark mode, so the darker colours can still be seen.
+/// Darker shades for light mode, where these colours are too faint for an icon.
+/// The keys are stored in the database, so the colours themselves stay.
+const _lightShades = <String, Color>{
+  '#D9824B': Color(0xFFB8652E),
+  '#C29A3A': Color(0xFF997723),
+};
+
+/// The colour as shown: lighter in dark mode, and darker in light mode where
+/// it would be too faint.
 Color categoryColor(BuildContext context, String hex) {
   if (!RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(hex)) {
     return context.colors.positive;
@@ -43,5 +51,5 @@ Color categoryColor(BuildContext context, String hex) {
   final color = Color(0xFF000000 | int.parse(hex.substring(1), radix: 16));
   return Theme.of(context).brightness == Brightness.dark
       ? Color.lerp(color, Colors.white, .25)!
-      : color;
+      : _lightShades[hex.toUpperCase()] ?? color;
 }

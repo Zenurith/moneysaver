@@ -39,7 +39,7 @@ Tests mirror these paths under `test/`.
 - **Validation:** pure static functions that return an error message or `null`, in the feature's `model/`. Presenters check again before saving.
 - **Input:** pass user input as a typed draft, such as `CategoryDraft`.
 - **Stale results:** a presenter with per-user data has `setAccount()` and a generation counter. After each `await`, discard the result if the generation changed.
-- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Bills, savings goals, the wishlist and "Can I afford it?" open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
+- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Money accounts, bills, savings goals, the wishlist and "Can I afford it?" open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
 
 ## Supabase
 
@@ -56,13 +56,27 @@ Tests mirror these paths under `test/`.
 - Password reset uses a code sent by email, so no links have to open the app. The template is in `supabase/templates/`.
 - Email confirmation is on, so sign-up may return no account until the link is opened.
 
+## Money accounts
+
+- A money account is a bank, cash or e-wallet. It is not the account the user signs in with, so the code always says `moneyAccount`. `setAccount()` is still about the signed-in user.
+- A balance is what was in the account when it was added, plus everything recorded for it since. `money_account_balances()` adds it up in the database, so nothing stored can drift. Transactions from before accounts existed have none and change no balance.
+- The account on a transaction is optional. Forms preselect the one used last, or the only one there is, and show nothing to people without accounts.
+- A transfer is not a transaction, so it never counts as income or spending. Deleting an account keeps its transactions, and its transfers keep the other side, so no other balance changes.
+- `pay_bill()` and `buy_wishlist_item()` take the account as an optional last value.
+
 ## Reminders
 
 - `DeviceReminderRepository` schedules notifications on the phone, on Android and iPhone only. There is no server.
-- `ReminderPresenter` follows the bills and the wishlist, under one switch and time. It waits for both to load, but a wishlist that fails to load does not hold back the bills. A wishlist item gets one reminder, on the day its wait is over. Any change clears all notifications and schedules the current ones again, and signing out clears them.
+- `ReminderPresenter` follows the bills and the wishlist, under one switch and time. It waits for both to load, but a wishlist that fails to load does not hold back the bills. A wishlist item gets one reminder, on the day its wait is over. Any change clears all reminders and schedules the current ones again, and signing out clears them.
 - Overdue bills share one reminder a day, scheduled 30 days ahead and renewed whenever the app opens. At most 60 reminders wait at a time, because of an iPhone limit.
 - They leave out amounts, because they can appear on the lock screen.
 - The settings are kept on the device in secure storage.
+
+## Budget alerts
+
+- `BudgetAlertPresenter` checks the current month's budgets after every change to spending or budgets, and when the app opens or returns to the front. Nothing is checked while the app is closed.
+- Each budget alerts once at its warning level and once over its limit. The last known levels are kept on the device for one account, so a restart does not repeat them. Falling back below a level hides the alert, and crossing it again shows a new one.
+- They have their own switch in Reminders and their own Android channel. `DeviceReminderRepository` shows them too, with ids from 1000, so rescheduling reminders leaves them alone. They leave out amounts.
 
 ## Affordability
 
@@ -96,14 +110,14 @@ Tests mirror these paths under `test/`.
 ## Design choices
 
 - **Material import:** `package:material_ui/material_ui.dart`.
-- **Look:** bold blocks of flat colour with forest green text. In light mode the month's result (`MonthCover`) and sign-in are lime; in dark mode they are lime text on forest green. In both, the bills and savings cards each have a colour of their own. Other cards are a quiet green on the canvas. No shadows. Buttons are pills, and rows are separated by ruled lines (`RuledCard`). The font is League Spartan, bundled in `assets/fonts/` with small changes described there. Use weights 400 and 600, and 900 only for huge text through `displayStyle()`: the name on sign-in and the amount of a reached goal. Its small letters are low, so use at least size 13. Use spacing in steps of 4, and `pagePadding()` on screens opened on top of home.
-- **Theme colours:** in `core/view/app_theme.dart`. Read them with `context.colors`, never as fixed values, so they follow light and dark mode. Check new ones for contrast in both. `lime` is only for filled areas under `onLime`, because it is too faint for text, icons or lines. `positive`, `warning` and `negative` always come with an icon, a sign or words. Category icons and colours are in `core/view/category_style.dart`.
+- **Look:** described in [`DESIGN.md`](../DESIGN.md): colours, type, spacing, shapes, components and motion. Read it before building or changing a screen, and update it when the look changes.
+- **Theme:** in `core/view/app_theme.dart`. Read colours with `context.colors`, never as fixed values, so they follow light and dark mode. Use `displayStyle()` for huge text, and `pagePadding()` on screens opened on top of home. Category icons and colours are in `core/view/category_style.dart`. The font files in `assets/fonts/` have small changes described there.
 - **Light and dark:** `AppearancePresenter` holds the choice of System, Light or Dark, kept on the device and not per account. It loads before the first frame.
-- **Motion:** get durations from `motion()`, which is zero when the phone reduces motion. Keep everyday motion under 300 ms, and save anything bigger for rare moments, such as `GoalReachedScreen`.
-- **Choices:** use `ChoicePill` when a few options cover most uses. `CategoryChoice` puts the most used categories first, from `FrequentCategoriesPresenter`, which counts the latest 100 transactions.
-- **Feedback:** no snackbars. The form closing and the updated screen show that a change worked. Errors stay in the open form, or use `showProblem()` where there is none.
+- **Motion:** get durations from `motion()`, which is zero when the phone reduces motion.
+- **Choices:** use `ChoicePill` when a few options cover most uses. `CategoryChoice` puts the most used categories first, from `RecentChoicesPresenter`, which counts the latest 100 transactions.
+- **Feedback:** errors stay in the open form, or use `showProblem()` where there is none.
 - **Contracts** live with their feature. Only types used by several features go in `core/model/` or `models/`.
-- **Charts** use the colours in `income_spending_chart.dart`, which differ in lightness as well as hue. Always show the amounts as text too.
+- **Charts:** the income and spending chart is in `widgets/income_spending_chart.dart`.
 - **Small screen files:** each tab has its own file.
 - **Typed models:** prefer them over raw `Json` maps in state.
 

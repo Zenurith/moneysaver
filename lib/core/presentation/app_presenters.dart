@@ -9,12 +9,16 @@ import '../../features/auth/model/auth_repository.dart';
 import '../../features/auth/presenter/auth_presenter.dart';
 import '../../features/bills/model/bill_repository.dart';
 import '../../features/bills/presenter/bill_presenter.dart';
+import '../../features/budgets/model/budget_alert_repository.dart';
 import '../../features/budgets/model/budget_repository.dart';
+import '../../features/budgets/presenter/budget_alert_presenter.dart';
 import '../../features/budgets/presenter/budget_presenter.dart';
 import '../../features/categories/model/category_repository.dart';
 import '../../features/categories/presenter/category_presenter.dart';
 import '../../features/export/model/file_sharer.dart';
 import '../../features/export/presenter/export_presenter.dart';
+import '../../features/money_accounts/model/money_account_repository.dart';
+import '../../features/money_accounts/presenter/money_account_presenter.dart';
 import '../../features/overview/model/overview_repository.dart';
 import '../../features/overview/presenter/overview_presenter.dart';
 import '../../features/reminders/model/reminder_repository.dart';
@@ -24,7 +28,7 @@ import '../../features/reports/presenter/report_presenter.dart';
 import '../../features/savings/model/savings_repository.dart';
 import '../../features/savings/presenter/savings_presenter.dart';
 import '../../features/transactions/model/transaction_repository.dart';
-import '../../features/transactions/presenter/frequent_categories_presenter.dart';
+import '../../features/transactions/presenter/recent_choices_presenter.dart';
 import '../../features/transactions/presenter/transaction_presenter.dart';
 import '../../features/wishlist/model/wishlist_repository.dart';
 import '../../features/wishlist/presenter/month_money_presenter.dart';
@@ -37,9 +41,11 @@ class AppPresenters {
   final AuthPresenter auth;
   final CategoryPresenter categories;
   final TransactionPresenter transactions;
-  final FrequentCategoriesPresenter frequentCategories;
+  final RecentChoicesPresenter recentChoices;
+  final MoneyAccountPresenter moneyAccounts;
   final OverviewPresenter overview;
   final BudgetPresenter budgets;
+  final BudgetAlertPresenter budgetAlerts;
   final ReportPresenter reports;
   final SavingsPresenter savings;
   final BillPresenter bills;
@@ -55,8 +61,10 @@ class AppPresenters {
     required AuthRepository authRepository,
     required CategoryRepository categoryRepository,
     required TransactionRepository transactionRepository,
+    required MoneyAccountRepository moneyAccountRepository,
     required OverviewRepository overviewRepository,
     required BudgetRepository budgetRepository,
+    required BudgetAlertRepository budgetAlertRepository,
     required ReportRepository reportRepository,
     required SavingsRepository savingsRepository,
     required BillRepository billRepository,
@@ -71,9 +79,15 @@ class AppPresenters {
        auth = AuthPresenter(authRepository),
        categories = CategoryPresenter(categoryRepository),
        transactions = TransactionPresenter(transactionRepository, now: now),
-       frequentCategories = FrequentCategoriesPresenter(transactionRepository),
+       recentChoices = RecentChoicesPresenter(transactionRepository),
+       moneyAccounts = MoneyAccountPresenter(moneyAccountRepository, now: now),
        overview = OverviewPresenter(overviewRepository, now: now),
        budgets = BudgetPresenter(budgetRepository, now: now),
+       budgetAlerts = BudgetAlertPresenter(
+         budgetRepository,
+         budgetAlertRepository,
+         now: now,
+       ),
        reports = ReportPresenter(reportRepository, now: now),
        savings = SavingsPresenter(savingsRepository, now: now),
        bills = BillPresenter(billRepository, now: now),
@@ -97,7 +111,8 @@ class AppPresenters {
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
         transactions.setAccount(state.account?.id);
-        frequentCategories.setAccount(state.account?.id);
+        recentChoices.setAccount(state.account?.id);
+        moneyAccounts.setAccount(state.account?.id);
         overview.setAccount(state.account?.id);
         budgets.setAccount(state.account?.id);
         reports.setAccount(state.account?.id);
@@ -109,7 +124,10 @@ class AppPresenters {
         affordability.setAccount(state.account?.id);
         advice.setAccount(state.account?.id);
         // While starting, or offline at the start, reminders stay as they are.
-        if (!state.starting) reminders.setAccount(state.account?.id);
+        if (!state.starting) {
+          reminders.setAccount(state.account?.id);
+          budgetAlerts.setAccount(state.account?.id);
+        }
       }),
       affordability.states.listen((state) => advice.setResult(state.result)),
       bills.states.listen((state) => reminders.setBills(state.bills)),
@@ -118,14 +136,36 @@ class AppPresenters {
           state.wishes ?? (state.loadError == null ? null : const []),
         ),
       ),
+      reminders.states.listen(
+        (state) => budgetAlerts.setEnabled(state.settings?.budgets ?? false),
+      ),
+      categories.states.listen((state) {
+        // Empty until loaded.
+        if (state.categories.isEmpty) return;
+        budgetAlerts.setCategoryNames({
+          for (final category in state.categories) category.id: category.name,
+        });
+      }),
       transactions.effects.listen((effect) {
         if (effect is! DataChanged) return;
-        frequentCategories.reload();
+        recentChoices.reload();
+        moneyAccounts.reload();
         overview.reload();
         budgets.reload();
+        budgetAlerts.check();
         reports.invalidate();
       }),
+      budgets.effects.listen((effect) {
+        if (effect is DataChanged) budgetAlerts.check();
+      }),
       bills.effects.listen(_transactionsChanged),
+      moneyAccounts.effects.listen((effect) {
+        if (effect is! DataChanged) return;
+        // Transactions of a deleted money account no longer name it.
+        transactions.reload();
+        recentChoices.reload();
+        overview.reload();
+      }),
       wishlist.effects.listen((effect) {
         _transactionsChanged(effect);
         if (effect is DataChanged) monthMoney.reload();
@@ -135,6 +175,7 @@ class AppPresenters {
         _dropDeletedCategoryFilter();
         // Deleting a category deletes its budgets.
         budgets.reload();
+        budgetAlerts.check();
       }),
     ]);
   }
@@ -143,9 +184,11 @@ class AppPresenters {
   void _transactionsChanged(PresentationEffect effect) {
     if (effect is! DataChanged) return;
     transactions.reload();
-    frequentCategories.reload();
+    recentChoices.reload();
+    moneyAccounts.reload();
     overview.reload();
     budgets.reload();
+    budgetAlerts.check();
     reports.invalidate();
   }
 
@@ -162,14 +205,16 @@ class AppPresenters {
     await auth.restore();
   }
 
-  /// Call when the app returns to the front. Bills may have been paid on
-  /// another device, or be due by now, and a wishlist wait may be over.
+  /// Call when the app returns to the front. Bills may have been paid or money
+  /// spent on another device, and a due date or a wishlist wait may have come.
   void resume() {
     bills.reload();
     wishlist.reload();
+    moneyAccounts.reload();
     // Only once the wishlist has been opened.
     if (monthMoney.state.money != null) monthMoney.reload();
     reminders.checkPermission();
+    budgetAlerts.check();
   }
 
   void dispose() {
@@ -180,9 +225,11 @@ class AppPresenters {
     auth.dispose();
     categories.dispose();
     transactions.dispose();
-    frequentCategories.dispose();
+    recentChoices.dispose();
+    moneyAccounts.dispose();
     overview.dispose();
     budgets.dispose();
+    budgetAlerts.dispose();
     reports.dispose();
     savings.dispose();
     bills.dispose();

@@ -16,8 +16,14 @@ declare
   a_wish uuid := gen_random_uuid();
   b_wish uuid := gen_random_uuid();
   a_purchase uuid := gen_random_uuid();
+  a_bank uuid := gen_random_uuid();
+  a_cash uuid := gen_random_uuid();
+  b_bank uuid := gen_random_uuid();
+  b_cash uuid := gen_random_uuid();
+  sign_ins json;
   t text;
   n int;
+  before int;
 begin
   insert into auth.users (id, email, raw_user_meta_data) values
     (a, a || '@example.com', '{"name": "A", "currency": "MYR"}'),
@@ -40,6 +46,10 @@ begin
     values (gen_random_uuid(), b, b_bill, '2026-11-30');
   insert into public.wishlist_items (id, user_id, name, price, kind, added_on, wait_days)
     values (b_wish, b, 'Camera', 100, 'want', '2026-12-24', 7);
+  insert into public.money_accounts (id, user_id, name, kind, opening_balance) values
+    (b_bank, b, 'Bank', 'bank', 7000), (b_cash, b, 'Cash', 'cash', 0);
+  insert into public.money_transfers (user_id, from_account_id, to_account_id, amount, date)
+    values (b, b_bank, b_cash, 500, '2026-12-24');
   insert into public.advice_usage (user_id, day, requests) values (b, '2026-12-24', 3);
 
   -- Act as user A.
@@ -51,7 +61,8 @@ begin
   select count(*) into n from public.profiles;
   assert n = 1, 'A should see only their own profile';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
-    'savings_entries', 'bills', 'bill_payments', 'wishlist_items'] loop
+    'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
+    'money_transfers'] loop
     execute format('select count(*) from public.%I where user_id <> $1', t) into n using a;
     assert n = 0, 'A can read B''s ' || t;
     execute format('delete from public.%I where user_id = $1', t) using b;
@@ -161,6 +172,68 @@ begin
     where id = a_wish and status = 'bought' and transaction_id is null;
   assert n = 1, 'deleting its transaction should keep a bought item';
 
+  -- Money accounts: balances follow transactions, payments and transfers.
+  insert into public.money_accounts (id, name, kind, opening_balance) values
+    (a_bank, 'Bank', 'bank', 10000), (a_cash, 'Cash', 'cash', 0);
+  insert into public.transactions (category_id, type, amount, date, money_account_id)
+    values (a_food, 'expense', 1000, '2026-12-24', a_bank);
+  insert into public.transactions (category_id, type, amount, date, money_account_id)
+    select id, 'income', 300, '2026-12-24', a_bank from public.categories where name = 'Salary';
+  insert into public.money_transfers (from_account_id, to_account_id, amount, date)
+    values (a_bank, a_cash, 2000, '2026-12-24');
+  select count(*) into n from public.money_account_balances();
+  assert n = 2, 'balances include another user or miss an account';
+  select balance into n from public.money_account_balances() where id = a_bank;
+  assert n = 7300, 'the bank balance is wrong';
+  select balance into n from public.money_account_balances() where id = a_cash;
+  assert n = 2000, 'the cash balance is wrong';
+  select sum(total) into n from public.monthly_totals('2026-12-01') where type = 'income';
+  assert n = 300, 'a transfer counts as income';
+  a_payment := gen_random_uuid();
+  perform public.pay_bill(a_payment, a_bill, '2027-01-31', 100, '2026-12-24', a_cash);
+  perform public.pay_bill(a_payment, a_bill, '2027-01-31', 100, '2026-12-24', a_bank);
+  select balance into n from public.money_account_balances() where id = a_bank;
+  assert n = 7200, 'retrying a payment did not move it to the chosen account';
+  update public.wishlist_items set status = 'waiting' where id = a_wish;
+  a_purchase := gen_random_uuid();
+  perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 50, '2026-12-24', a_bank);
+  perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 50, '2026-12-24', a_cash);
+  select balance into n from public.money_account_balances() where id = a_cash;
+  assert n = 1950, 'retrying a purchase did not move it to the chosen account';
+  begin
+    insert into public.transactions (category_id, type, amount, date, money_account_id)
+      values (a_food, 'expense', 100, '2026-12-24', b_bank);
+    raise exception 'A can spend from B''s money account';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    insert into public.money_transfers (from_account_id, to_account_id, amount, date)
+      values (b_bank, a_cash, 100, '2026-12-24');
+    raise exception 'A can move money out of B''s account';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    insert into public.money_transfers (from_account_id, to_account_id, amount, date)
+      values (a_cash, a_cash, 100, '2026-12-24');
+    raise exception 'money can be moved to the same account';
+  exception when check_violation then null;
+  end;
+  select count(*) into before from public.transactions;
+  delete from public.money_accounts where id = a_bank;
+  select count(*) into n from public.transactions;
+  assert n = before, 'deleting a money account deletes transactions';
+  select balance into n from public.money_account_balances() where id = a_cash;
+  assert n = 1950, 'deleting one account changes the balance of another';
+  delete from public.money_accounts where id = a_cash;
+  select count(*) into n from public.money_transfers;
+  assert n = 0, 'a transfer is left without any account';
+  -- So that deleting A below also covers these tables.
+  insert into public.money_accounts (id, name, kind, opening_balance) values
+    (a_bank, 'Bank', 'bank', 0), (a_cash, 'Cash', 'cash', 0);
+  insert into public.money_transfers (from_account_id, to_account_id, amount, date)
+    values (a_bank, a_cash, 1, '2026-12-24');
+  update public.transactions set money_account_id = a_bank;
+
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
     assert public.count_advice_request(), 'advice is refused too early';
@@ -191,7 +264,8 @@ begin
   perform set_config('request.jwt.claim.sub', '', true);
   set local role anon;
   foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals',
-    'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'advice_usage'] loop
+    'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
+    'money_transfers', 'advice_usage'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -201,6 +275,11 @@ begin
   begin
     perform public.monthly_totals('2026-12-01');
     raise exception 'visitors can read monthly totals';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.money_account_balances();
+    raise exception 'visitors can read money account balances';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -230,11 +309,31 @@ begin
   end;
   reset role;
 
-  -- A deletes their account. All of A's data goes, and B keeps theirs.
-  perform set_config('request.jwt.claims',
-    json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  -- Deleting an account needs a recent sign-in with the password.
   perform set_config('request.jwt.claim.sub', a::text, true);
   set local role authenticated;
+  foreach sign_ins in array array[
+    null,
+    '[]',
+    json_build_array(json_build_object('method', 'password',
+      'timestamp', extract(epoch from now())::bigint - 301)),
+    json_build_array(json_build_object('method', 'otp',
+      'timestamp', extract(epoch from now())::bigint))
+  ]::json[] loop
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', a, 'role', 'authenticated', 'amr', sign_ins)::text, true);
+    begin
+      perform public.delete_account();
+      raise exception 'an account can be deleted without a recent password sign-in';
+    exception when sqlstate 'MS004' then null;
+    end;
+  end loop;
+
+  -- A deletes their account. All of A's data goes, and B keeps theirs.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', a, 'role', 'authenticated', 'amr',
+      json_build_array(json_build_object('method', 'password',
+        'timestamp', extract(epoch from now())::bigint)))::text, true);
   perform public.delete_account();
   reset role;
   select count(*) into n from auth.users where id = a;
@@ -242,7 +341,8 @@ begin
   select count(*) into n from public.profiles where id = a;
   assert n = 0, 'deleted account left its profile behind';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
-    'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'advice_usage'] loop
+    'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
+    'money_transfers', 'advice_usage'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
     assert n = 0, 'deleted account left data behind in ' || t;
     execute format('select count(*) from public.%I where user_id = $1', t) into n using b;

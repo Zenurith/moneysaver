@@ -44,8 +44,13 @@ void main() {
     repeat: BillRepeat.monthly,
     dueDate: DateTime(2026, 12, 31),
   );
-  Future<void> pay() =>
-      repository.pay('p1', bill, amount: 5100, paidOn: DateTime(2026, 12, 24));
+  Future<void> pay() => repository.pay(
+    'p1',
+    bill,
+    amount: 5100,
+    paidOn: DateTime(2026, 12, 24),
+    moneyAccountId: 'm1',
+  );
   Matcher fails(String text) => throwsA(
     isA<AppFailure>().having((e) => e.message, 'message', contains(text)),
   );
@@ -131,6 +136,7 @@ void main() {
       'p_due_date': '2026-12-31',
       'p_amount': 5100,
       'p_paid_on': '2026-12-24',
+      'p_money_account_id': 'm1',
     });
     expect(sent.last.url.path, endsWith('/rpc/undo_bill_payment'));
     expect(jsonDecode(sent.last.body), {'p_payment_id': 'p1'});

@@ -2,33 +2,45 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
-import 'package:pratical/features/transactions/presenter/frequent_categories_presenter.dart';
+import 'package:pratical/features/transactions/presenter/recent_choices_presenter.dart';
 
 import '../../../support/fake_transaction_repository.dart';
 
 void main() {
   late FakeTransactionRepository repository;
-  late FrequentCategoriesPresenter presenter;
+  late RecentChoicesPresenter presenter;
   setUp(() {
     repository = FakeTransactionRepository()
       ..put(testTransaction('a', categoryId: 'bills'))
       ..put(testTransaction('b', date: DateTime(2026, 11, 2)))
       ..put(testTransaction('c', date: DateTime(2026, 11)))
       ..put(testTransaction('d', categoryId: 'pets', date: DateTime(2026, 10)));
-    presenter = FrequentCategoriesPresenter(repository);
+    presenter = RecentChoicesPresenter(repository);
   });
   tearDown(() => presenter.dispose());
 
   test('ranks by use, then by the latest', () async {
     await presenter.setAccount('a');
-    expect(presenter.state, ['food', 'bills', 'pets']);
+    expect(presenter.state.categoryIds, ['food', 'bills', 'pets']);
+  });
+
+  test('finds the money account used last', () async {
+    repository
+      ..put(testTransaction('b', moneyAccountId: 'cash'))
+      ..put(
+        testTransaction('c', moneyAccountId: 'bank', date: DateTime(2026, 11)),
+      );
+    await presenter.setAccount('a');
+    expect(presenter.state.moneyAccountId, 'cash');
+    await presenter.setAccount(null);
+    expect(presenter.state.moneyAccountId, isNull);
   });
 
   test('a failed load keeps the order', () async {
     await presenter.setAccount('a');
     repository.loadError = const AppFailure('offline');
     await presenter.reload();
-    expect(presenter.state, hasLength(3));
+    expect(presenter.state.categoryIds, hasLength(3));
   });
 
   test("one user's categories never reach the next user", () async {
@@ -37,6 +49,6 @@ void main() {
     await presenter.setAccount(null);
     slow.complete();
     await load;
-    expect(presenter.state, isEmpty);
+    expect(presenter.state.categoryIds, isEmpty);
   });
 }

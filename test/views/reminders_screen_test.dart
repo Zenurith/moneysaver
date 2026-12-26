@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_bill_repository.dart';
+import '../support/fake_budget_repository.dart';
 import '../support/fake_reminder_repository.dart';
 import '../support/fake_transaction_repository.dart';
 import '../support/test_app.dart';
@@ -41,6 +42,39 @@ void main() {
 
     await tapOn(tester, find.text('Sign out'));
     expect(reminders.titles, isEmpty);
+  });
+
+  testWidgets('alerts about a budget as soon as spending reaches it', (
+    tester,
+  ) async {
+    final transactions = FakeTransactionRepository()
+      ..put(testTransaction('t', amount: 7000));
+    final budgets = FakeBudgetRepository(transactions)
+      ..put('b', categoryId: 'food');
+    await openTestApp(
+      tester,
+      size: const Size(360, 1000),
+      transactions: transactions,
+      budgets: budgets,
+      reminders: reminders,
+    );
+    await tapOn(tester, find.text('Settings'));
+    await tapOn(tester, find.text('Reminders'));
+    await tapOn(tester, find.text('Budgets').last);
+    expect(reminders.alerts, isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('On for budgets'), findsOneWidget);
+
+    await tapOn(tester, find.text('Transactions'));
+    await tapOn(tester, find.text('-RM 70.00'));
+    await tester.enterText(find.byKey(const ValueKey('amount')), '85');
+    await tapOn(tester, find.text('Save'));
+    expect(reminders.alerts, ['You have reached 80% of your Food budget']);
+
+    await tapOn(tester, find.text('Settings'));
+    await tapOn(tester, find.text('Sign out'));
+    expect(reminders.visibleAlerts, isEmpty);
   });
 
   testWidgets('explains when notifications are blocked', (tester) async {

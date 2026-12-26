@@ -105,6 +105,7 @@ class FakeWishlistRepository implements WishlistRepository {
     required String categoryId,
     required int amount,
     required DateTime boughtOn,
+    String? moneyAccountId,
   }) => _change('buy $id', () {
     if (purchases[id] != transactionId &&
         wishes[id]?.status != WishStatus.waiting) {
@@ -118,6 +119,7 @@ class FakeWishlistRepository implements WishlistRepository {
         amount: amount,
         date: boughtOn,
         note: wishes[id]!.name,
+        moneyAccountId: moneyAccountId,
       ),
     );
     _decide(id, WishStatus.bought);

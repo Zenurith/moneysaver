@@ -11,6 +11,7 @@ Transaction testTransaction(
   int amount = 1550,
   DateTime? date,
   String note = '',
+  String? moneyAccountId,
 }) => Transaction(
   id: id,
   type: type,
@@ -18,6 +19,7 @@ Transaction testTransaction(
   amount: amount,
   date: date ?? DateTime(2026, 12, 24),
   note: note,
+  moneyAccountId: moneyAccountId,
 );
 
 /// Keeps transactions in memory and filters them like the database does.
@@ -74,6 +76,7 @@ class FakeTransactionRepository implements TransactionRepository {
       amount: draft.amount,
       date: draft.date,
       note: draft.note,
+      moneyAccountId: draft.moneyAccountId,
     ),
   );
 

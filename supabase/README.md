@@ -15,6 +15,8 @@ These build the database. Run each one **once**, in this order. They contain no 
 | `migrations/20261224400000_bills.sql` | Bills, and paying them as transactions | Yes, December 2026 |
 | `migrations/20261225000000_advice_limit.sql` | The daily limit for the financial helper | Yes, December 2026 |
 | `migrations/20261225100000_wishlist.sql` | Wishlist items, and buying them as transactions | Yes, December 2026 |
+| `migrations/20261226000000_delete_account_password.sql` | Deleting an account needs a password sign-in from the last 5 minutes | Yes, December 2026 |
+| `migrations/20261226100000_money_accounts.sql` | Money accounts, balances and transfers, and paying bills or buying wishlist items from an account | Yes, December 2026 |
 
 - Never edit a file that has been run. Add a new one, so this folder always matches the live database.
 - To set up a new Supabase project, run them all from top to bottom, then run the access check.

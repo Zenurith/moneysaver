@@ -86,46 +86,46 @@ class ReminderPresenter extends Presenter<ReminderState> {
 
   /// Finds out whether the user has blocked notifications in the meantime.
   Future<void> checkPermission() async {
-    if (state.busy || !(state.settings?.enabled ?? false)) return;
+    if (state.busy || !(state.settings?.anyOn ?? false)) return;
     try {
       final blocked = !await _repository.allowed();
-      if (state.busy || !(state.settings?.enabled ?? false)) return;
+      if (state.busy || !(state.settings?.anyOn ?? false)) return;
       emit(ReminderState(settings: state.settings, blocked: blocked));
     } catch (_) {
       // Unknown is not worth an error on a screen that otherwise works.
     }
   }
 
-  Future<void> setEnabled(bool enabled) => _change((settings) async {
-    if (enabled && !await _repository.requestPermission()) return null;
-    return ReminderSettings(
-      enabled: enabled,
-      minuteOfDay: settings.minuteOfDay,
-    );
-  });
+  Future<void> setEnabled(bool enabled) =>
+      _change((settings) => settings.copyWith(enabled: enabled), ask: enabled);
 
-  Future<void> setTime(int minuteOfDay) => _change(
-    (settings) async =>
-        ReminderSettings(enabled: settings.enabled, minuteOfDay: minuteOfDay),
-  );
+  Future<void> setBudgets(bool enabled) =>
+      _change((settings) => settings.copyWith(budgets: enabled), ask: enabled);
 
-  /// [update] returns null when notifications are not allowed.
+  Future<void> setTime(int minuteOfDay) =>
+      _change((settings) => settings.copyWith(minuteOfDay: minuteOfDay));
+
+  /// With [ask], nothing changes unless the device allows notifications.
   Future<void> _change(
-    Future<ReminderSettings?> Function(ReminderSettings settings) update,
-  ) async {
+    ReminderSettings Function(ReminderSettings settings) update, {
+    bool ask = false,
+  }) async {
     final previous = state.settings;
     if (previous == null || state.busy || disposed) return;
-    final blocked = state.blocked;
+    var blocked = state.blocked;
     emit(ReminderState(settings: previous, blocked: blocked, busy: true));
     try {
-      final settings = await update(previous);
-      if (settings == null) {
-        emit(ReminderState(settings: previous, error: _blockedMessage));
-        return;
+      if (ask) {
+        if (!await _repository.requestPermission()) {
+          emit(ReminderState(settings: previous, error: _blockedMessage));
+          return;
+        }
+        blocked = false;
       }
+      final settings = update(previous);
       await _repository.saveSettings(settings);
       emit(
-        ReminderState(settings: settings, blocked: blocked && settings.enabled),
+        ReminderState(settings: settings, blocked: blocked && settings.anyOn),
       );
       await _sync();
     } catch (_) {

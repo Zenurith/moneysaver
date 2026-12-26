@@ -5,6 +5,7 @@ import '../core/view/presenter_builder.dart';
 import '../features/bills/model/bill.dart';
 import '../models/finance.dart';
 import '../widgets/date_choice.dart';
+import 'money_account_field.dart';
 
 /// Asks how much was paid and when, then marks [bill] as paid.
 Future<void> showBillPaymentEditor(
@@ -44,6 +45,7 @@ class _BillPaymentEditorState extends State<BillPaymentEditor> {
     text: amountInput(widget.bill.amount),
   );
   late var _date = widget.presenters.bills.today;
+  late var _moneyAccountId = suggestedAccount(widget.presenters);
 
   @override
   void dispose() {
@@ -67,6 +69,7 @@ class _BillPaymentEditorState extends State<BillPaymentEditor> {
       widget.bill,
       amount: minorUnits(_amount.text)!,
       paidOn: _date,
+      moneyAccountId: _moneyAccountId,
     );
     if (paid && mounted) Navigator.pop(context);
   }
@@ -105,6 +108,11 @@ class _BillPaymentEditorState extends State<BillPaymentEditor> {
                     widget.presenters.auth.state.account?.currency ?? '',
               ),
               validator: BillInputRules.amount,
+            ),
+            MoneyAccountField(
+              presenters: widget.presenters,
+              selected: _moneyAccountId,
+              onChanged: (id) => setState(() => _moneyAccountId = id),
             ),
             const SizedBox(height: 16),
             DateChoice(

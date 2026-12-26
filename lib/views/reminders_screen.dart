@@ -67,6 +67,15 @@ class RemindersScreen extends StatelessWidget {
                           ),
                           onTap: () => _pickTime(context, settings.minuteOfDay),
                         ),
+                        SwitchListTile(
+                          title: const Text('Budgets'),
+                          subtitle: const Text(
+                            'When you reach the warning level of a budget, and '
+                            'when you go over it.',
+                          ),
+                          value: settings.budgets,
+                          onChanged: state.busy ? null : presenter.setBudgets,
+                        ),
                       ],
                     ),
                     if (message != null)
@@ -84,10 +93,11 @@ class RemindersScreen extends StatelessWidget {
                       ),
                     const SizedBox(height: 16),
                     Text(
-                      'Reminders show the name of the bill or item but not the amount, '
-                      'because they can appear on your lock screen. Your '
-                      'phone may deliver them up to an hour late to save '
-                      'battery. This setting is for this device only.',
+                      'Notifications show names but not amounts, because they '
+                      'can appear on your lock screen. Your phone may deliver '
+                      'bill and wishlist reminders up to an hour late to save '
+                      'battery. Budgets are checked when you save spending or '
+                      'open the app. These settings are for this device only.',
                       style: TextStyle(color: context.colors.mutedInk),
                     ),
                   ],

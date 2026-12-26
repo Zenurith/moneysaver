@@ -177,6 +177,7 @@ class TransactionPresenter extends Presenter<TransactionState> {
       amount: draft.amount,
       date: draft.date,
       note: note,
+      moneyAccountId: draft.moneyAccountId,
     );
     return _change(
       invalid,

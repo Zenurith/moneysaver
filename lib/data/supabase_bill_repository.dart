@@ -7,7 +7,9 @@ import 'supabase_guard.dart';
 
 class SupabaseBillRepository implements BillRepository {
   static const _messages = {
-    '23503': 'This category is no longer available. Choose another one.',
+    '23503':
+        'This category or account is no longer available. '
+        'Choose another one.',
     'PGRST116': 'This bill no longer exists.',
     // Raised by the database functions.
     'MS001': 'This bill was already paid or has changed. Refresh and check it.',
@@ -66,6 +68,7 @@ class SupabaseBillRepository implements BillRepository {
     Bill bill, {
     required int amount,
     required DateTime paidOn,
+    String? moneyAccountId,
   }) => guardSupabase(
     () async => await _client.rpc<void>(
       'pay_bill',
@@ -75,6 +78,7 @@ class SupabaseBillRepository implements BillRepository {
         'p_due_date': _date(bill.dueDate),
         'p_amount': amount,
         'p_paid_on': dateOf(paidOn),
+        'p_money_account_id': moneyAccountId,
       },
     ),
     messages: _messages,

@@ -148,7 +148,7 @@ class _Sidebar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: ListTile(
-                minTileHeight: 40,
+                minTileHeight: 48,
                 horizontalTitleGap: 12,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 selected: page == i,

@@ -7,6 +7,9 @@ class Transaction {
   /// Positive minor units; [type] says whether it is income or an expense.
   final int amount;
   final DateTime date;
+
+  /// Null when it does not belong to a money account.
+  final String? moneyAccountId;
   const Transaction({
     required this.id,
     required this.type,
@@ -14,6 +17,7 @@ class Transaction {
     required this.amount,
     required this.date,
     this.note = '',
+    this.moneyAccountId,
   });
 }
 
@@ -22,12 +26,14 @@ class TransactionDraft {
   final EntryType type;
   final int amount;
   final DateTime date;
+  final String? moneyAccountId;
   const TransactionDraft({
     required this.type,
     required this.categoryId,
     required this.amount,
     required this.date,
     this.note = '',
+    this.moneyAccountId,
   });
 }
 

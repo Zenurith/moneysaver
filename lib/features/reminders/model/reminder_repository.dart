@@ -13,6 +13,7 @@ abstract interface class ReminderRepository {
   /// Asks the user if needed. Returns whether notifications are allowed.
   Future<bool> requestPermission();
 
-  /// Clears every notification, shown or waiting, and schedules [reminders].
+  /// Clears every reminder, shown or waiting, and schedules [reminders]. Budget
+  /// alerts stay.
   Future<void> replaceAll(List<Reminder> reminders);
 }
