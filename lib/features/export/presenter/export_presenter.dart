@@ -4,6 +4,7 @@ import '../../../core/model/app_failure.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../categories/model/category_repository.dart';
+import '../../money_accounts/model/money_account_repository.dart';
 import '../../transactions/model/transaction.dart';
 import '../../transactions/model/transaction_repository.dart';
 import '../model/file_sharer.dart';
@@ -21,6 +22,7 @@ class ExportPresenter extends Presenter<ExportState> {
   static const _pageSize = 500;
   final TransactionRepository _transactions;
   final CategoryRepository _categories;
+  final MoneyAccountRepository _accounts;
   final FileSharer _sharer;
   final DateTime Function() _now;
   String? _owner;
@@ -29,6 +31,7 @@ class ExportPresenter extends Presenter<ExportState> {
   ExportPresenter(
     this._transactions,
     this._categories,
+    this._accounts,
     this._sharer, {
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
@@ -63,6 +66,7 @@ class ExportPresenter extends Presenter<ExportState> {
     String? failure;
     try {
       final categories = await _categories.load();
+      final accounts = await _accounts.loadAccounts();
       final transactions = await _loadAll(month, generation);
       // Never offers one user's data after another has signed in.
       if (generation != _generation || disposed) return;
@@ -76,6 +80,7 @@ class ExportPresenter extends Presenter<ExportState> {
       final csv = transactionCsv(
         transactions,
         categoryNames: {for (final c in categories) c.id: c.name},
+        accountNames: {for (final a in accounts) a.id: a.name},
         currency: currency,
       );
       await _sharer.share(

@@ -33,6 +33,9 @@ class SupabaseTransactionRepository implements TransactionRepository {
     }
     if (filter.type case final type?) query = query.eq('type', type.name);
     if (filter.categoryId case final id?) query = query.eq('category_id', id);
+    if (filter.moneyAccountId case final id?) {
+      query = query.eq('money_account_id', id);
+    }
     if (filter.query.isNotEmpty) {
       // Treat % and _ as ordinary characters, not wildcards.
       final text = filter.query.replaceAllMapped(

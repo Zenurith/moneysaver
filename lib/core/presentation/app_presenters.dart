@@ -102,6 +102,7 @@ class AppPresenters {
        export = ExportPresenter(
          transactionRepository,
          categoryRepository,
+         moneyAccountRepository,
          fileSharer,
          now: now,
        ),
@@ -159,6 +160,7 @@ class AppPresenters {
         if (effect is DataChanged) budgetAlerts.check();
       }),
       bills.effects.listen(_transactionsChanged),
+      moneyAccounts.states.listen((_) => _dropDeletedAccountFilter()),
       moneyAccounts.effects.listen((effect) {
         if (effect is! DataChanged) return;
         // Transactions of a deleted money account no longer name it.
@@ -197,6 +199,16 @@ class AppPresenters {
     if (filter.categoryId != null &&
         !categories.state.categories.any((c) => c.id == filter.categoryId)) {
       transactions.setFilter(filter.copyWith(categoryId: () => null));
+    }
+  }
+
+  void _dropDeletedAccountFilter() {
+    final filter = transactions.state.filter;
+    final accounts = moneyAccounts.state.accounts;
+    if (accounts != null &&
+        filter.moneyAccountId != null &&
+        !accounts.any((account) => account.id == filter.moneyAccountId)) {
+      transactions.setFilter(filter.copyWith(moneyAccountId: () => null));
     }
   }
 

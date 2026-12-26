@@ -48,6 +48,8 @@ class FakeTransactionRepository implements TransactionRepository {
         if ((month == null || periodOf(t.date) == periodOf(month)) &&
             (filter.type == null || t.type == filter.type) &&
             (filter.categoryId == null || t.categoryId == filter.categoryId) &&
+            (filter.moneyAccountId == null ||
+                t.moneyAccountId == filter.moneyAccountId) &&
             t.note.toLowerCase().contains(filter.query.toLowerCase()))
           t,
     ]..sort((a, b) => b.date.compareTo(a.date));

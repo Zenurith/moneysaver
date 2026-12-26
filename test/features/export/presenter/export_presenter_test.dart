@@ -6,6 +6,7 @@ import 'package:pratical/features/export/presenter/export_presenter.dart';
 
 import '../../../support/fake_category_repository.dart';
 import '../../../support/fake_file_sharer.dart';
+import '../../../support/fake_money_account_repository.dart';
 import '../../../support/fake_transaction_repository.dart';
 
 void main() {
@@ -14,12 +15,13 @@ void main() {
   late ExportPresenter presenter;
   setUp(() {
     transactions = FakeTransactionRepository()
-      ..put(testTransaction('dec', note: 'Kopi ☕'))
+      ..put(testTransaction('dec', note: 'Kopi ☕', moneyAccountId: 'Cash'))
       ..put(testTransaction('nov', date: DateTime(2026, 11, 3)));
     sharer = FakeFileSharer();
     presenter = ExportPresenter(
       transactions,
       FakeCategoryRepository(),
+      FakeMoneyAccountRepository(transactions)..put('Cash'),
       sharer,
       now: () => DateTime(2026, 12, 24),
     )..setAccount('a');
@@ -33,7 +35,7 @@ void main() {
     final file = sharer.files['money-saver-all-2026-12-24.csv']!;
     expect(sharer.lastBytes.take(3), [0xEF, 0xBB, 0xBF]);
     expect(file, startsWith('Date,'));
-    expect(file, contains('2026-12-24,Expense,Food,15.50,Kopi ☕'));
+    expect(file, contains('2026-12-24,Expense,Food,Cash,15.50,Kopi ☕'));
     expect(rows('money-saver-all-2026-12-24.csv'), 2);
     expect(presenter.state.busy, isFalse);
     expect(presenter.state.error, isNull);

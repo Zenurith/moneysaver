@@ -5,15 +5,17 @@ import '../../transactions/model/transaction.dart';
 String transactionCsv(
   Iterable<Transaction> transactions, {
   required Map<String, String> categoryNames,
+  required Map<String, String> accountNames,
   required String currency,
 }) {
   final rows = [
-    ['Date', 'Type', 'Category', 'Amount ($currency)', 'Note'],
+    ['Date', 'Type', 'Category', 'Account', 'Amount ($currency)', 'Note'],
     for (final t in transactions)
       [
         dateOf(t.date),
         t.type == EntryType.income ? 'Income' : 'Expense',
         _text(categoryNames[t.categoryId] ?? ''),
+        _text(accountNames[t.moneyAccountId] ?? ''),
         amountInput(t.amount),
         _text(t.note),
       ],

@@ -41,7 +41,7 @@ class TransactionFilter {
   /// First day of the month to show, or null for all time.
   final DateTime? month;
   final EntryType? type;
-  final String? categoryId;
+  final String? categoryId, moneyAccountId;
 
   /// Text to find in notes.
   final String query;
@@ -49,21 +49,30 @@ class TransactionFilter {
     this.month,
     this.type,
     this.categoryId,
+    this.moneyAccountId,
     this.query = '',
   });
 
   /// Whether anything other than the month narrows the list.
-  bool get narrowed => type != null || categoryId != null || query.isNotEmpty;
+  bool get narrowed =>
+      type != null ||
+      categoryId != null ||
+      moneyAccountId != null ||
+      query.isNotEmpty;
 
   TransactionFilter copyWith({
     DateTime? Function()? month,
     EntryType? Function()? type,
     String? Function()? categoryId,
+    String? Function()? moneyAccountId,
     String? query,
   }) => TransactionFilter(
     month: month == null ? this.month : month(),
     type: type == null ? this.type : type(),
     categoryId: categoryId == null ? this.categoryId : categoryId(),
+    moneyAccountId: moneyAccountId == null
+        ? this.moneyAccountId
+        : moneyAccountId(),
     query: query ?? this.query,
   );
 }

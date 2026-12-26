@@ -29,8 +29,8 @@ Ideas for after version 1.
 - [ ] Wishlist extras: mood when adding an item, "Was it worth it?" after buying, and funding goals from it
 - [x] Bills and commitments: due dates that repeat, paying a bill as a transaction, and undo
 - [x] Money accounts: balances for bank, cash and e-wallet, an optional account on transactions, bills and wishlist purchases, and moving money between them
-- [ ] Correcting the balance of a money account to match the real one, with an undo. The app is done. Remaining: run the database file, then try it on the phone.
-- [ ] Money accounts, next: the transactions of one account, and the account in the CSV export
+- [x] Correcting the balance of a money account to match the real one, with an undo
+- [x] The transactions of one money account, and the account in the CSV export
 - [x] Bill reminders on Android: the day before, on the day, and daily while overdue
 - [x] Budget alerts: a notification at a budget's warning level and when it is over, tried on the phone
 - [ ] Notification for a cash review
@@ -41,7 +41,7 @@ Ideas for after version 1.
   - [x] A Supabase Edge Function that holds the Gemini key, checks who is signed in and limits requests per day
   - [x] Gemini's advice on the result, tried on the phone. It asks for consent, and is sent only percentages and the risk level, never amounts or names. Ready-made questions first, no free typing. Before real users, move to Gemini's paid tier, because Google may use and read what the free tier receives
 - [ ] Records: balances, CSV import, history and undo
-- [ ] Data export: the app is done, saving transactions as a CSV file. Remaining: try it on the phone.
+- [x] Data export: saving transactions as a CSV file
 - [ ] Password reset (paused on 24 December 2026): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
 - [x] Account deletion, confirmed with the password
 - [x] Dark mode: follows the phone, or set to light or dark in Settings

@@ -8,6 +8,7 @@ void main() {
   String row(String note, {String name = 'Food'}) => transactionCsv(
     [testTransaction('t', note: note)],
     categoryNames: {'food': name},
+    accountNames: const {},
     currency: 'MYR',
   ).split('\r\n')[1];
 
@@ -15,7 +16,12 @@ void main() {
     expect(
       transactionCsv(
         [
-          testTransaction('a', amount: 100000000005, note: 'Lunch'),
+          testTransaction(
+            'a',
+            amount: 100000000005,
+            note: 'Lunch',
+            moneyAccountId: 'm',
+          ),
           testTransaction(
             'b',
             type: EntryType.income,
@@ -24,11 +30,12 @@ void main() {
           ),
         ],
         categoryNames: {'food': 'Food'},
+        accountNames: {'m': '=Bank'},
         currency: 'MYR',
       ),
-      'Date,Type,Category,Amount (MYR),Note\r\n'
-      '2026-12-24,Expense,Food,1000000000.05,Lunch\r\n'
-      '2026-12-24,Income,,0.05,\r\n',
+      'Date,Type,Category,Account,Amount (MYR),Note\r\n'
+      '2026-12-24,Expense,Food,\'=Bank,1000000000.05,Lunch\r\n'
+      '2026-12-24,Income,,,0.05,\r\n',
     );
   });
 

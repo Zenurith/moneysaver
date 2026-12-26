@@ -9,14 +9,19 @@ import '../widgets/confirm_delete.dart';
 import '../widgets/money_account_choice.dart';
 import 'money_correction_editor.dart';
 
-/// Opens the editor, and then the one for correcting the balance if chosen.
+/// What the user chose to do instead of editing.
+enum _Next { correct, transactions }
+
+/// Opens the editor, and then what the user chose there. [onShowTransactions]
+/// is called to show the transactions of [account].
 Future<void> showMoneyAccountEditor(
   BuildContext context,
   AppPresenters presenters, [
   MoneyAccount? account,
+  VoidCallback? onShowTransactions,
 ]) async {
   presenters.moneyAccounts.beginEditing();
-  final correct = await showModalBottomSheet<bool>(
+  final next = await showModalBottomSheet<_Next>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -24,13 +29,18 @@ Future<void> showMoneyAccountEditor(
     builder: (_) =>
         MoneyAccountEditor(presenters: presenters, account: account),
   );
-  if (correct == true && account != null && context.mounted) {
-    await showMoneyCorrectionEditor(context, presenters, account);
+  if (account == null || !context.mounted) return;
+  switch (next) {
+    case _Next.correct:
+      await showMoneyCorrectionEditor(context, presenters, account);
+    case _Next.transactions:
+      onShowTransactions?.call();
+    case null:
   }
 }
 
 /// Bottom sheet for adding a money account, or editing and deleting [account].
-/// Closes with true when the user wants to correct the balance instead.
+/// Closes with a [_Next] when the user wants to do something else instead.
 class MoneyAccountEditor extends StatefulWidget {
   final AppPresenters presenters;
   final MoneyAccount? account;
@@ -175,7 +185,14 @@ class _MoneyAccountEditorState extends State<MoneyAccountEditor> {
                 OutlinedButton(
                   onPressed: state.saving
                       ? null
-                      : () => Navigator.pop(context, true),
+                      : () => Navigator.pop(context, _Next.transactions),
+                  child: const Text('See transactions'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: state.saving
+                      ? null
+                      : () => Navigator.pop(context, _Next.correct),
                   child: const Text('Correct the balance'),
                 ),
                 TextButton(

@@ -79,6 +79,7 @@ void main() {
         month: DateTime(2026, 12),
         type: EntryType.expense,
         categoryId: 'c1',
+        moneyAccountId: 'm1',
         query: r'50%_\',
       ),
       offset: 50,
@@ -88,6 +89,7 @@ void main() {
     expect(query['date'], ['gte.2026-12-01', 'lt.2027-01-01']);
     expect(query['type'], ['eq.expense']);
     expect(query['category_id'], ['eq.c1']);
+    expect(query['money_account_id'], ['eq.m1']);
     expect(query['note'], [r'ilike.%50\%\_\\%']);
     expect(query['order']!.single, startsWith('date.desc'));
     expect(query['offset'], ['50']);

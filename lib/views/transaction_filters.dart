@@ -3,19 +3,24 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/categories/model/category.dart';
+import '../features/money_accounts/model/money_account.dart';
 import '../features/transactions/model/transaction.dart';
 import '../features/transactions/presenter/transaction_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/month_picker.dart';
 
-/// Month, search, type and category controls above the transaction list.
+/// Month, search, type, category and money account controls above the transaction list.
 class TransactionFilters extends StatefulWidget {
   final TransactionPresenter presenter;
   final List<Category> categories;
+
+  /// The account control is left out while this is empty.
+  final List<MoneyAccount> accounts;
   const TransactionFilters({
     super.key,
     required this.presenter,
     required this.categories,
+    required this.accounts,
   });
 
   @override
@@ -128,7 +133,32 @@ class _TransactionFiltersState extends State<TransactionFilters> {
           onChanged: (value) =>
               _apply(_filter.copyWith(categoryId: () => value)),
         ),
+        if (widget.accounts.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _account(filter.moneyAccountId),
+        ],
       ],
+    );
+  }
+
+  Widget _account(String? id) {
+    final accounts = widget.accounts;
+    final selected = accounts.any((a) => a.id == id) ? id : null;
+    return DropdownButtonFormField<String?>(
+      key: ValueKey('account $selected ${accounts.map((a) => a.id).join()}'),
+      isExpanded: true,
+      initialValue: selected,
+      decoration: const InputDecoration(labelText: 'Account'),
+      items: [
+        const DropdownMenuItem(value: null, child: Text('All accounts')),
+        for (final account in accounts)
+          DropdownMenuItem(
+            value: account.id,
+            child: Text(account.name, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (value) =>
+          _apply(_filter.copyWith(moneyAccountId: () => value)),
     );
   }
 

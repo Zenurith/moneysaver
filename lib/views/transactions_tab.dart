@@ -32,10 +32,13 @@ class TransactionsTab extends StatelessWidget {
     body: PresenterBuilder(
       presenter: presenters.categories,
       builder: (context, categories) => PresenterBuilder(
-        presenter: _presenter,
-        builder: (context, state) => _list(context, state, {
-          for (final category in categories.categories) category.id: category,
-        }),
+        presenter: presenters.moneyAccounts,
+        builder: (context, _) => PresenterBuilder(
+          presenter: _presenter,
+          builder: (context, state) => _list(context, state, {
+            for (final category in categories.categories) category.id: category,
+          }),
+        ),
       ),
     ),
   );
@@ -58,6 +61,7 @@ class TransactionsTab extends StatelessWidget {
             return TransactionFilters(
               presenter: _presenter,
               categories: categories.values.toList(),
+              accounts: presenters.moneyAccounts.state.accounts ?? const [],
             );
           }
           if (index == items.length + 1) return _footer(state);

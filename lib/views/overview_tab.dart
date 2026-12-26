@@ -230,7 +230,10 @@ class OverviewTab extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (_) => MoneyAccountsScreen(presenters: presenters),
+            builder: (_) => MoneyAccountsScreen(
+              presenters: presenters,
+              onShowTransactions: onShowTransactions,
+            ),
           ),
         );
       },

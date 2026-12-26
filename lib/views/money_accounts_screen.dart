@@ -7,6 +7,7 @@ import '../core/view/presenter_builder.dart';
 import '../features/money_accounts/model/money_account.dart';
 import '../features/money_accounts/model/money_account_repository.dart';
 import '../features/money_accounts/presenter/money_account_presenter.dart';
+import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/empty_state.dart';
@@ -19,7 +20,14 @@ import 'money_transfer_editor.dart';
 /// Every money account with its balance, opened from the Overview.
 class MoneyAccountsScreen extends StatelessWidget {
   final AppPresenters presenters;
-  const MoneyAccountsScreen({super.key, required this.presenters});
+
+  /// Opens the Transactions tab.
+  final VoidCallback onShowTransactions;
+  const MoneyAccountsScreen({
+    super.key,
+    required this.presenters,
+    required this.onShowTransactions,
+  });
 
   MoneyAccountPresenter get _presenter => presenters.moneyAccounts;
   String get _currency => presenters.auth.state.account?.currency ?? '';
@@ -137,7 +145,14 @@ class MoneyAccountsScreen extends StatelessWidget {
         ),
       ),
     ),
-    onTap: () => showMoneyAccountEditor(context, presenters, account),
+    onTap: () => showMoneyAccountEditor(context, presenters, account, () {
+      // Of all time, because they all count towards the balance.
+      presenters.transactions.setFilter(
+        TransactionFilter(moneyAccountId: account.id),
+      );
+      Navigator.pop(context);
+      onShowTransactions();
+    }),
   );
 
   List<Widget> _transfers(

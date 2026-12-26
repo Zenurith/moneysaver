@@ -162,12 +162,59 @@ void main() {
     expect(find.text('RM 120.00 in 2 accounts'), findsOneWidget);
   });
 
+  testWidgets('shows the transactions of one account', (tester) async {
+    accounts
+      ..put('Bank')
+      ..put('Cash', kind: MoneyAccountKind.cash);
+    transactions
+      ..put(testTransaction('a', amount: 100, moneyAccountId: 'Bank'))
+      ..put(
+        testTransaction(
+          'b',
+          amount: 200,
+          moneyAccountId: 'Bank',
+          date: DateTime(2026, 11),
+        ),
+      )
+      ..put(testTransaction('c', amount: 300, moneyAccountId: 'Cash'))
+      ..put(testTransaction('d', amount: 400));
+    await open(tester);
+    await tapOn(tester, find.text('Bank'));
+    await tapOn(tester, find.text('See transactions'));
+    expect(find.text('All time'), findsOneWidget);
+    expect(find.text('-RM 1.00'), findsOneWidget);
+    expect(find.text('-RM 2.00'), findsOneWidget);
+    expect(find.text('-RM 3.00'), findsNothing);
+    expect(find.text('-RM 4.00'), findsNothing);
+
+    await tapOn(tester, find.text('Bank'));
+    await tapOn(tester, find.text('Cash').last);
+    expect(find.text('-RM 3.00'), findsOneWidget);
+    expect(find.text('-RM 1.00'), findsNothing);
+
+    // Deleting the account on show brings the others back.
+    await tapOn(tester, find.text('Overview'));
+    await tapOn(tester, find.text('Money accounts'));
+    await tapOn(tester, find.text('Cash'));
+    await tapOn(tester, find.text('Delete money account'));
+    await tapOn(tester, find.text('Delete'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Transactions'));
+    expect(find.text('All accounts'), findsOneWidget);
+    expect(find.text('-RM 1.00'), findsOneWidget);
+  });
+
   testWidgets('forms do not mention accounts to people without any', (
     tester,
   ) async {
     await start(tester);
     await tapOn(tester, find.text('Add transaction'));
     expect(find.text('No account'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Transactions'));
+    expect(find.text('All accounts'), findsNothing);
   });
 
   testWidgets('bills and wishlist items are paid from an account', (
