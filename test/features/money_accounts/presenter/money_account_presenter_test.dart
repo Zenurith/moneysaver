@@ -64,9 +64,38 @@ void main() {
     expect(balances(), [10000, 0]);
   });
 
+  test('a correction makes the balance match, and can be undone', () async {
+    expect(await presenter.correct('bank', 9500), isTrue);
+    await pumpEventQueue();
+    expect(balances(), [9500, 0]);
+    final correction = presenter.state.corrections!.single;
+    expect(correction.amount, -500);
+    expect(correction.date, today);
+    expect(effects, isEmpty, reason: 'no transaction changed');
+    await presenter.correct('bank', 9500);
+    await pumpEventQueue();
+    expect(presenter.state.corrections, hasLength(1), reason: 'it matched');
+    await presenter.deleteCorrection(correction.id);
+    await pumpEventQueue();
+    expect(balances(), [10000, 0]);
+  });
+
+  test('retrying a correction after a lost reply corrects once', () async {
+    repository
+      ..loseReply = true
+      ..changeError = const AppFailure('offline');
+    expect(await presenter.correct('bank', 9500), isFalse);
+    repository.changeError = null;
+    expect(await presenter.correct('bank', 9400), isTrue);
+    await pumpEventQueue();
+    expect(repository.corrections.values.single.amount, -600);
+    expect(balances(), [9400, 0]);
+  });
+
   test('refuses invalid input without saving', () async {
     expect(await presenter.save(draft(' ')), isFalse);
     expect(await presenter.save(draft('A', opening: -1)), isFalse);
+    expect(await presenter.correct('bank', -1), isFalse);
     expect(await move(0), isFalse);
     expect(await move(1, to: null), isFalse);
     expect(await move(1, to: 'bank'), isFalse);

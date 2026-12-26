@@ -62,6 +62,7 @@ Tests mirror these paths under `test/`.
 - A balance is what was in the account when it was added, plus everything recorded for it since. `money_account_balances()` adds it up in the database, so nothing stored can drift. Transactions from before accounts existed have none and change no balance.
 - The account on a transaction is optional. Forms preselect the one used last, or the only one there is, and show nothing to people without accounts.
 - A transfer is not a transaction, so it never counts as income or spending. Deleting an account keeps its transactions, and its transfers keep the other side, so no other balance changes.
+- A correction makes a balance match the real one. `correct_money_balance()` is given the real balance and works out the difference itself, because another device may have changed it. Like a transfer, it is not a transaction. Deleting it undoes it.
 - `pay_bill()` and `buy_wishlist_item()` take the account as an optional last value.
 
 ## Reminders

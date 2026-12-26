@@ -7,15 +7,16 @@ import '../models/finance.dart';
 import '../widgets/choice_pill.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/money_account_choice.dart';
+import 'money_correction_editor.dart';
 
-/// Opens the editor.
+/// Opens the editor, and then the one for correcting the balance if chosen.
 Future<void> showMoneyAccountEditor(
   BuildContext context,
   AppPresenters presenters, [
   MoneyAccount? account,
 ]) async {
   presenters.moneyAccounts.beginEditing();
-  await showModalBottomSheet<void>(
+  final correct = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -23,9 +24,13 @@ Future<void> showMoneyAccountEditor(
     builder: (_) =>
         MoneyAccountEditor(presenters: presenters, account: account),
   );
+  if (correct == true && account != null && context.mounted) {
+    await showMoneyCorrectionEditor(context, presenters, account);
+  }
 }
 
 /// Bottom sheet for adding a money account, or editing and deleting [account].
+/// Closes with true when the user wants to correct the balance instead.
 class MoneyAccountEditor extends StatefulWidget {
   final AppPresenters presenters;
   final MoneyAccount? account;
@@ -165,12 +170,20 @@ class _MoneyAccountEditorState extends State<MoneyAccountEditor> {
                 onPressed: state.saving ? null : _save,
                 child: Text(state.saving ? 'One moment…' : 'Save'),
               ),
-              if (account != null)
+              if (account != null) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: state.saving
+                      ? null
+                      : () => Navigator.pop(context, true),
+                  child: const Text('Correct the balance'),
+                ),
                 TextButton(
                   onPressed: state.saving ? null : () => _delete(account),
                   style: TextButton.styleFrom(foregroundColor: error),
                   child: const Text('Delete money account'),
                 ),
+              ],
             ],
           ),
         ),

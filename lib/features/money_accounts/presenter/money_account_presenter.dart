@@ -9,6 +9,7 @@ class MoneyAccountState {
   /// Null until loaded.
   final List<MoneyAccount>? accounts;
   final List<MoneyTransfer>? transfers;
+  final List<MoneyCorrection>? corrections;
   final bool loading, saving;
 
   /// [loadError] is about loading; [error] is about the last change.
@@ -16,18 +17,23 @@ class MoneyAccountState {
   MoneyAccountState({
     List<MoneyAccount>? accounts,
     List<MoneyTransfer>? transfers,
+    List<MoneyCorrection>? corrections,
     this.loading = false,
     this.saving = false,
     this.loadError,
     this.error,
   }) : accounts = accounts == null ? null : List.unmodifiable(accounts),
-       transfers = transfers == null ? null : List.unmodifiable(transfers);
+       transfers = transfers == null ? null : List.unmodifiable(transfers),
+       corrections = corrections == null
+           ? null
+           : List.unmodifiable(corrections);
 
   int get total => (accounts ?? const []).fold(0, (sum, a) => sum + a.balance);
 
   MoneyAccountState copyWith({
     List<MoneyAccount>? accounts,
     List<MoneyTransfer>? transfers,
+    List<MoneyCorrection>? corrections,
     bool? loading,
     bool? saving,
     String? Function()? loadError,
@@ -35,6 +41,7 @@ class MoneyAccountState {
   }) => MoneyAccountState(
     accounts: accounts ?? this.accounts,
     transfers: transfers ?? this.transfers,
+    corrections: corrections ?? this.corrections,
     loading: loading ?? this.loading,
     saving: saving ?? this.saving,
     loadError: loadError == null ? this.loadError : loadError(),
@@ -78,14 +85,17 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
     try {
       final accounts = _repository.loadAccounts();
       final transfers = _repository.loadTransfers();
-      // Waits for both, so neither failure goes unhandled.
-      await Future.wait([accounts, transfers]);
+      final corrections = _repository.loadCorrections();
+      // Waits for all three, so no failure goes unhandled.
+      await Future.wait([accounts, transfers, corrections]);
       final loadedAccounts = await accounts, loadedTransfers = await transfers;
+      final loadedCorrections = await corrections;
       if (request == _request) {
         emit(
           state.copyWith(
             accounts: loadedAccounts,
             transfers: loadedTransfers,
+            corrections: loadedCorrections,
             loading: false,
           ),
         );
@@ -147,6 +157,15 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
 
   Future<bool> deleteTransfer(String id) =>
       _change(() => _repository.deleteTransfer(id));
+
+  /// Makes the balance of the account match what is really in it.
+  Future<bool> correct(String accountId, int balance) => _change(
+    () => _repository.correct(_newId, accountId, balance: balance, date: today),
+    invalid: balance < 0 || balance > 100000000000 ? _tooMuch : null,
+  );
+
+  Future<bool> deleteCorrection(String id) =>
+      _change(() => _repository.deleteCorrection(id));
 
   static const _tooMuch = 'Enter an amount up to 1,000,000,000.00';
 

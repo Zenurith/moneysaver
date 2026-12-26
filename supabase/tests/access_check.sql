@@ -20,6 +20,7 @@ declare
   a_cash uuid := gen_random_uuid();
   b_bank uuid := gen_random_uuid();
   b_cash uuid := gen_random_uuid();
+  a_correction uuid;
   sign_ins json;
   t text;
   n int;
@@ -50,6 +51,8 @@ begin
     (b_bank, b, 'Bank', 'bank', 7000), (b_cash, b, 'Cash', 'cash', 0);
   insert into public.money_transfers (user_id, from_account_id, to_account_id, amount, date)
     values (b, b_bank, b_cash, 500, '2026-12-24');
+  insert into public.money_corrections (id, user_id, money_account_id, amount, date)
+    values (gen_random_uuid(), b, b_bank, -5, '2026-12-24');
   insert into public.advice_usage (user_id, day, requests) values (b, '2026-12-24', 3);
 
   -- Act as user A.
@@ -62,7 +65,7 @@ begin
   assert n = 1, 'A should see only their own profile';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers'] loop
+    'money_transfers', 'money_corrections'] loop
     execute format('select count(*) from public.%I where user_id <> $1', t) into n using a;
     assert n = 0, 'A can read B''s ' || t;
     execute format('delete from public.%I where user_id = $1', t) using b;
@@ -218,6 +221,31 @@ begin
     raise exception 'money can be moved to the same account';
   exception when check_violation then null;
   end;
+  -- Corrections: the balance ends up as given, however often it is retried.
+  a_correction := gen_random_uuid();
+  perform public.correct_money_balance(a_correction, a_cash, 1900, '2026-12-24');
+  perform public.correct_money_balance(a_correction, a_cash, 1800, '2026-12-24');
+  select balance into n from public.money_account_balances() where id = a_cash;
+  assert n = 1800, 'a corrected balance does not match';
+  perform public.correct_money_balance(gen_random_uuid(), a_cash, 1800, '2026-12-24');
+  select sum(amount) into n from public.money_corrections;
+  assert n = -150, 'the correction is wrong';
+  select count(*) into n from public.money_corrections;
+  assert n = 1, 'retrying or matching should not add a correction';
+  begin
+    perform public.correct_money_balance(gen_random_uuid(), b_bank, 1, '2026-12-24');
+    raise exception 'A can correct B''s balance';
+  exception when sqlstate 'MS005' then null;
+  end;
+  begin
+    insert into public.money_corrections (id, money_account_id, amount, date)
+      values (gen_random_uuid(), b_bank, 1, '2026-12-24');
+    raise exception 'A can add a correction to B''s account';
+  exception when foreign_key_violation then null;
+  end;
+  delete from public.money_corrections where id = a_correction;
+  select balance into n from public.money_account_balances() where id = a_cash;
+  assert n = 1950, 'deleting a correction does not undo it';
   select count(*) into before from public.transactions;
   delete from public.money_accounts where id = a_bank;
   select count(*) into n from public.transactions;
@@ -233,6 +261,7 @@ begin
   insert into public.money_transfers (from_account_id, to_account_id, amount, date)
     values (a_bank, a_cash, 1, '2026-12-24');
   update public.transactions set money_account_id = a_bank;
+  perform public.correct_money_balance(gen_random_uuid(), a_cash, 7, '2026-12-24');
 
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
@@ -265,7 +294,7 @@ begin
   set local role anon;
   foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'advice_usage'] loop
+    'money_transfers', 'money_corrections', 'advice_usage'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -280,6 +309,11 @@ begin
   begin
     perform public.money_account_balances();
     raise exception 'visitors can read money account balances';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.correct_money_balance(gen_random_uuid(), b_bank, 1, '2026-12-24');
+    raise exception 'visitors can correct balances';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -342,7 +376,7 @@ begin
   assert n = 0, 'deleted account left its profile behind';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'advice_usage'] loop
+    'money_transfers', 'money_corrections', 'advice_usage'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
     assert n = 0, 'deleted account left data behind in ' || t;
     execute format('select count(*) from public.%I where user_id = $1', t) into n using b;

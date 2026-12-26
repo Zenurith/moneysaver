@@ -87,6 +87,48 @@ void main() {
     expect(sent.url.queryParameters['limit'], '100');
   });
 
+  test('corrects through the database function', () async {
+    Future<void> correct() => repository.correct(
+      'c',
+      'a',
+      balance: 0,
+      date: DateTime(2026, 12, 24, 23),
+    );
+    await correct();
+    expect(sent.url.path, endsWith('/rpc/correct_money_balance'));
+    expect(jsonDecode(sent.body), {
+      'p_correction_id': 'c',
+      'p_money_account_id': 'a',
+      'p_balance': 0,
+      'p_date': '2026-12-24',
+    });
+    status = 400;
+    body = {'code': 'MS005', 'message': 'raw'};
+    await expectLater(correct(), fails('no longer exists'));
+  });
+
+  test('reads and deletes corrections', () async {
+    status = 200;
+    body = [
+      {
+        'id': 'c',
+        'money_account_id': 'a',
+        'amount': -500,
+        'date': '2026-12-24',
+      },
+    ];
+    final correction = (await repository.loadCorrections()).single;
+    expect(correction.accountId, 'a');
+    expect(correction.amount, -500);
+    expect(sent.url.queryParameters['order'], startsWith('date.desc'));
+    body = null;
+    status = 204;
+    await repository.deleteCorrection('c');
+    expect(sent.method, 'DELETE');
+    expect(sent.url.path, endsWith('/money_corrections'));
+    expect(sent.url.queryParameters['id'], 'eq.c');
+  });
+
   test('adding is a repeatable upsert without an owner', () async {
     await repository.addAccount('a', draft);
     expect(sent.headers['Prefer'], contains('resolution=merge-duplicates'));

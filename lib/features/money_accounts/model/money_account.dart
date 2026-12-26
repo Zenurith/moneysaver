@@ -62,6 +62,21 @@ class MoneyTransferDraft {
   });
 }
 
+/// A balance made to match the real one. Neither income nor spending.
+class MoneyCorrection {
+  final String id, accountId;
+
+  /// Positive when there was more than recorded, negative when there was less.
+  final int amount;
+  final DateTime date;
+  const MoneyCorrection({
+    required this.id,
+    required this.accountId,
+    required this.amount,
+    required this.date,
+  });
+}
+
 /// The account to preselect: the one used last, or the only one there is.
 String? suggestedMoneyAccount(List<MoneyAccount> accounts, String? lastUsed) =>
     accounts.any((account) => account.id == lastUsed)

@@ -9,12 +9,15 @@ class SupabaseMoneyAccountRepository implements MoneyAccountRepository {
   static const _messages = {
     '23505': 'You already have an account with this name.',
     'PGRST116': 'This account no longer exists.',
+    // Raised by the database function.
+    'MS005': 'This account no longer exists.',
   };
   final SupabaseClient _client;
   const SupabaseMoneyAccountRepository(this._client);
 
   SupabaseQueryBuilder get _accounts => _client.from('money_accounts');
   SupabaseQueryBuilder get _transfers => _client.from('money_transfers');
+  SupabaseQueryBuilder get _corrections => _client.from('money_corrections');
 
   @override
   Future<List<MoneyAccount>> loadAccounts() => guardSupabase(() async {
@@ -74,6 +77,49 @@ class SupabaseMoneyAccountRepository implements MoneyAccountRepository {
   @override
   Future<void> deleteTransfer(String id) =>
       guardSupabase(() async => await _transfers.delete().eq('id', id));
+
+  @override
+  Future<List<MoneyCorrection>> loadCorrections() => guardSupabase(
+    () async =>
+        (await _corrections
+                .select('id, money_account_id, amount, date')
+                .order('date', ascending: false)
+                .order('created_at', ascending: false)
+                .limit(MoneyAccountRepository.maxCorrections))
+            .map(_correction)
+            .toList(),
+  );
+
+  @override
+  Future<void> correct(
+    String id,
+    String accountId, {
+    required int balance,
+    required DateTime date,
+  }) => guardSupabase(
+    () async => await _client.rpc<void>(
+      'correct_money_balance',
+      params: {
+        'p_correction_id': id,
+        'p_money_account_id': accountId,
+        'p_balance': balance,
+        'p_date': dateOf(date),
+      },
+    ),
+    messages: _messages,
+  );
+
+  @override
+  Future<void> deleteCorrection(String id) =>
+      guardSupabase(() async => await _corrections.delete().eq('id', id));
+
+  static MoneyCorrection _correction(Map<String, dynamic> row) =>
+      MoneyCorrection(
+        id: row['id'] as String,
+        accountId: row['money_account_id'] as String,
+        amount: row['amount'] as int,
+        date: DateTime.parse(row['date'] as String),
+      );
 
   static Map<String, Object> _row(MoneyAccountDraft draft) => {
     'name': draft.name,

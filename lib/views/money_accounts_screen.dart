@@ -24,17 +24,18 @@ class MoneyAccountsScreen extends StatelessWidget {
   MoneyAccountPresenter get _presenter => presenters.moneyAccounts;
   String get _currency => presenters.auth.state.account?.currency ?? '';
 
-  Future<void> _deleteTransfer(
+  Future<void> _delete(
     BuildContext context,
-    MoneyTransfer transfer,
+    String question,
+    Future<bool> Function() delete,
   ) async {
     final confirmed = await confirmDelete(
       context,
-      'Delete this transfer?',
-      message: 'The balances will change back to match.',
+      question,
+      message: 'The balance will change back to match.',
     );
     if (!confirmed) return;
-    final deleted = await _presenter.deleteTransfer(transfer.id);
+    final deleted = await delete();
     final error = _presenter.state.error;
     if (!deleted && error != null && context.mounted) {
       await showProblem(context, error);
@@ -108,6 +109,7 @@ class MoneyAccountsScreen extends StatelessWidget {
           ),
         ],
         ..._transfers(context, state, accounts),
+        ..._corrections(context, state, accounts),
       ]
     else if (state.loading)
       const Padding(
@@ -166,7 +168,11 @@ class MoneyAccountsScreen extends StatelessWidget {
                 tooltip: 'Delete transfer',
                 onPressed: state.saving
                     ? null
-                    : () => _deleteTransfer(context, transfer),
+                    : () => _delete(
+                        context,
+                        'Delete this transfer?',
+                        () => _presenter.deleteTransfer(transfer.id),
+                      ),
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
             ),
@@ -177,6 +183,52 @@ class MoneyAccountsScreen extends StatelessWidget {
           padding: EdgeInsets.only(top: 8),
           child: Text(
             'Showing the latest ${MoneyAccountRepository.maxTransfers}.',
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _corrections(
+    BuildContext context,
+    MoneyAccountState state,
+    List<MoneyAccount> accounts,
+  ) {
+    final corrections = state.corrections ?? const [];
+    if (corrections.isEmpty) return const [];
+    final names = {for (final account in accounts) account.id: account.name};
+    return [
+      const SizedBox(height: 24),
+      Text('Corrections', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      RuledCard(
+        children: [
+          for (final correction in corrections)
+            ListTile(
+              title: Text(names[correction.accountId] ?? 'Account'),
+              subtitle: Text(
+                '${correction.amount > 0 ? '+' : '-'}'
+                '${money(correction.amount.abs(), _currency)} · '
+                '${dayLabel(correction.date)}',
+              ),
+              trailing: IconButton(
+                tooltip: 'Delete correction',
+                onPressed: state.saving
+                    ? null
+                    : () => _delete(
+                        context,
+                        'Delete this correction?',
+                        () => _presenter.deleteCorrection(correction.id),
+                      ),
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+            ),
+        ],
+      ),
+      if (corrections.length == MoneyAccountRepository.maxCorrections)
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Text(
+            'Showing the latest ${MoneyAccountRepository.maxCorrections}.',
           ),
         ),
     ];

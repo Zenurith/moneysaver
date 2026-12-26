@@ -12,6 +12,7 @@ class FakeMoneyAccountRepository implements MoneyAccountRepository {
   FakeMoneyAccountRepository(this.transactions);
   final accounts = <String, MoneyAccountDraft>{};
   final transfers = <String, MoneyTransfer>{};
+  final corrections = <String, MoneyCorrection>{};
   final changes = <String>[];
   Object? loadError, changeError;
 
@@ -35,6 +36,9 @@ class FakeMoneyAccountRepository implements MoneyAccountRepository {
     for (final t in transfers.values) {
       if (t.toId == id) balance += t.amount;
       if (t.fromId == id) balance -= t.amount;
+    }
+    for (final c in corrections.values) {
+      if (c.accountId == id) balance += c.amount;
     }
     return balance;
   }
@@ -80,6 +84,7 @@ class FakeMoneyAccountRepository implements MoneyAccountRepository {
   @override
   Future<void> deleteAccount(String id) => _change('delete $id', () {
     accounts.remove(id);
+    corrections.removeWhere((_, c) => c.accountId == id);
     for (final t in [...transactions.stored.values]) {
       if (t.moneyAccountId != id) continue;
       transactions.put(
@@ -119,4 +124,28 @@ class FakeMoneyAccountRepository implements MoneyAccountRepository {
   @override
   Future<void> deleteTransfer(String id) =>
       _change('deleteTransfer $id', () => transfers.remove(id));
+
+  @override
+  Future<List<MoneyCorrection>> loadCorrections() =>
+      _load([...corrections.values.toList().reversed]);
+  @override
+  Future<void> correct(
+    String id,
+    String accountId, {
+    required int balance,
+    required DateTime date,
+  }) => _change('correct $accountId', () {
+    corrections.remove(id);
+    final difference = balance - _balance(accountId);
+    if (difference == 0) return;
+    corrections[id] = MoneyCorrection(
+      id: id,
+      accountId: accountId,
+      amount: difference,
+      date: date,
+    );
+  });
+  @override
+  Future<void> deleteCorrection(String id) =>
+      _change('deleteCorrection $id', () => corrections.remove(id));
 }

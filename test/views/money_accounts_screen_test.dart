@@ -100,6 +100,38 @@ void main() {
     expect(find.text('RM 0.00'), findsOneWidget);
   });
 
+  testWidgets('corrects a balance, then undoes it', (tester) async {
+    accounts.put('Cash', opening: 5000, kind: MoneyAccountKind.cash);
+    await open(tester);
+    await tapOn(tester, find.text('Cash'));
+    await tapOn(tester, find.text('Correct the balance'));
+    expect(find.textContaining('RM 50.00 recorded'), findsOneWidget);
+    await tapOn(tester, find.text('Correct balance'));
+    expect(find.textContaining('or 0'), findsOneWidget);
+    await tester.enterText(field('real balance'), '50');
+    await tester.pump();
+    expect(find.textContaining('This matches'), findsOneWidget);
+    await tester.enterText(field('real balance'), '60');
+    await tester.pump();
+    expect(find.textContaining('RM 10.00 more than'), findsOneWidget);
+    await tester.enterText(field('real balance'), '45');
+    await tester.pump();
+    expect(find.textContaining('RM 5.00 less than'), findsOneWidget);
+    accounts.changeError = const AppFailure('No connection');
+    await tapOn(tester, find.text('Correct balance'));
+    expect(find.text('No connection'), findsOneWidget);
+    accounts.changeError = null;
+    await tapOn(tester, find.text('Correct balance'));
+    expect(find.text('RM 45.00'), findsNWidgets(2));
+    expect(find.text('-RM 5.00 · Thu, 24 Dec 2026'), findsOneWidget);
+    expect(transactions.stored, isEmpty);
+
+    await tapOn(tester, find.byTooltip('Delete correction'));
+    await tapOn(tester, find.text('Delete'));
+    expect(find.text('RM 50.00'), findsNWidgets(2));
+    expect(find.text('Corrections'), findsNothing);
+  });
+
   testWidgets('spending uses the account used last', (tester) async {
     accounts
       ..put('Bank')

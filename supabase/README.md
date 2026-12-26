@@ -17,6 +17,7 @@ These build the database. Run each one **once**, in this order. They contain no 
 | `migrations/20261225100000_wishlist.sql` | Wishlist items, and buying them as transactions | Yes, December 2026 |
 | `migrations/20261226000000_delete_account_password.sql` | Deleting an account needs a password sign-in from the last 5 minutes | Yes, December 2026 |
 | `migrations/20261226100000_money_accounts.sql` | Money accounts, balances and transfers, and paying bills or buying wishlist items from an account | Yes, December 2026 |
+| `migrations/20261226200000_money_corrections.sql` | Correcting the balance of a money account to match the real one | Not yet |
 
 - Never edit a file that has been run. Add a new one, so this folder always matches the live database.
 - To set up a new Supabase project, run them all from top to bottom, then run the access check.
