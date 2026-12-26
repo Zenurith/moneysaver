@@ -26,6 +26,8 @@ import '../../features/savings/presenter/savings_presenter.dart';
 import '../../features/transactions/model/transaction_repository.dart';
 import '../../features/transactions/presenter/frequent_categories_presenter.dart';
 import '../../features/transactions/presenter/transaction_presenter.dart';
+import '../../features/wishlist/model/wishlist_repository.dart';
+import '../../features/wishlist/presenter/wishlist_presenter.dart';
 import 'presenter.dart';
 
 /// Owns every presenter and relays events between them.
@@ -40,6 +42,7 @@ class AppPresenters {
   final ReportPresenter reports;
   final SavingsPresenter savings;
   final BillPresenter bills;
+  final WishlistPresenter wishlist;
   final ReminderPresenter reminders;
   final ExportPresenter export;
   final AffordabilityPresenter affordability;
@@ -55,6 +58,7 @@ class AppPresenters {
     required ReportRepository reportRepository,
     required SavingsRepository savingsRepository,
     required BillRepository billRepository,
+    required WishlistRepository wishlistRepository,
     required ReminderRepository reminderRepository,
     required AppearanceRepository appearanceRepository,
     required FileSharer fileSharer,
@@ -71,6 +75,7 @@ class AppPresenters {
        reports = ReportPresenter(reportRepository, now: now),
        savings = SavingsPresenter(savingsRepository, now: now),
        bills = BillPresenter(billRepository, now: now),
+       wishlist = WishlistPresenter(wishlistRepository, now: now),
        reminders = ReminderPresenter(reminderRepository, now: now),
        export = ExportPresenter(
          transactionRepository,
@@ -90,6 +95,7 @@ class AppPresenters {
         reports.setAccount(state.account?.id);
         savings.setAccount(state.account?.id);
         bills.setAccount(state.account?.id);
+        wishlist.setAccount(state.account?.id);
         export.setAccount(state.account?.id);
         affordability.setAccount(state.account?.id);
         advice.setAccount(state.account?.id);
@@ -105,14 +111,8 @@ class AppPresenters {
         budgets.reload();
         reports.invalidate();
       }),
-      bills.effects.listen((effect) {
-        if (effect is! DataChanged) return;
-        transactions.reload();
-        frequentCategories.reload();
-        overview.reload();
-        budgets.reload();
-        reports.invalidate();
-      }),
+      bills.effects.listen(_transactionsChanged),
+      wishlist.effects.listen(_transactionsChanged),
       categories.effects.listen((effect) {
         if (effect is! DataChanged) return;
         _dropDeletedCategoryFilter();
@@ -120,6 +120,16 @@ class AppPresenters {
         budgets.reload();
       }),
     ]);
+  }
+
+  /// Paying a bill or buying a wishlist item changes the transactions.
+  void _transactionsChanged(PresentationEffect effect) {
+    if (effect is! DataChanged) return;
+    transactions.reload();
+    frequentCategories.reload();
+    overview.reload();
+    budgets.reload();
+    reports.invalidate();
   }
 
   void _dropDeletedCategoryFilter() {
@@ -136,9 +146,10 @@ class AppPresenters {
   }
 
   /// Call when the app returns to the front. Bills may have been paid on
-  /// another device, or be due by now.
+  /// another device, or be due by now, and a wishlist wait may be over.
   void resume() {
     bills.reload();
+    wishlist.reload();
     reminders.checkPermission();
   }
 
@@ -156,6 +167,7 @@ class AppPresenters {
     reports.dispose();
     savings.dispose();
     bills.dispose();
+    wishlist.dispose();
     reminders.dispose();
     export.dispose();
     affordability.dispose();

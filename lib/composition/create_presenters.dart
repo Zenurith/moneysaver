@@ -18,6 +18,7 @@ import '../data/supabase_overview_repository.dart';
 import '../data/supabase_report_repository.dart';
 import '../data/supabase_savings_repository.dart';
 import '../data/supabase_transaction_repository.dart';
+import '../data/supabase_wishlist_repository.dart';
 
 Future<AppPresenters> createPresenters() async {
   const storage = FlutterSecureStorage();
@@ -45,6 +46,7 @@ Future<AppPresenters> createPresenters() async {
     reportRepository: SupabaseReportRepository(supabase.client),
     savingsRepository: SupabaseSavingsRepository(supabase.client),
     billRepository: SupabaseBillRepository(supabase.client),
+    wishlistRepository: SupabaseWishlistRepository(supabase.client),
     reminderRepository: DeviceReminderRepository(
       storage,
       FlutterLocalNotificationsPlugin(),

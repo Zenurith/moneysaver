@@ -1,0 +1,125 @@
+import 'dart:async';
+
+import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/wishlist/model/wish.dart';
+import 'package:pratical/features/wishlist/model/wishlist_repository.dart';
+
+import 'fake_transaction_repository.dart';
+
+/// Keeps wishlist items in memory. Buying adds to the fake transactions.
+class FakeWishlistRepository implements WishlistRepository {
+  final FakeTransactionRepository transactions;
+  FakeWishlistRepository(this.transactions);
+  final wishes = <String, Wish>{};
+  final purchases = <String, String>{};
+  final changes = <String>[];
+  Object? loadError, changeError;
+
+  /// Saves the change but still fails, like a connection lost mid-reply.
+  bool loseReply = false;
+  Completer<void>? loadGate, changeGate;
+
+  /// Ready to decide on 24 December 2026 unless [addedOn] is later.
+  void put(
+    String id, {
+    int price = 9000,
+    DateTime? addedOn,
+    String reason = '',
+    WishStatus status = WishStatus.waiting,
+  }) => wishes[id] = Wish(
+    id: id,
+    name: id,
+    price: price,
+    reason: reason,
+    kind: WishKind.want,
+    addedOn: addedOn ?? DateTime(2026, 12, 17),
+    waitDays: 7,
+    status: status,
+  );
+
+  void _store(
+    String id,
+    WishDraft draft,
+    DateTime addedOn, [
+    WishStatus status = WishStatus.waiting,
+  ]) => wishes[id] = Wish(
+    id: id,
+    name: draft.name,
+    price: draft.price,
+    reason: draft.reason,
+    kind: draft.kind,
+    addedOn: addedOn,
+    waitDays: draft.waitDays,
+    status: status,
+  );
+
+  void _decide(String id, WishStatus status) {
+    final wish = wishes[id]!;
+    _store(
+      id,
+      WishDraft(
+        name: wish.name,
+        price: wish.price,
+        reason: wish.reason,
+        kind: wish.kind,
+        waitDays: wish.waitDays,
+      ),
+      wish.addedOn,
+      status,
+    );
+  }
+
+  @override
+  Future<List<Wish>> load() async {
+    final result = [...wishes.values], error = loadError;
+    await loadGate?.future;
+    if (error != null) throw error;
+    return result;
+  }
+
+  Future<void> _change(String name, void Function() apply) async {
+    changes.add(name);
+    await changeGate?.future;
+    if (loseReply) apply();
+    if (changeError != null) throw changeError!;
+    apply();
+  }
+
+  @override
+  Future<void> add(String id, WishDraft draft, {required DateTime addedOn}) =>
+      _change('add', () => _store(id, draft, addedOn));
+  @override
+  Future<void> update(String id, WishDraft draft) =>
+      _change('update $id', () => _store(id, draft, wishes[id]!.addedOn));
+  @override
+  Future<void> delete(String id) =>
+      _change('delete $id', () => wishes.remove(id));
+  @override
+  Future<void> skip(String id) =>
+      _change('skip $id', () => _decide(id, WishStatus.skipped));
+
+  @override
+  Future<void> buy(
+    String transactionId,
+    String id, {
+    required String categoryId,
+    required int amount,
+    required DateTime boughtOn,
+  }) => _change('buy $id', () {
+    if (purchases[id] != transactionId &&
+        wishes[id]?.status != WishStatus.waiting) {
+      throw const AppFailure('This item was already bought');
+    }
+    purchases[id] = transactionId;
+    transactions.put(
+      testTransaction(
+        transactionId,
+        categoryId: categoryId,
+        amount: amount,
+        date: boughtOn,
+        note: wishes[id]!.name,
+      ),
+    );
+    _decide(id, WishStatus.bought);
+  });
+}

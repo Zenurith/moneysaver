@@ -15,6 +15,7 @@ import 'fake_reminder_repository.dart';
 import 'fake_report_repository.dart';
 import 'fake_savings_repository.dart';
 import 'fake_transaction_repository.dart';
+import 'fake_wishlist_repository.dart';
 
 /// Opens the whole app with fakes, on 24 December 2026.
 Future<void> openTestApp(
@@ -28,6 +29,7 @@ Future<void> openTestApp(
   FakeReportRepository? reports,
   FakeSavingsRepository? savings,
   FakeBillRepository? bills,
+  FakeWishlistRepository? wishlist,
   FakeReminderRepository? reminders,
   FakeFileSharer? sharer,
   FakeAppearanceRepository? appearance,
@@ -49,6 +51,7 @@ Future<void> openTestApp(
         reportRepository: reports ?? FakeReportRepository(stored),
         savingsRepository: savings ?? FakeSavingsRepository(),
         billRepository: bills ?? FakeBillRepository(stored),
+        wishlistRepository: wishlist ?? FakeWishlistRepository(stored),
         reminderRepository: reminders ?? FakeReminderRepository(),
         appearanceRepository: appearance ?? FakeAppearanceRepository(),
         fileSharer: sharer ?? FakeFileSharer(),

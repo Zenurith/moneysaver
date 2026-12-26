@@ -16,10 +16,12 @@ import '../widgets/savings_card.dart';
 import '../widgets/section_card.dart';
 import '../widgets/spending_bars.dart';
 import '../widgets/transaction_tile.dart';
+import '../widgets/wishlist_card.dart';
 import 'affordability_screen.dart';
 import 'bills_screen.dart';
 import 'savings_screen.dart';
 import 'transaction_editor.dart';
+import 'wishlist_screen.dart';
 
 class OverviewTab extends StatelessWidget {
   final AppPresenters presenters;
@@ -52,6 +54,7 @@ class OverviewTab extends StatelessWidget {
             presenters.overview.reload(),
             presenters.savings.reload(),
             presenters.bills.reload(),
+            presenters.wishlist.reload(),
           ]),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -206,6 +209,8 @@ class OverviewTab extends StatelessWidget {
     children: [
       _billsAndSavings(context),
       const SizedBox(height: 12),
+      _wishlist(context),
+      const SizedBox(height: 12),
       _affordability(context),
     ],
   );
@@ -261,6 +266,24 @@ class OverviewTab extends StatelessWidget {
           context,
           MaterialPageRoute<void>(
             builder: (_) => BillsScreen(presenters: presenters),
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _wishlist(BuildContext context) => PresenterBuilder(
+    presenter: presenters.wishlist,
+    builder: (context, state) => WishlistCard(
+      state: state,
+      currency: _currency,
+      today: presenters.wishlist.today,
+      onTap: () {
+        if (state.loadError != null) presenters.wishlist.reload();
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => WishlistScreen(presenters: presenters),
           ),
         );
       },

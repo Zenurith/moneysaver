@@ -13,6 +13,9 @@ declare
   a_bill uuid := gen_random_uuid();
   b_bill uuid := gen_random_uuid();
   a_payment uuid := gen_random_uuid();
+  a_wish uuid := gen_random_uuid();
+  b_wish uuid := gen_random_uuid();
+  a_purchase uuid := gen_random_uuid();
   t text;
   n int;
 begin
@@ -35,6 +38,8 @@ begin
     values (b_bill, b, 'Rent', b_food, 100, 'monthly', '2026-12-31', 31);
   insert into public.bill_payments (id, user_id, bill_id, due_date)
     values (gen_random_uuid(), b, b_bill, '2026-11-30');
+  insert into public.wishlist_items (id, user_id, name, price, kind, added_on, wait_days)
+    values (b_wish, b, 'Camera', 100, 'want', '2026-12-24', 7);
   insert into public.advice_usage (user_id, day, requests) values (b, '2026-12-24', 3);
 
   -- Act as user A.
@@ -46,7 +51,7 @@ begin
   select count(*) into n from public.profiles;
   assert n = 1, 'A should see only their own profile';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
-    'savings_entries', 'bills', 'bill_payments'] loop
+    'savings_entries', 'bills', 'bill_payments', 'wishlist_items'] loop
     execute format('select count(*) from public.%I where user_id <> $1', t) into n using a;
     assert n = 0, 'A can read B''s ' || t;
     execute format('delete from public.%I where user_id = $1', t) using b;
@@ -134,6 +139,28 @@ begin
   exception when sqlstate 'MS001' then null;
   end;
 
+  -- Wishlist: buying adds one transaction, and only while undecided.
+  insert into public.wishlist_items (id, name, price, kind, added_on, wait_days)
+    values (a_wish, 'Chair', 9000, 'want', '2026-12-17', 7);
+  perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 8000, '2026-12-24');
+  perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 8500, '2026-12-24');
+  select count(*) into n from public.transactions where note = 'Chair' and amount = 8500;
+  assert n = 1, 'retrying a purchase should keep exactly one transaction';
+  begin
+    perform public.buy_wishlist_item(gen_random_uuid(), a_wish, a_food, 8000, '2026-12-24');
+    raise exception 'a wishlist item can be bought twice';
+  exception when sqlstate 'MS003' then null;
+  end;
+  begin
+    perform public.buy_wishlist_item(gen_random_uuid(), b_wish, a_food, 100, '2026-12-24');
+    raise exception 'A can buy B''s wishlist item';
+  exception when sqlstate 'MS003' then null;
+  end;
+  delete from public.transactions where id = a_purchase;
+  select count(*) into n from public.wishlist_items
+    where id = a_wish and status = 'bought' and transaction_id is null;
+  assert n = 1, 'deleting its transaction should keep a bought item';
+
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
     assert public.count_advice_request(), 'advice is refused too early';
@@ -164,7 +191,7 @@ begin
   perform set_config('request.jwt.claim.sub', '', true);
   set local role anon;
   foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals',
-    'savings_entries', 'bills', 'bill_payments', 'advice_usage'] loop
+    'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'advice_usage'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -192,6 +219,11 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
+    perform public.buy_wishlist_item(gen_random_uuid(), b_wish, b_food, 100, '2026-12-24');
+    raise exception 'visitors can buy wishlist items';
+  exception when insufficient_privilege then null;
+  end;
+  begin
     perform public.count_advice_request();
     raise exception 'visitors can ask for advice';
   exception when insufficient_privilege then null;
@@ -210,7 +242,7 @@ begin
   select count(*) into n from public.profiles where id = a;
   assert n = 0, 'deleted account left its profile behind';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
-    'savings_entries', 'bills', 'bill_payments', 'advice_usage'] loop
+    'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'advice_usage'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
     assert n = 0, 'deleted account left data behind in ' || t;
     execute format('select count(*) from public.%I where user_id = $1', t) into n using b;

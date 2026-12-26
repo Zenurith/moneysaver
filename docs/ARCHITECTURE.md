@@ -39,7 +39,7 @@ Tests mirror these paths under `test/`.
 - **Validation:** pure static functions that return an error message or `null`, in the feature's `model/`. Presenters check again before saving.
 - **Input:** pass user input as a typed draft, such as `CategoryDraft`.
 - **Stale results:** a presenter with per-user data has `setAccount()` and a generation counter. After each `await`, discard the result if the generation changed.
-- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Bills, savings goals and "Can I afford it?" open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
+- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Bills, savings goals, the wishlist and "Can I afford it?" open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
 
 ## Supabase
 
@@ -50,6 +50,7 @@ Tests mirror these paths under `test/`.
 - Totals are added up in the database (`monthly_totals`), because the API returns at most 1,000 rows per request.
 - `savings_goals.saved_amount` is kept by a trigger on `savings_entries`, and a check stops it going below zero. Savings are separate from transactions, so they never change the Overview, budgets or reports.
 - `pay_bill()` adds the transaction, records the payment and moves the due date in one step. It refuses a bill whose due date has changed since the user saw it. `undo_bill_payment()` reverses the latest payment.
+- `buy_wishlist_item()` adds the transaction and marks the item as bought in one step. It refuses an item that was already bought or skipped. The total of skipped items is money not spent, so it never changes savings goals or transactions.
 - A database trigger creates the profile and default categories at sign-up.
 - Deleting an account asks for the password again, then calls `delete_account()`. Every table with user data must reference `auth.users`, directly or through a parent row, with `on delete cascade`, so nothing is left behind.
 - Password reset uses a code sent by email, so no links have to open the app. The template is in `supabase/templates/`.

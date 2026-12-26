@@ -1,0 +1,118 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/data/supabase_wishlist_repository.dart';
+import 'package:pratical/features/wishlist/model/wish.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  late Object? reply;
+  late int status;
+  late List<http.Request> sent;
+  late SupabaseClient client;
+  late SupabaseWishlistRepository repository;
+  setUp(() {
+    reply = null;
+    status = 200;
+    sent = [];
+    client = SupabaseClient(
+      'https://test.invalid',
+      'key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+      httpClient: MockClient((request) async {
+        sent.add(request);
+        return http.Response(
+          reply == null ? '' : jsonEncode(reply),
+          status,
+          headers: {'content-type': 'application/json'},
+          request: request,
+        );
+      }),
+    );
+    repository = SupabaseWishlistRepository(client);
+  });
+  tearDown(() => client.dispose());
+
+  const draft = WishDraft(
+    name: 'Chair',
+    price: 9000,
+    reason: 'Sore back',
+    kind: WishKind.need,
+    waitDays: 7,
+  );
+  const row = {
+    'name': 'Chair',
+    'price': 9000,
+    'reason': 'Sore back',
+    'kind': 'need',
+    'wait_days': 7,
+  };
+  final day = DateTime(2026, 12, 24);
+  Future<void> buy() =>
+      repository.buy('t1', 'w1', categoryId: 'c1', amount: 8000, boughtOn: day);
+  Matcher fails(String text) => throwsA(
+    isA<AppFailure>().having((e) => e.message, 'message', contains(text)),
+  );
+
+  test('reads items', () async {
+    reply = [
+      {'id': 'w1', ...row, 'added_on': '2026-12-24', 'status': 'skipped'},
+    ];
+    final wish = (await repository.load()).single;
+    expect(wish.reason, 'Sore back');
+    expect(wish.kind, WishKind.need);
+    expect(wish.status, WishStatus.skipped);
+    expect(wish.readyOn, DateTime(2026, 12, 31));
+  });
+
+  test('adds with the day, and edits only undecided items', () async {
+    reply = {'id': 'w1'};
+    await repository.add('w1', draft, addedOn: day);
+    await repository.update('w1', draft);
+    expect(
+      sent.first.headers['Prefer'],
+      contains('resolution=merge-duplicates'),
+    );
+    expect(jsonDecode(sent.first.body), {
+      'id': 'w1',
+      ...row,
+      'added_on': '2026-12-24',
+    });
+    expect(jsonDecode(sent.last.body), row);
+    expect(sent.last.url.queryParameters['id'], 'eq.w1');
+    expect(sent.last.url.queryParameters['status'], 'eq.waiting');
+  });
+
+  test('skips unless bought', () async {
+    reply = {'id': 'w1'};
+    await repository.skip('w1');
+    expect(jsonDecode(sent.single.body), {'status': 'skipped'});
+    expect(sent.single.url.queryParameters['status'], 'neq.bought');
+  });
+
+  test('buys through the database function', () async {
+    await buy();
+    expect(sent.single.url.path, endsWith('/rpc/buy_wishlist_item'));
+    expect(jsonDecode(sent.single.body), {
+      'p_transaction_id': 't1',
+      'p_item_id': 'w1',
+      'p_category_id': 'c1',
+      'p_amount': 8000,
+      'p_bought_on': '2026-12-24',
+    });
+  });
+
+  test('explains refused changes', () async {
+    status = 400;
+    reply = {'code': 'MS003', 'message': 'raw'};
+    await expectLater(buy(), fails('already bought'));
+    reply = {'code': '23503', 'message': 'raw'};
+    await expectLater(buy(), fails('category'));
+    status = 406;
+    reply = {'code': 'PGRST116', 'message': 'raw'};
+    await expectLater(repository.skip('w1'), fails('already bought'));
+  });
+}

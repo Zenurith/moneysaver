@@ -1,0 +1,156 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/presentation/presenter.dart';
+import 'package:pratical/features/wishlist/model/wish.dart';
+import 'package:pratical/features/wishlist/presenter/wishlist_presenter.dart';
+
+import '../../../support/fake_transaction_repository.dart';
+import '../../../support/fake_wishlist_repository.dart';
+
+void main() {
+  final today = DateTime(2026, 12, 24);
+  late FakeTransactionRepository transactions;
+  late FakeWishlistRepository repository;
+  late WishlistPresenter presenter;
+  late List<PresentationEffect> effects;
+  setUp(() async {
+    transactions = FakeTransactionRepository();
+    repository = FakeWishlistRepository(transactions)..put('chair');
+    presenter = WishlistPresenter(
+      repository,
+      now: () => DateTime(2026, 12, 24, 15, 30),
+    );
+    effects = [];
+    presenter.effects.listen(effects.add);
+    await presenter.setAccount('a');
+  });
+  tearDown(() => presenter.dispose());
+
+  Wish chair() => presenter.state.find('chair')!;
+  Future<bool> buy(
+    Wish wish, {
+    int amount = 8000,
+    String categoryId = 'food',
+    DateTime? on,
+  }) => presenter.buy(
+    wish,
+    categoryId: categoryId,
+    amount: amount,
+    boughtOn: on ?? today,
+  );
+  WishDraft draft({
+    String name = 'Phone',
+    int price = 3000,
+    String reason = '',
+    int waitDays = 7,
+  }) => WishDraft(
+    name: name,
+    price: price,
+    reason: reason,
+    kind: WishKind.need,
+    waitDays: waitDays,
+  );
+
+  test('adds, edits and deletes without touching transactions', () async {
+    expect(await presenter.save(draft(name: ' Phone ')), isTrue);
+    await pumpEventQueue();
+    final phone = presenter.state.wishes!.last;
+    expect(phone.name, 'Phone');
+    expect(phone.addedOn, today);
+    await presenter.save(draft(waitDays: 30), wish: phone);
+    await presenter.delete('chair');
+    await pumpEventQueue();
+    expect(presenter.state.wishes!.single.readyOn, DateTime(2027, 1, 23));
+    expect(effects, isEmpty);
+  });
+
+  test('skipping counts the price and adds no transaction', () async {
+    expect(await presenter.skip(chair()), isTrue);
+    await pumpEventQueue();
+    expect(unspentTotal(presenter.state.wishes!), 9000);
+    expect(transactions.stored, isEmpty);
+    expect(effects, isEmpty);
+  });
+
+  test('buying adds a transaction', () async {
+    expect(await buy(chair()), isTrue);
+    await pumpEventQueue();
+    expect(transactions.stored.values.single.amount, 8000);
+    expect(chair().status, WishStatus.bought);
+    expect(effects.single, isA<DataChanged>());
+  });
+
+  test('nothing can be decided before the wait is over', () async {
+    repository.put('new', addedOn: DateTime(2026, 12, 18));
+    await presenter.reload();
+    final wish = presenter.state.find('new')!;
+    expect(await buy(wish), isFalse);
+    expect(await presenter.skip(wish), isFalse);
+    expect(presenter.state.error, contains('not over'));
+    expect(repository.changes, isEmpty);
+  });
+
+  test('retrying after a lost reply buys once', () async {
+    final wish = chair();
+    presenter.beginEditing();
+    repository
+      ..changeError = const AppFailure('offline')
+      ..loseReply = true;
+    expect(await buy(wish), isFalse);
+    repository
+      ..changeError = null
+      ..loseReply = false;
+    expect(await buy(wish, amount: 8500), isTrue);
+    expect(transactions.stored.values.single.amount, 8500);
+  });
+
+  test('an item decided elsewhere is refused', () async {
+    final seen = chair();
+    repository.put('chair', status: WishStatus.skipped);
+    expect(await buy(seen), isFalse);
+    expect(presenter.state.error, contains('already bought'));
+    expect(transactions.stored, isEmpty);
+  });
+
+  test('invalid input never reaches the repository', () async {
+    await presenter.save(draft(name: ' '));
+    await presenter.save(draft(price: 0));
+    await presenter.save(draft(reason: 'a' * 201));
+    await presenter.save(draft(waitDays: 0));
+    await buy(chair(), amount: 0);
+    await buy(chair(), categoryId: '');
+    await buy(chair(), on: DateTime(2026, 12, 25));
+    expect(repository.changes, isEmpty);
+    expect(presenter.state.error, contains('today'));
+  });
+
+  test('a second change is ignored while saving', () async {
+    repository.changeGate = Completer();
+    final first = buy(chair());
+    expect(await presenter.skip(chair()), isFalse);
+    repository.changeGate!.complete();
+    expect(await first, isTrue);
+    expect(repository.changes, ['buy chair']);
+  });
+
+  test('a failed refresh keeps the items', () async {
+    repository.loadError = const AppFailure('offline');
+    await presenter.reload();
+    expect(presenter.state.wishes, hasLength(1));
+    expect(presenter.state.loadError, 'offline');
+  });
+
+  test("one user's items never reach the next user", () async {
+    final slow = repository.loadGate = repository.changeGate = Completer();
+    final reload = presenter.reload();
+    final buying = buy(chair());
+    await presenter.setAccount(null);
+    slow.complete();
+    await reload;
+    expect(await buying, isFalse);
+    expect(presenter.state.wishes, isNull);
+    expect(effects, isEmpty);
+  });
+}
