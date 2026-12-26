@@ -34,7 +34,7 @@ Ideas for after version 1.
 - [x] Bill reminders on Android: the day before, on the day, and daily while overdue
 - [x] Budget alerts: a notification at a budget's warning level and when it is over, tried on the phone
 - [ ] Notification for a cash review
-- [ ] Cash forecast
+- [x] Cash forecast: the money left at the end of this month and the next, from account balances, bills due, and the usual income and spending of the last 3 months
 - [ ] Debt planner
 - [x] Financial helper, in three parts:
   - [x] "Can I afford it?": the risk of a new instalment, worked out in the app without AI

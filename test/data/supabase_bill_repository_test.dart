@@ -88,6 +88,25 @@ void main() {
     expect(sent.single.url.queryParameters['bill_id'], 'eq.b1');
   });
 
+  test('adds up what was paid through bills', () async {
+    reply = [
+      {
+        'transactions': {'amount': 7},
+      },
+      {
+        'transactions': {'amount': 5},
+      },
+    ];
+    final total = await repository.loadPaidTotal(
+      from: DateTime(2026, 9),
+      before: DateTime(2026, 12),
+    );
+    expect(total, 12);
+    final query = sent.single.url.queryParametersAll;
+    expect(query['select'], ['transactions!inner(amount)']);
+    expect(query['transactions.date'], ['gte.2026-09-01', 'lt.2026-12-01']);
+  });
+
   test('remembers the chosen day, and keeps the date when not given', () async {
     reply = {'id': 'b1'};
     const same = BillDraft(

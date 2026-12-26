@@ -92,6 +92,12 @@ Tests mirror these paths under `test/`.
 - What is left is income minus spending minus bills still due this month. A price above that, or one that breaks the budget for all spending, is "Better to wait". Without income recorded there is no verdict.
 - Items have no category until they are bought, so the category's budget is checked on the Buy form.
 
+## Cash forecast
+
+- `CashForecast` works in the app, without AI, and opens from the Money accounts screen. It starts from the total of the money accounts and ends with the next month. It loads only when opened, and nothing is saved.
+- What is usual is the average of up to 3 full months. Usual spending leaves out what was paid through bills, because bills are counted by their due dates with `billsDueBefore()`. Otherwise they would count twice.
+- For the rest of this month, only income that has not come in yet is added, and spending for the days after today.
+
 ## Financial helper
 
 - The Edge Function `supabase/functions/financial-helper/` holds the Gemini key. It accepts only percentages, a risk level and one of three ready-made questions, and builds the text for Gemini itself, so nobody can use it to send anything else.

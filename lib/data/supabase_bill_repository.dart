@@ -45,6 +45,24 @@ class SupabaseBillRepository implements BillRepository {
   );
 
   @override
+  Future<int> loadPaidTotal({
+    required DateTime from,
+    required DateTime before,
+  }) => guardSupabase(() async {
+    final rows = await _client
+        .from('bill_payments')
+        .select('transactions!inner(amount)')
+        .gte('transactions.date', dateOf(from))
+        .lt('transactions.date', dateOf(before));
+    return rows.fold<int>(
+      0,
+      (sum, row) =>
+          sum +
+          ((row['transactions'] as Map<String, dynamic>)['amount'] as int),
+    );
+  });
+
+  @override
   Future<void> add(String id, BillDraft draft) => guardSupabase(
     () async => await _bills.upsert({'id': id, ..._row(draft)}),
     messages: _messages,

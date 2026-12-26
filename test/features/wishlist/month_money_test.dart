@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pratical/features/bills/model/bill.dart';
 import 'package:pratical/features/budgets/model/budget.dart';
 import 'package:pratical/features/wishlist/model/month_money.dart';
 
@@ -51,24 +50,5 @@ void main() {
     expect(money.overBudget(null, 450), 50);
     expect(money.overBudget('food', 10), 60);
     expect(money.overBudget('other', 9999), 0);
-  });
-
-  test('counts bills to the end of the month', () {
-    Bill bill(BillRepeat repeat, DateTime? due) => Bill(
-      id: 'b',
-      name: 'b',
-      categoryId: 'c',
-      amount: 100,
-      repeat: repeat,
-      dueDate: due,
-    );
-    int due(BillRepeat repeat, DateTime? date) =>
-        billsDueThisMonth([bill(repeat, date)], DateTime(2026, 12, 24));
-    expect(due(BillRepeat.monthly, DateTime(2026, 12, 31)), 100);
-    expect(due(BillRepeat.monthly, DateTime(2027)), 0);
-    expect(due(BillRepeat.none, DateTime(2026, 11, 3)), 100);
-    expect(due(BillRepeat.none, null), 0);
-    // The 17th is overdue, then the 24th and 31st.
-    expect(due(BillRepeat.weekly, DateTime(2026, 12, 17)), 300);
   });
 }

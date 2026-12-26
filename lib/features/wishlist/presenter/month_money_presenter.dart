@@ -1,4 +1,5 @@
 import '../../../core/presentation/presenter.dart';
+import '../../bills/model/bill.dart';
 import '../../bills/model/bill_repository.dart';
 import '../../budgets/model/budget_repository.dart';
 import '../../overview/model/overview_repository.dart';
@@ -52,7 +53,10 @@ class MonthMoneyPresenter extends Presenter<MonthMoneyState> {
       final money = MonthMoney(
         income: (await summary).income,
         spending: (await summary).spending,
-        billsDue: billsDueThisMonth(await bills, now),
+        billsDue: billsDueBefore(
+          await bills,
+          DateTime(now.year, now.month + 1),
+        ),
         budgets: await budgets,
       );
       if (request == _request) emit(MonthMoneyState(money: money));

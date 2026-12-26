@@ -14,6 +14,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/money_account_choice.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/show_problem.dart';
+import 'cash_forecast_screen.dart';
 import 'money_account_editor.dart';
 import 'money_transfer_editor.dart';
 
@@ -116,6 +117,8 @@ class MoneyAccountsScreen extends StatelessWidget {
             label: const Text('Move money'),
           ),
         ],
+        const SizedBox(height: 16),
+        _forecast(context),
         ..._transfers(context, state, accounts),
         ..._corrections(context, state, accounts),
       ]
@@ -125,6 +128,25 @@ class MoneyAccountsScreen extends StatelessWidget {
         child: Center(child: CircularProgressIndicator()),
       ),
   ];
+
+  Widget _forecast(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      leading: const Icon(Icons.insights_rounded),
+      title: const Text('Cash forecast'),
+      subtitle: const Text('What you may have left next month'),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () {
+        presenters.forecast.reload();
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => CashForecastScreen(presenters: presenters),
+          ),
+        );
+      },
+    ),
+  );
 
   Widget _account(BuildContext context, MoneyAccount account) => ListTile(
     leading: Icon(moneyAccountIcon(account.kind)),

@@ -17,6 +17,7 @@ import '../../features/categories/model/category_repository.dart';
 import '../../features/categories/presenter/category_presenter.dart';
 import '../../features/export/model/file_sharer.dart';
 import '../../features/export/presenter/export_presenter.dart';
+import '../../features/forecast/presenter/cash_forecast_presenter.dart';
 import '../../features/money_accounts/model/money_account_repository.dart';
 import '../../features/money_accounts/presenter/money_account_presenter.dart';
 import '../../features/overview/model/overview_repository.dart';
@@ -51,6 +52,7 @@ class AppPresenters {
   final BillPresenter bills;
   final WishlistPresenter wishlist;
   final MonthMoneyPresenter monthMoney;
+  final CashForecastPresenter forecast;
   final ReminderPresenter reminders;
   final ExportPresenter export;
   final AffordabilityPresenter affordability;
@@ -98,6 +100,12 @@ class AppPresenters {
          billRepository,
          now: now,
        ),
+       forecast = CashForecastPresenter(
+         moneyAccountRepository,
+         billRepository,
+         reportRepository,
+         now: now,
+       ),
        reminders = ReminderPresenter(reminderRepository, now: now),
        export = ExportPresenter(
          transactionRepository,
@@ -121,6 +129,7 @@ class AppPresenters {
         bills.setAccount(state.account?.id);
         wishlist.setAccount(state.account?.id);
         monthMoney.setAccount(state.account?.id);
+        forecast.setAccount(state.account?.id);
         export.setAccount(state.account?.id);
         affordability.setAccount(state.account?.id);
         advice.setAccount(state.account?.id);
@@ -225,6 +234,8 @@ class AppPresenters {
     moneyAccounts.reload();
     // Only once the wishlist has been opened.
     if (monthMoney.state.money != null) monthMoney.reload();
+    // Only once the forecast has been opened.
+    if (forecast.state.forecast != null) forecast.reload();
     reminders.checkPermission();
     budgetAlerts.check();
   }
@@ -247,6 +258,7 @@ class AppPresenters {
     bills.dispose();
     wishlist.dispose();
     monthMoney.dispose();
+    forecast.dispose();
     reminders.dispose();
     export.dispose();
     affordability.dispose();

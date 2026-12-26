@@ -1,4 +1,3 @@
-import '../../bills/model/bill.dart';
 import '../../budgets/model/budget.dart';
 
 /// Whether a price fits what is left this month.
@@ -43,21 +42,4 @@ class MonthMoney {
     if (income == 0) return WishVerdict.unknown;
     return price > left ? WishVerdict.wait : WishVerdict.fits;
   }
-}
-
-/// What [bills] still cost in the month of [today]. A weekly bill counts once
-/// for every time it is due.
-int billsDueThisMonth(Iterable<Bill> bills, DateTime today) {
-  final nextMonth = DateTime(today.year, today.month + 1);
-  var total = 0;
-  for (final bill in bills) {
-    var due = bill.dueDate;
-    while (due != null && due.isBefore(nextMonth)) {
-      total += bill.amount;
-      due = bill.repeat == BillRepeat.weekly
-          ? DateTime(due.year, due.month, due.day + 7)
-          : null;
-    }
-  }
-  return total;
 }

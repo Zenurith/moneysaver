@@ -10,6 +10,10 @@ abstract interface class BillRepository {
   /// The bill's latest payments, newest first.
   Future<List<BillPayment>> loadPayments(String billId);
 
+  /// What was paid through bills from [from] until the day [before]. Payments
+  /// whose transaction was deleted are not counted.
+  Future<int> loadPaidTotal({required DateTime from, required DateTime before});
+
   /// Saves a new bill under [id]. Repeating it with the same id replaces the
   /// first attempt, so a retry is safe.
   Future<void> add(String id, BillDraft draft);

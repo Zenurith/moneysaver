@@ -38,4 +38,37 @@ void main() {
     );
     expect(monthlyCommitment([bill(amount: 6, repeat: BillRepeat.yearly)]), 1);
   });
+
+  test('counts every time a bill is due before a day', () {
+    int due(BillRepeat repeat, DateTime? date, [DateTime? end]) =>
+        billsDueBefore([
+          Bill(
+            id: 'b',
+            name: 'b',
+            categoryId: 'c',
+            amount: 100,
+            repeat: repeat,
+            dueDate: date,
+          ),
+        ], end ?? DateTime(2027));
+    expect(due(BillRepeat.monthly, DateTime(2026, 12, 31)), 100);
+    expect(due(BillRepeat.monthly, DateTime(2027)), 0);
+    expect(due(BillRepeat.none, DateTime(2026, 11, 3)), 100);
+    expect(due(BillRepeat.none, null), 0);
+    expect(due(BillRepeat.weekly, DateTime(2026, 12, 17)), 300);
+    expect(
+      due(BillRepeat.monthly, DateTime(2026, 11, 28)),
+      200,
+      reason: 'a month behind is owed twice',
+    );
+    expect(
+      due(BillRepeat.monthly, DateTime(2027, 1, 31), DateTime(2027, 3)),
+      200,
+      reason: 'the 31st falls on the last day of February',
+    );
+    expect(
+      due(BillRepeat.yearly, DateTime(2028, 2, 29), DateTime(2029, 3)),
+      200,
+    );
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../../models/finance.dart';
 
 /// The names are stored in the database.
@@ -71,6 +73,36 @@ class BillPayment {
     this.amount,
     this.paidOn,
   });
+}
+
+/// What [bills] cost before the day [end], overdue ones included. A repeating
+/// bill counts once for every time it is due.
+int billsDueBefore(Iterable<Bill> bills, DateTime end) {
+  var total = 0;
+  for (final bill in bills) {
+    final first = bill.dueDate;
+    if (first == null) continue;
+    DateTime inMonths(int count) {
+      final lastDay = DateTime(first.year, first.month + count + 1, 0).day;
+      return DateTime(first.year, first.month + count, min(first.day, lastDay));
+    }
+
+    DateTime? due = first;
+    for (var i = 1; due != null && due.isBefore(end); i++) {
+      total += bill.amount;
+      due = switch (bill.repeat) {
+        BillRepeat.none => null,
+        BillRepeat.weekly => DateTime(
+          first.year,
+          first.month,
+          first.day + 7 * i,
+        ),
+        BillRepeat.monthly => inMonths(i),
+        BillRepeat.yearly => inMonths(12 * i),
+      };
+    }
+  }
+  return total;
 }
 
 /// What the repeating bills cost in an average month.

@@ -80,6 +80,18 @@ class FakeBillRepository implements BillRepository {
         ),
   ]);
 
+  @override
+  Future<int> loadPaidTotal({
+    required DateTime from,
+    required DateTime before,
+  }) => _load(
+    payments.keys
+        .map((id) => transactions.stored[id])
+        .nonNulls
+        .where((t) => !t.date.isBefore(from) && t.date.isBefore(before))
+        .fold(0, (sum, t) => sum + t.amount),
+  );
+
   Future<void> _change(String name, void Function() apply) async {
     changes.add(name);
     await changeGate?.future;
