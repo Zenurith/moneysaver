@@ -28,8 +28,8 @@ void main() {
   testWidgets('turns reminders on for the bills', (tester) async {
     await openSettings(tester);
     expect(find.text('Off'), findsOneWidget);
-    await tapOn(tester, find.text('Bill reminders'));
-    await tapOn(tester, find.text('Remind me about bills'));
+    await tapOn(tester, find.text('Reminders'));
+    await tapOn(tester, find.text('Bills and wishlist'));
     expect(reminders.titles, [
       'Rent is due tomorrow',
       'Rent is due today',
@@ -46,15 +46,15 @@ void main() {
   testWidgets('explains when notifications are blocked', (tester) async {
     reminders.permission = false;
     await openSettings(tester);
-    await tapOn(tester, find.text('Bill reminders'));
-    await tapOn(tester, find.text('Remind me about bills'));
+    await tapOn(tester, find.text('Reminders'));
+    await tapOn(tester, find.text('Bills and wishlist'));
     expect(find.textContaining('Notifications are blocked'), findsOneWidget);
   });
 
   testWidgets('is hidden where it cannot work', (tester) async {
     reminders.supported = false;
     await openSettings(tester);
-    expect(find.text('Bill reminders'), findsNothing);
+    expect(find.text('Reminders'), findsNothing);
   });
 
   testWidgets('returning to the app loads bills changed elsewhere', (

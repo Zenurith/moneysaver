@@ -59,7 +59,7 @@ Tests mirror these paths under `test/`.
 ## Reminders
 
 - `DeviceReminderRepository` schedules notifications on the phone, on Android and iPhone only. There is no server.
-- `ReminderPresenter` follows the bills. Any change clears all notifications and schedules the current ones again, and signing out clears them.
+- `ReminderPresenter` follows the bills and the wishlist, under one switch and time. It waits for both to load, but a wishlist that fails to load does not hold back the bills. A wishlist item gets one reminder, on the day its wait is over. Any change clears all notifications and schedules the current ones again, and signing out clears them.
 - Overdue bills share one reminder a day, scheduled 30 days ahead and renewed whenever the app opens. At most 60 reminders wait at a time, because of an iPhone limit.
 - They leave out amounts, because they can appear on the lock screen.
 - The settings are kept on the device in secure storage.
@@ -69,6 +69,12 @@ Tests mirror these paths under `test/`.
 - `Affordability` holds the rules, in the app and without AI. Repayments under 40% of income are low risk, 40% and up is moderate, and 60% and up is high. Having less than nothing left is always high.
 - Percentages are whole tenths, rounded down, so a figure never shows a limit it has not reached.
 - The form starts with the averages from the last months in Reports. What the user enters is not saved or sent.
+
+## Wishlist facts
+
+- `MonthMoneyPresenter` loads the current month whichever month the tabs show, and only when the wishlist is opened.
+- What is left is income minus spending minus bills still due this month. A price above that, or one that breaks the budget for all spending, is "Better to wait". Without income recorded there is no verdict.
+- Items have no category until they are bought, so the category's budget is checked on the Buy form.
 
 ## Financial helper
 
@@ -108,7 +114,7 @@ Tests mirror these paths under `test/`.
 | `supabase_flutter` | Database and sign-in |
 | `flutter_secure_storage` | Saved session |
 | `intl` | Money and date formatting |
-| `flutter_local_notifications` | Bill reminders. Needs `compileSdk` 37 and desugaring on Android |
+| `flutter_local_notifications` | Reminders. Needs `compileSdk` 37 and desugaring on Android |
 | `timezone` | Times for scheduled notifications |
 | `share_plus` | The share menu for exported files |
 | `http` (tests only) | Fake server responses |

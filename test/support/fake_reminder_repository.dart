@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:pratical/features/reminders/model/bill_reminder.dart';
+import 'package:pratical/features/reminders/model/reminder.dart';
 import 'package:pratical/features/reminders/model/reminder_repository.dart';
 
 class FakeReminderRepository implements ReminderRepository {
@@ -12,7 +12,7 @@ class FakeReminderRepository implements ReminderRepository {
   Completer<void>? gate;
 
   /// Every schedule sent to the device, the latest last.
-  final schedules = <List<BillReminder>>[];
+  final schedules = <List<Reminder>>[];
 
   /// The latest titles without repeats.
   List<String> get titles => [
@@ -29,7 +29,7 @@ class FakeReminderRepository implements ReminderRepository {
   @override
   Future<bool> requestPermission() async => permission;
   @override
-  Future<void> replaceAll(List<BillReminder> reminders) async {
+  Future<void> replaceAll(List<Reminder> reminders) async {
     await gate?.future;
     if (error != null) throw error!;
     schedules.add(reminders);

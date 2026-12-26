@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/features/bills/model/bill.dart';
-import 'package:pratical/features/reminders/model/bill_reminder.dart';
+import 'package:pratical/features/reminders/model/reminder.dart';
 import 'package:pratical/features/reminders/presenter/reminder_presenter.dart';
+import 'package:pratical/features/wishlist/model/wish.dart';
 
 import '../../../support/fake_reminder_repository.dart';
 
@@ -32,6 +33,7 @@ void main() {
   Future<void> start([String name = 'Rent']) async {
     await presenter.load();
     await presenter.setAccount('a');
+    await presenter.setWishes(const []);
     await presenter.setBills(bills(name));
   }
 
@@ -71,6 +73,27 @@ void main() {
     await presenter.setBills(bills('Phone'));
     expect(repository.titles, ['Phone is overdue']);
     await presenter.setBills([]);
+    expect(repository.titles, isEmpty);
+  });
+
+  test('waits for the wishlist, then follows it', () async {
+    await presenter.load();
+    await presenter.setAccount('a');
+    await presenter.setBills(const []);
+    await presenter.setWishes(null);
+    expect(repository.schedules, isEmpty);
+    await presenter.setWishes([
+      Wish(
+        id: 'w',
+        name: 'Chair',
+        price: 1,
+        kind: WishKind.want,
+        addedOn: DateTime(2026, 12, 24),
+        waitDays: 3,
+      ),
+    ]);
+    expect(repository.titles, ['Your wait for Chair is over']);
+    await presenter.setWishes([]);
     expect(repository.titles, isEmpty);
   });
 

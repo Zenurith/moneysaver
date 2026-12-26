@@ -1,4 +1,5 @@
 import '../../bills/model/bill.dart';
+import '../../wishlist/model/wish.dart';
 
 /// Kept on this device, so each phone has its own.
 class ReminderSettings {
@@ -9,17 +10,24 @@ class ReminderSettings {
   const ReminderSettings({this.enabled = false, this.minuteOfDay = 9 * 60});
 }
 
-class BillReminder {
+class Reminder {
   final DateTime at;
-  final String title;
-  const BillReminder(this.at, this.title);
+  final String title, body;
+  const Reminder(this.at, this.title, this.body);
+  const Reminder.bill(DateTime at, String title)
+    : this(at, title, 'Open Money Saver to see it or mark it as paid.');
+  const Reminder.wish(DateTime at, String title)
+    : this(at, title, 'Open Money Saver to buy it or skip it.');
 
   @override
   bool operator ==(Object other) =>
-      other is BillReminder && other.at == at && other.title == title;
+      other is Reminder &&
+      other.at == at &&
+      other.title == title &&
+      other.body == body;
 
   @override
-  int get hashCode => Object.hash(at, title);
+  int get hashCode => Object.hash(at, title, body);
 }
 
 /// iPhones keep at most 64 waiting notifications per app.
@@ -30,15 +38,17 @@ const maxReminders = 60;
 const overdueDays = 30;
 
 /// The reminders still to come, earliest first: one the day before each bill
-/// is due, one on the day, and then one a day for everything overdue. They
-/// leave out the amount, because notifications can be read on the lock screen.
-List<BillReminder> billReminders(
+/// is due, one on the day, and then one a day for everything overdue. Each
+/// wishlist item gets one, on the day its wait is over. They leave out the
+/// amount, because notifications can be read on the lock screen.
+List<Reminder> upcomingReminders(
   Iterable<Bill> bills,
+  Iterable<Wish> wishes,
   ReminderSettings settings,
   DateTime now,
 ) {
   if (!settings.enabled) return const [];
-  final reminders = <BillReminder>[];
+  final reminders = <Reminder>[];
   DateTime timeOn(int year, int month, int day) => DateTime(
     year,
     month,
@@ -52,8 +62,16 @@ List<BillReminder> billReminders(
     for (final (daysBefore, day) in const [(1, 'tomorrow'), (0, 'today')]) {
       final at = timeOn(due.year, due.month, due.day - daysBefore);
       if (at.isAfter(now)) {
-        reminders.add(BillReminder(at, '${bill.name} is due $day'));
+        reminders.add(Reminder.bill(at, '${bill.name} is due $day'));
       }
+    }
+  }
+  for (final wish in wishes) {
+    if (wish.status != WishStatus.waiting) continue;
+    final ready = wish.readyOn;
+    final at = timeOn(ready.year, ready.month, ready.day);
+    if (at.isAfter(now)) {
+      reminders.add(Reminder.wish(at, 'Your wait for ${wish.name} is over'));
     }
   }
   for (var i = 0; i <= overdueDays; i++) {
@@ -66,7 +84,7 @@ List<BillReminder> billReminders(
     ];
     if (overdue.isEmpty) continue;
     reminders.add(
-      BillReminder(
+      Reminder.bill(
         at,
         overdue.length == 1
             ? '${overdue.single.name} is overdue'

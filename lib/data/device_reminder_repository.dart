@@ -5,7 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import '../features/reminders/model/bill_reminder.dart';
+import '../features/reminders/model/reminder.dart';
 import '../features/reminders/model/reminder_repository.dart';
 
 /// Notifications scheduled on the phone itself, without a server.
@@ -14,8 +14,9 @@ class DeviceReminderRepository implements ReminderRepository {
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'bill_reminders',
-      'Bill reminders',
-      channelDescription: 'When bills are nearly due, due or overdue',
+      'Reminders',
+      channelDescription:
+          'Bills that are due, and wishlist waits that are over',
     ),
     iOS: DarwinNotificationDetails(),
   );
@@ -76,14 +77,14 @@ class DeviceReminderRepository implements ReminderRepository {
   }
 
   @override
-  Future<void> replaceAll(List<BillReminder> reminders) async {
+  Future<void> replaceAll(List<Reminder> reminders) async {
     await _initialize();
     await _plugin.cancelAll();
     for (final (id, reminder) in reminders.indexed) {
       await _plugin.zonedSchedule(
         id: id,
         title: reminder.title,
-        body: 'Open Money Saver to see it or mark it as paid.',
+        body: reminder.body,
         // One fixed moment, already worked out in the phone's own time zone.
         scheduledDate: tz.TZDateTime.from(reminder.at, tz.UTC),
         notificationDetails: _details,

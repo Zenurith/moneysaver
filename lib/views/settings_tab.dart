@@ -144,7 +144,7 @@ class SettingsTab extends StatelessWidget {
     presenter: presenters.reminders,
     builder: (context, state) => ListTile(
       leading: const Icon(Icons.notifications_outlined),
-      title: const Text('Bill reminders'),
+      title: const Text('Reminders'),
       subtitle: Text(switch (state.settings) {
         null => 'Loading…',
         final settings when !settings.enabled => 'Off',

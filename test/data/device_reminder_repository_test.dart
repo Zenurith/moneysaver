@@ -4,7 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/data/device_reminder_repository.dart';
-import 'package:pratical/features/reminders/model/bill_reminder.dart';
+import 'package:pratical/features/reminders/model/reminder.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,8 +43,8 @@ void main() {
   test('clears everything, then schedules at the right moment', () async {
     final at = DateTime.now().add(const Duration(days: 2));
     await repository.replaceAll([
-      BillReminder(at, 'Rent is due tomorrow'),
-      BillReminder(at, 'Phone is due tomorrow'),
+      Reminder.bill(at, 'Rent is due tomorrow'),
+      Reminder.wish(at, 'Your wait for Chair is over'),
     ]);
     expect(
       [for (final call in calls) call.method],
@@ -52,6 +52,8 @@ void main() {
     );
     final first = calls[2].arguments as Map;
     expect(first['title'], 'Rent is due tomorrow');
+    expect(first['body'], contains('mark it as paid'));
+    expect((calls[3].arguments as Map)['body'], contains('skip it'));
     expect(first['timeZoneName'], 'Etc/UTC');
     expect(
       DateTime.parse('${first['scheduledDateTime']}Z')

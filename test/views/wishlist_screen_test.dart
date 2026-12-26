@@ -1,7 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/reminders/model/reminder.dart';
+import 'package:pratical/models/finance.dart';
 
+import '../support/fake_bill_repository.dart';
+import '../support/fake_budget_repository.dart';
+import '../support/fake_overview_repository.dart';
+import '../support/fake_reminder_repository.dart';
 import '../support/fake_transaction_repository.dart';
 import '../support/fake_wishlist_repository.dart';
 import '../support/test_app.dart';
@@ -9,9 +15,17 @@ import '../support/test_app.dart';
 void main() {
   late FakeTransactionRepository transactions;
   late FakeWishlistRepository wishlist;
+  late FakeOverviewRepository overview;
+  late FakeBudgetRepository budgets;
+  late FakeBillRepository bills;
+  late FakeReminderRepository reminders;
   setUp(() {
     transactions = FakeTransactionRepository();
     wishlist = FakeWishlistRepository(transactions);
+    overview = FakeOverviewRepository(transactions);
+    budgets = FakeBudgetRepository(transactions);
+    bills = FakeBillRepository(transactions);
+    reminders = FakeReminderRepository();
   });
 
   Future<void> start(
@@ -22,6 +36,10 @@ void main() {
     size: size,
     transactions: transactions,
     wishlist: wishlist,
+    overview: overview,
+    budgets: budgets,
+    bills: bills,
+    reminders: reminders,
   );
   Future<void> open(WidgetTester tester) async {
     await start(tester);
@@ -105,6 +123,99 @@ void main() {
     await back(tester);
     await scrollTo(tester, find.text('-RM 80.00'));
     expect(find.text('-RM 80.00'), findsOneWidget);
+  });
+
+  void addSalary(int amount) => transactions.put(
+    testTransaction(
+      'salary',
+      type: EntryType.income,
+      categoryId: 'salary',
+      amount: amount,
+    ),
+  );
+
+  testWidgets('weighs prices against the month, what fits first', (
+    tester,
+  ) async {
+    addSalary(100000);
+    bills.put('Rent', amount: 60000);
+    wishlist
+      ..put('Sofa', price: 50000, addedOn: DateTime(2026, 12, 1))
+      ..put('Lamp', price: 9000);
+    await open(tester);
+    expect(find.text('RM 500.00 · Want · Better to wait'), findsOneWidget);
+    expect(find.text('RM 90.00 · Want · Fits this month'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Lamp')).dy,
+      lessThan(tester.getTopLeft(find.text('Sofa')).dy),
+    );
+    await tapOn(tester, find.text('Sofa'));
+    expect(
+      find.text(
+        'This is RM 100.00 more than the RM 400.00 you have left this month.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Bills of RM 600.00'), findsOneWidget);
+  });
+
+  testWidgets('warns about budgets, for all spending and the category', (
+    tester,
+  ) async {
+    addSalary(100000);
+    budgets
+      ..put('all', limit: 8000)
+      ..put('food', categoryId: 'food', limit: 5000);
+    wishlist.put('Lamp', price: 9000);
+    await open(tester);
+    await tapOn(tester, find.text('Lamp'));
+    expect(find.text('Better to wait'), findsOneWidget);
+    expect(find.textContaining('RM 10.00 over your budget'), findsOneWidget);
+    await tapOn(tester, find.text('Buy it'));
+    expect(find.textContaining('Food budget'), findsNothing);
+    await tapOn(tester, find.text('Food'));
+    expect(
+      find.text(
+        'This would put you RM 40.00 over your Food budget this month.',
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(field('paid amount'), '50');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Food budget'), findsNothing);
+  });
+
+  testWidgets('comparing with the month can be tried again', (tester) async {
+    wishlist.put('Lamp');
+    await start(tester);
+    overview.error = const AppFailure('No connection');
+    await tapOn(tester, find.text('Wishlist'));
+    await tapOn(tester, find.text('Lamp'));
+    expect(find.textContaining('Could not compare'), findsOneWidget);
+    overview.error = null;
+    await tapOn(tester, find.text('Try again'));
+    expect(find.textContaining('No income is recorded'), findsOneWidget);
+  });
+
+  testWidgets('offers a reminder while waiting', (tester) async {
+    wishlist.put('Lamp', addedOn: DateTime(2026, 12, 24));
+    await open(tester);
+    await tapOn(tester, find.text('Lamp'));
+    await tapOn(tester, find.text('Remind me when the wait is over'));
+    await tapOn(tester, find.text('Bills and wishlist'));
+    expect(reminders.titles, ['Your wait for Lamp is over']);
+    await back(tester);
+    expect(find.text('Remind me when the wait is over'), findsNothing);
+  });
+
+  testWidgets('bill reminders work when the wishlist cannot load', (
+    tester,
+  ) async {
+    reminders.settings = const ReminderSettings(enabled: true);
+    wishlist.loadError = const AppFailure('The database is not set up yet.');
+    bills.put('Rent');
+    await start(tester);
+    expect(reminders.titles, contains('Rent is due today'));
   });
 
   testWidgets('opening after a load failure tries again', (tester) async {

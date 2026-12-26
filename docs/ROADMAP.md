@@ -24,8 +24,9 @@ Ideas for after version 1.
 
 - [x] Reports: income and spending over 6 or 12 months, averages, and spending by category
 - [x] Savings goals: a target, an optional date, and money added or taken out. Separate from spending.
-- [ ] Wishlist: wait 3, 7 or 30 days, then buy an item as a transaction or skip it, with a total of the money not spent. The app is done. Remaining: run its migration and the access check, then try it on the phone.
-- [ ] Wishlist extras: a reminder when a wait ends, what an item means for this month's money and budgets, and funding goals from it
+- [ ] Wishlist: wait 3, 7 or 30 days, then buy an item as a transaction or skip it, with a total of the money not spent. The app is done. The database is live. Remaining: try it on the phone.
+- [ ] Wishlist reminders and facts: a reminder when a wait ends, and what an item means for this month's money and budgets. The app is done. Remaining: try it on the phone.
+- [ ] Wishlist extras: mood when adding an item, "Was it worth it?" after buying, and funding goals from it
 - [x] Bills and commitments: due dates that repeat, paying a bill as a transaction, and undo
 - [ ] Money accounts, transfers and reconciliation
 - [x] Bill reminders on Android: the day before, on the day, and daily while overdue

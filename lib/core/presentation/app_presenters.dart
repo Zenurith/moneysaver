@@ -27,6 +27,7 @@ import '../../features/transactions/model/transaction_repository.dart';
 import '../../features/transactions/presenter/frequent_categories_presenter.dart';
 import '../../features/transactions/presenter/transaction_presenter.dart';
 import '../../features/wishlist/model/wishlist_repository.dart';
+import '../../features/wishlist/presenter/month_money_presenter.dart';
 import '../../features/wishlist/presenter/wishlist_presenter.dart';
 import 'presenter.dart';
 
@@ -43,6 +44,7 @@ class AppPresenters {
   final SavingsPresenter savings;
   final BillPresenter bills;
   final WishlistPresenter wishlist;
+  final MonthMoneyPresenter monthMoney;
   final ReminderPresenter reminders;
   final ExportPresenter export;
   final AffordabilityPresenter affordability;
@@ -76,6 +78,12 @@ class AppPresenters {
        savings = SavingsPresenter(savingsRepository, now: now),
        bills = BillPresenter(billRepository, now: now),
        wishlist = WishlistPresenter(wishlistRepository, now: now),
+       monthMoney = MonthMoneyPresenter(
+         overviewRepository,
+         budgetRepository,
+         billRepository,
+         now: now,
+       ),
        reminders = ReminderPresenter(reminderRepository, now: now),
        export = ExportPresenter(
          transactionRepository,
@@ -96,6 +104,7 @@ class AppPresenters {
         savings.setAccount(state.account?.id);
         bills.setAccount(state.account?.id);
         wishlist.setAccount(state.account?.id);
+        monthMoney.setAccount(state.account?.id);
         export.setAccount(state.account?.id);
         affordability.setAccount(state.account?.id);
         advice.setAccount(state.account?.id);
@@ -104,6 +113,11 @@ class AppPresenters {
       }),
       affordability.states.listen((state) => advice.setResult(state.result)),
       bills.states.listen((state) => reminders.setBills(state.bills)),
+      wishlist.states.listen(
+        (state) => reminders.setWishes(
+          state.wishes ?? (state.loadError == null ? null : const []),
+        ),
+      ),
       transactions.effects.listen((effect) {
         if (effect is! DataChanged) return;
         frequentCategories.reload();
@@ -112,7 +126,10 @@ class AppPresenters {
         reports.invalidate();
       }),
       bills.effects.listen(_transactionsChanged),
-      wishlist.effects.listen(_transactionsChanged),
+      wishlist.effects.listen((effect) {
+        _transactionsChanged(effect);
+        if (effect is DataChanged) monthMoney.reload();
+      }),
       categories.effects.listen((effect) {
         if (effect is! DataChanged) return;
         _dropDeletedCategoryFilter();
@@ -150,6 +167,8 @@ class AppPresenters {
   void resume() {
     bills.reload();
     wishlist.reload();
+    // Only once the wishlist has been opened.
+    if (monthMoney.state.money != null) monthMoney.reload();
     reminders.checkPermission();
   }
 
@@ -168,6 +187,7 @@ class AppPresenters {
     savings.dispose();
     bills.dispose();
     wishlist.dispose();
+    monthMoney.dispose();
     reminders.dispose();
     export.dispose();
     affordability.dispose();

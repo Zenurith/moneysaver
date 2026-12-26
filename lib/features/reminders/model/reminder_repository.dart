@@ -1,4 +1,4 @@
-import 'bill_reminder.dart';
+import 'reminder.dart';
 
 /// This device's notifications and reminder settings.
 abstract interface class ReminderRepository {
@@ -14,5 +14,5 @@ abstract interface class ReminderRepository {
   Future<bool> requestPermission();
 
   /// Clears every notification, shown or waiting, and schedules [reminders].
-  Future<void> replaceAll(List<BillReminder> reminders);
+  Future<void> replaceAll(List<Reminder> reminders);
 }

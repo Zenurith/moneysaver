@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_theme.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/wishlist/model/wish.dart';
 import '../models/finance.dart';
@@ -105,10 +106,13 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
                 suffixText:
                     widget.presenters.auth.state.account?.currency ?? '',
               ),
+              // The budget note depends on the amount.
+              onChanged: (_) => setState(() {}),
               validator: WishInputRules.price,
             ),
             const SizedBox(height: 16),
             _categoryField(),
+            _budgetNote(),
             const SizedBox(height: 16),
             DateChoice(
               date: _date,
@@ -140,6 +144,49 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
     ),
   );
 
+  /// Warns when the purchase would break this month's budget for the category.
+  Widget _budgetNote() => PresenterBuilder(
+    presenter: widget.presenters.monthMoney,
+    builder: (context, state) {
+      final amount = minorUnits(_amount.text), categoryId = _categoryId;
+      final today = widget.presenters.wishlist.today;
+      if (amount == null ||
+          categoryId == null ||
+          periodOf(_date) != periodOf(today)) {
+        return const SizedBox.shrink();
+      }
+      final over = state.money?.overBudget(categoryId, amount) ?? 0;
+      if (over == 0) return const SizedBox.shrink();
+      final name = widget.presenters.categories.state.categories
+          .where((category) => category.id == categoryId)
+          .firstOrNull
+          ?.name;
+      final currency = widget.presenters.auth.state.account?.currency ?? '';
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              Icon(
+                Icons.warning_amber_rounded,
+                size: 20,
+                color: context.colors.warning,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'This would put you ${money(over, currency)} over your '
+                  '${name ?? 'category'} budget this month.',
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
   Widget _categoryField() => PresenterBuilder(
     presenter: widget.presenters.categories,
     builder: (context, state) {
@@ -168,7 +215,7 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
         categories: categories,
         frequent: widget.presenters.frequentCategories.state,
         initialValue: ids.contains(_categoryId) ? _categoryId : null,
-        onChanged: (value) => _categoryId = value,
+        onChanged: (value) => setState(() => _categoryId = value),
         validator: WishInputRules.categoryId,
       );
     },

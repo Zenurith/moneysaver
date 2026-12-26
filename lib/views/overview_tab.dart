@@ -280,6 +280,7 @@ class OverviewTab extends StatelessWidget {
       today: presenters.wishlist.today,
       onTap: () {
         if (state.loadError != null) presenters.wishlist.reload();
+        presenters.monthMoney.reload();
         Navigator.push(
           context,
           MaterialPageRoute<void>(

@@ -9,6 +9,8 @@ import '../features/wishlist/presenter/wishlist_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/show_problem.dart';
+import '../widgets/wish_impact_card.dart';
+import 'reminders_screen.dart';
 import 'wish_editor.dart';
 import 'wish_purchase_editor.dart';
 
@@ -80,7 +82,10 @@ class WishScreen extends StatelessWidget {
         ),
         body: SafeArea(
           child: RefreshIndicator(
-            onRefresh: _presenter.reload,
+            onRefresh: () => Future.wait([
+              _presenter.reload(),
+              presenters.monthMoney.reload(),
+            ]),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: pagePadding(context),
@@ -110,6 +115,19 @@ class WishScreen extends StatelessWidget {
   List<Widget> _content(BuildContext context, WishlistState state, Wish wish) =>
       [
         _summary(context, wish),
+        if (wish.status == WishStatus.waiting) ...[
+          const SizedBox(height: 12),
+          PresenterBuilder(
+            presenter: presenters.monthMoney,
+            builder: (context, month) => WishImpactCard(
+              state: month,
+              price: wish.price,
+              currency: _currency,
+              onRetry: presenters.monthMoney.reload,
+            ),
+          ),
+        ],
+        if (wish.stage(_presenter.today) == WishStage.waiting) _remindMe(),
         if (wish.stage(_presenter.today) == WishStage.ready) ...[
           const SizedBox(height: 24),
           Text(
@@ -138,6 +156,28 @@ class WishScreen extends StatelessWidget {
           child: const Text('Delete item'),
         ),
       ];
+
+  /// Offers reminders to users who have them off, where they can work.
+  Widget _remindMe() => PresenterBuilder(
+    presenter: presenters.reminders,
+    builder: (context, state) =>
+        !presenters.reminders.supported || (state.settings?.enabled ?? true)
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      RemindersScreen(presenter: presenters.reminders),
+                ),
+              ),
+              icon: const Icon(Icons.notifications_outlined, size: 18),
+              label: const Text('Remind me when the wait is over'),
+            ),
+          ),
+  );
 
   Widget _summary(BuildContext context, Wish wish) {
     final colors = context.colors;

@@ -12,7 +12,7 @@ String reminderTime(BuildContext context, int minuteOfDay) => TimeOfDay(
   minute: minuteOfDay % 60,
 ).format(context);
 
-/// Turns bill reminders on or off and sets their time.
+/// Turns reminders on or off and sets their time.
 class RemindersScreen extends StatelessWidget {
   final ReminderPresenter presenter;
   const RemindersScreen({super.key, required this.presenter});
@@ -39,7 +39,7 @@ class RemindersScreen extends StatelessWidget {
                     'for Money Saver in your phone settings.'
               : null);
       return Scaffold(
-        appBar: AppBar(title: const Text('Bill reminders')),
+        appBar: AppBar(title: const Text('Reminders')),
         body: SafeArea(
           child: settings == null
               ? const Center(child: CircularProgressIndicator())
@@ -49,10 +49,11 @@ class RemindersScreen extends StatelessWidget {
                     RuledCard(
                       children: [
                         SwitchListTile(
-                          title: const Text('Remind me about bills'),
+                          title: const Text('Bills and wishlist'),
                           subtitle: const Text(
-                            'The day before one is due, on the day, and every day '
-                            'while it is overdue',
+                            'The day before a bill is due, on the day, and every '
+                            'day while it is overdue. Also when a wishlist wait '
+                            'is over.',
                           ),
                           value: settings.enabled,
                           onChanged: state.busy ? null : presenter.setEnabled,
@@ -83,7 +84,7 @@ class RemindersScreen extends StatelessWidget {
                       ),
                     const SizedBox(height: 16),
                     Text(
-                      'Reminders show the name of the bill but not the amount, '
+                      'Reminders show the name of the bill or item but not the amount, '
                       'because they can appear on your lock screen. Your '
                       'phone may deliver them up to an hour late to save '
                       'battery. This setting is for this device only.',

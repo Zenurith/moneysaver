@@ -1,6 +1,7 @@
 import '../../../core/presentation/presenter.dart';
 import '../../bills/model/bill.dart';
-import '../model/bill_reminder.dart';
+import '../../wishlist/model/wish.dart';
+import '../model/reminder.dart';
 import '../model/reminder_repository.dart';
 
 class ReminderState {
@@ -19,7 +20,7 @@ class ReminderState {
   });
 }
 
-/// Keeps the device's notifications in step with the bills on show.
+/// Keeps the device's notifications in step with the bills and wishlist.
 class ReminderPresenter extends Presenter<ReminderState> {
   static const _blockedMessage =
       'Notifications are blocked. Allow them for Money Saver in your '
@@ -35,7 +36,10 @@ class ReminderPresenter extends Presenter<ReminderState> {
 
   /// Null while the bills are loading, or when they could not be loaded.
   List<Bill>? _bills;
-  List<BillReminder>? _scheduled;
+
+  /// Null while the wishlist is loading.
+  List<Wish>? _wishes;
+  List<Reminder>? _scheduled;
   bool _syncing = false, _syncAgain = false;
 
   ReminderPresenter(this._repository, {DateTime Function()? now})
@@ -62,12 +66,21 @@ class ReminderPresenter extends Presenter<ReminderState> {
     _ownerKnown = true;
     _owner = owner;
     _bills = null;
+    _wishes = null;
     await _sync();
   }
 
   Future<void> setBills(List<Bill>? bills) async {
     if (bills == null || identical(bills, _bills)) return;
     _bills = bills;
+    await _sync();
+  }
+
+  /// Pass an empty list when the wishlist could not be loaded, so bills still
+  /// get their reminders.
+  Future<void> setWishes(List<Wish>? wishes) async {
+    if (wishes == null || identical(wishes, _wishes)) return;
+    _wishes = wishes;
     await _sync();
   }
 
@@ -127,7 +140,7 @@ class ReminderPresenter extends Presenter<ReminderState> {
   }
 
   /// Runs one update at a time. A change during an update runs another, so the
-  /// latest bills always win.
+  /// latest lists always win.
   Future<void> _sync() async {
     if (_syncing) {
       _syncAgain = true;
@@ -145,15 +158,15 @@ class ReminderPresenter extends Presenter<ReminderState> {
   }
 
   Future<void> _update() async {
-    final settings = state.settings, bills = _bills;
+    final settings = state.settings, bills = _bills, wishes = _wishes;
     if (!supported || settings == null || !_ownerKnown || disposed) return;
-    final List<BillReminder> reminders;
+    final List<Reminder> reminders;
     if (_owner == null || !settings.enabled) {
       reminders = const [];
-    } else if (bills == null) {
+    } else if (bills == null || wishes == null) {
       return;
     } else {
-      reminders = billReminders(bills, settings, _now());
+      reminders = upcomingReminders(bills, wishes, settings, _now());
     }
     if (_upToDate(reminders)) return;
     _scheduled = null;
@@ -174,7 +187,7 @@ class ReminderPresenter extends Presenter<ReminderState> {
     }
   }
 
-  bool _upToDate(List<BillReminder> wanted) {
+  bool _upToDate(List<Reminder> wanted) {
     final scheduled = _scheduled;
     if (scheduled == null) return false;
     if (wanted.isEmpty) return scheduled.isEmpty;
