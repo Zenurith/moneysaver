@@ -44,6 +44,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('RM 500.00 saved in 1 goal'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
     expect(find.text('Nothing to show yet'), findsOneWidget);
   });
 

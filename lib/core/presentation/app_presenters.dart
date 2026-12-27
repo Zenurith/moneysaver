@@ -15,6 +15,8 @@ import '../../features/budgets/presenter/budget_alert_presenter.dart';
 import '../../features/budgets/presenter/budget_presenter.dart';
 import '../../features/categories/model/category_repository.dart';
 import '../../features/categories/presenter/category_presenter.dart';
+import '../../features/debts/model/debt_repository.dart';
+import '../../features/debts/presenter/debt_presenter.dart';
 import '../../features/export/model/file_sharer.dart';
 import '../../features/export/presenter/export_presenter.dart';
 import '../../features/forecast/presenter/cash_forecast_presenter.dart';
@@ -50,6 +52,7 @@ class AppPresenters {
   final ReportPresenter reports;
   final SavingsPresenter savings;
   final BillPresenter bills;
+  final DebtPresenter debts;
   final WishlistPresenter wishlist;
   final MonthMoneyPresenter monthMoney;
   final CashForecastPresenter forecast;
@@ -70,6 +73,7 @@ class AppPresenters {
     required ReportRepository reportRepository,
     required SavingsRepository savingsRepository,
     required BillRepository billRepository,
+    required DebtRepository debtRepository,
     required WishlistRepository wishlistRepository,
     required ReminderRepository reminderRepository,
     required AppearanceRepository appearanceRepository,
@@ -93,6 +97,7 @@ class AppPresenters {
        reports = ReportPresenter(reportRepository, now: now),
        savings = SavingsPresenter(savingsRepository, now: now),
        bills = BillPresenter(billRepository, now: now),
+       debts = DebtPresenter(debtRepository, reportRepository, now: now),
        wishlist = WishlistPresenter(wishlistRepository, now: now),
        monthMoney = MonthMoneyPresenter(
          overviewRepository,
@@ -127,6 +132,7 @@ class AppPresenters {
         reports.setAccount(state.account?.id);
         savings.setAccount(state.account?.id);
         bills.setAccount(state.account?.id);
+        debts.setAccount(state.account?.id);
         wishlist.setAccount(state.account?.id);
         monthMoney.setAccount(state.account?.id);
         forecast.setAccount(state.account?.id);
@@ -140,7 +146,10 @@ class AppPresenters {
         }
       }),
       affordability.states.listen((state) => advice.setResult(state.result)),
-      bills.states.listen((state) => reminders.setBills(state.bills)),
+      bills.states.listen((state) {
+        reminders.setBills(state.bills);
+        _checkDebtsOfDeletedBills();
+      }),
       wishlist.states.listen(
         (state) => reminders.setWishes(
           state.wishes ?? (state.loadError == null ? null : const []),
@@ -164,11 +173,16 @@ class AppPresenters {
         budgets.reload();
         budgetAlerts.check();
         reports.invalidate();
+        // It may have been the payment of a debt.
+        debts.reload();
       }),
       budgets.effects.listen((effect) {
         if (effect is DataChanged) budgetAlerts.check();
       }),
-      bills.effects.listen(_transactionsChanged),
+      bills.effects.listen((effect) {
+        _transactionsChanged(effect);
+        if (effect is DataChanged) debts.reload();
+      }),
       moneyAccounts.states.listen((_) => _dropDeletedAccountFilter()),
       moneyAccounts.effects.listen((effect) {
         if (effect is! DataChanged) return;
@@ -203,6 +217,17 @@ class AppPresenters {
     reports.invalidate();
   }
 
+  /// The database unlinks a debt when its bill is deleted.
+  void _checkDebtsOfDeletedBills() {
+    final BillState(bills: loaded, :loading) = bills.state;
+    if (loaded == null || loading) return;
+    final ids = {for (final bill in loaded) bill.id};
+    final outdated = debts.state.debts?.any(
+      (debt) => debt.billId != null && !ids.contains(debt.billId),
+    );
+    if (outdated ?? false) debts.reload();
+  }
+
   void _dropDeletedCategoryFilter() {
     final filter = transactions.state.filter;
     if (filter.categoryId != null &&
@@ -230,6 +255,7 @@ class AppPresenters {
   /// spent on another device, and a due date or a wishlist wait may have come.
   void resume() {
     bills.reload();
+    debts.reload();
     wishlist.reload();
     moneyAccounts.reload();
     // Only once the wishlist has been opened.
@@ -256,6 +282,7 @@ class AppPresenters {
     reports.dispose();
     savings.dispose();
     bills.dispose();
+    debts.dispose();
     wishlist.dispose();
     monthMoney.dispose();
     forecast.dispose();

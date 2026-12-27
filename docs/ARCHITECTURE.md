@@ -39,7 +39,7 @@ Tests mirror these paths under `test/`.
 - **Validation:** pure static functions that return an error message or `null`, in the feature's `model/`. Presenters check again before saving.
 - **Input:** pass user input as a typed draft, such as `CategoryDraft`.
 - **Stale results:** a presenter with per-user data has `setAccount()` and a generation counter. After each `await`, discard the result if the generation changed.
-- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Money accounts, bills, savings goals, the wishlist and "Can I afford it?" open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
+- **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Money accounts, bills, savings goals, debts, the wishlist and "Can I afford it?" open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
 
 ## Supabase
 
@@ -71,6 +71,7 @@ Tests mirror these paths under `test/`.
 - `DeviceReminderRepository` schedules notifications on the phone, on Android and iPhone only. There is no server.
 - `ReminderPresenter` follows the bills and the wishlist, under one switch and time. It waits for both to load, but a wishlist that fails to load does not hold back the bills. A wishlist item gets one reminder, on the day its wait is over. Any change schedules the current ones in place of the earlier ones, and signing out clears them.
 - Android may deliver up to an hour late, so a reminder can still be waiting after its time. The phone is asked what is waiting, and one from today that is still wanted is left alone. Cancelling it would lose it, because its time has passed.
+- Reminders that are still right are left alone, because Android's list of them is written again with every change. Once a day, and in another time zone, everything is scheduled again. This restores alarms that Android dropped when the app was forced to stop.
 - Overdue bills share one reminder a day, scheduled 30 days ahead and renewed whenever the app opens. At most 60 reminders wait at a time, because of an iPhone limit.
 - The weekly cash review has its own switch and day, shares the time, and works even when the bills cannot load. It is scheduled 8 weeks ahead and renewed whenever the app opens.
 - They leave out amounts, because they can appear on the lock screen.
@@ -99,6 +100,15 @@ Tests mirror these paths under `test/`.
 - `CashForecast` works in the app, without AI, and opens from the Money accounts screen. It starts from the total of the money accounts and ends with the next month. It loads only when opened, and nothing is saved.
 - What is usual is the average of up to 3 full months. Usual spending leaves out what was paid through bills, because bills are counted by their due dates with `billsDueBefore()`. Otherwise they would count twice.
 - For the rest of this month, only income that has not come in yet is added, and spending for the days after today.
+
+## Debt planner
+
+- A debt can be linked to the monthly bill that pays it. `debt_balances()` takes the bill's payments since the amount was last entered off what is owed, so paying, undoing and editing a payment all count and nothing stored can drift. Deleting the bill keeps what is owed at that moment.
+- There are four types: loan, credit card, buy now pay later, and money owed to a person. Only loans and cards have a rate. A loan with a rate of zero has its interest already included in the instalments, so paying extra may not save any. Only money owed to a person may have no monthly payment, and it is then left out of the dates.
+- `DebtPlan` works in the app, month by month. The extra goes to the debt with the highest rate, or the one the user chooses, and then to the next. The instalment of a finished debt stays with the user, so the comparison is only about the extra. Interest is a twelfth of the yearly rate.
+- The extra is compared with what a usual month leaves: average income minus spending over the same months as Reports. It is a "what if", so it and the chosen debt are never saved.
+- Interest is not added to what is owed between updates, because lenders work it out differently. "Update balance" matches it to the statement instead.
+- The debts load with the account, for the card on the Overview. The usual month loads only when the planner opens.
 
 ## Financial helper
 

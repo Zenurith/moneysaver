@@ -14,6 +14,7 @@ import '../data/supabase_auth_repository.dart';
 import '../data/supabase_bill_repository.dart';
 import '../data/supabase_budget_repository.dart';
 import '../data/supabase_category_repository.dart';
+import '../data/supabase_debt_repository.dart';
 import '../data/supabase_money_account_repository.dart';
 import '../data/supabase_overview_repository.dart';
 import '../data/supabase_report_repository.dart';
@@ -52,6 +53,7 @@ Future<AppPresenters> createPresenters() async {
     reportRepository: SupabaseReportRepository(supabase.client),
     savingsRepository: SupabaseSavingsRepository(supabase.client),
     billRepository: SupabaseBillRepository(supabase.client),
+    debtRepository: SupabaseDebtRepository(supabase.client),
     wishlistRepository: SupabaseWishlistRepository(supabase.client),
     reminderRepository: notifications,
     budgetAlertRepository: notifications,

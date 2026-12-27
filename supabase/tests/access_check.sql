@@ -21,6 +21,8 @@ declare
   b_bank uuid := gen_random_uuid();
   b_cash uuid := gen_random_uuid();
   a_correction uuid;
+  a_debt uuid := gen_random_uuid();
+  b_debt uuid := gen_random_uuid();
   sign_ins json;
   t text;
   n int;
@@ -53,6 +55,8 @@ begin
     values (b, b_bank, b_cash, 500, '2026-12-24');
   insert into public.money_corrections (id, user_id, money_account_id, amount, date)
     values (gen_random_uuid(), b, b_bank, -5, '2026-12-24');
+  insert into public.debts (id, user_id, name, kind, owed_amount, interest_rate, monthly_payment, bill_id)
+    values (b_debt, b, 'Car', 'loan', 9000, 450, 100, b_bill);
   insert into public.advice_usage (user_id, day, requests) values (b, '2026-12-24', 3);
 
   -- Act as user A.
@@ -65,7 +69,7 @@ begin
   assert n = 1, 'A should see only their own profile';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'money_corrections'] loop
+    'money_transfers', 'money_corrections', 'debts'] loop
     execute format('select count(*) from public.%I where user_id <> $1', t) into n using a;
     assert n = 0, 'A can read B''s ' || t;
     execute format('delete from public.%I where user_id = $1', t) using b;
@@ -263,6 +267,59 @@ begin
   update public.transactions set money_account_id = a_bank;
   perform public.correct_money_balance(gen_random_uuid(), a_cash, 7, '2026-12-24');
 
+  -- Debts: paying the bill lowers what is owed, once, and undoing restores it.
+  select b2.due_date::text into t from public.bills b2 where b2.id = a_bill;
+  a_payment := gen_random_uuid();
+  insert into public.debts (id, name, kind, owed_amount, interest_rate, monthly_payment, bill_id)
+    values (a_debt, 'Loan', 'loan', 1000, 450, 100, a_bill);
+  select owed into n from public.debt_balances();
+  assert n = 1000, 'payments from before the debt was added count, or B''s debt is included';
+  perform public.pay_bill(a_payment, a_bill, t::date, 300, '2026-12-24');
+  perform public.pay_bill(a_payment, a_bill, t::date, 250, '2026-12-24');
+  select owed into n from public.debt_balances();
+  assert n = 750, 'paying the bill does not lower the debt';
+  perform public.undo_bill_payment(a_payment);
+  select owed into n from public.debt_balances();
+  assert n = 1000, 'undoing a payment does not restore the debt';
+  perform public.pay_bill(a_payment, a_bill, t::date, 250, '2026-12-24');
+  update public.debts set name = 'Car loan' where id = a_debt;
+  select owed into n from public.debt_balances();
+  assert n = 750, 'renaming a debt changes what is owed';
+  update public.debts set owed_amount = 760 where id = a_debt;
+  select owed into n from public.debt_balances();
+  assert n = 760, 'a corrected debt does not match';
+  begin
+    insert into public.debts (name, kind, owed_amount, interest_rate, monthly_payment, bill_id)
+      values ('Other', 'card', 1, 0, 1, a_bill);
+    raise exception 'one bill can pay two debts';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.debts (name, kind, owed_amount, interest_rate) values ('Card', 'card', 1, 0);
+    raise exception 'only money owed to a person may have no payment';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.debts set bill_id = b_bill where id = a_debt;
+    raise exception 'A can link a debt to B''s bill';
+  exception when foreign_key_violation or unique_violation then null;
+  end;
+  begin
+    update public.debts set owed_set_at = now() where id = a_debt;
+    raise exception 'A can change when the debt was set';
+  exception when insufficient_privilege then null;
+  end;
+  select due_date::text into t from public.bills where id = a_bill;
+  perform public.pay_bill(gen_random_uuid(), a_bill, t::date, 60, '2026-12-24');
+  delete from public.bills where id = a_bill;
+  select owed into n from public.debt_balances() where bill_id is null;
+  assert n = 700, 'deleting a bill changes what is owed';
+  -- So that deleting A below also covers a linked debt.
+  insert into public.bills (id, name, category_id, amount, repeat, due_date, due_day)
+    values (a_bill, 'Phone', a_food, 5000, 'monthly', '2026-12-31', 31);
+  perform public.pay_bill(gen_random_uuid(), a_bill, '2026-12-31', 5000, '2026-12-24');
+  update public.debts set bill_id = a_bill where id = a_debt;
+
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
     assert public.count_advice_request(), 'advice is refused too early';
@@ -294,7 +351,7 @@ begin
   set local role anon;
   foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'money_corrections', 'advice_usage'] loop
+    'money_transfers', 'money_corrections', 'debts', 'advice_usage'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -309,6 +366,11 @@ begin
   begin
     perform public.money_account_balances();
     raise exception 'visitors can read money account balances';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.debt_balances();
+    raise exception 'visitors can read debts';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -376,7 +438,7 @@ begin
   assert n = 0, 'deleted account left its profile behind';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'money_corrections', 'advice_usage'] loop
+    'money_transfers', 'money_corrections', 'debts', 'advice_usage'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
     assert n = 0, 'deleted account left data behind in ' || t;
     execute format('select count(*) from public.%I where user_id = $1', t) into n using b;

@@ -8,6 +8,7 @@ import '../features/affordability/model/affordability.dart';
 import '../features/advice/model/advice_repository.dart';
 import '../models/finance.dart';
 import '../widgets/advice_card.dart';
+import '../widgets/compared_figure.dart';
 import '../widgets/ruled_card.dart';
 
 /// The risk of the new instalment, and the figures behind it.
@@ -62,20 +63,23 @@ class AffordabilityResultScreen extends StatelessWidget {
       const SizedBox(height: 16),
       RuledCard(
         children: [
-          _Figure(
+          ComparedFigure(
+            afterLabel: 'With instalment',
             title: 'Left each month',
             explanation: 'Income after repayments and living costs',
             now: money(now.left, _currency),
             after: money(after.left, _currency),
           ),
-          _Figure(
+          ComparedFigure(
+            afterLabel: 'With instalment',
             title: 'Income spent on repayments',
             explanation: 'Debt service ratio (DSR)',
             now: _percent(now.repaymentShare),
             after: _percent(after.repaymentShare),
           ),
           if (now.debtShare != null || after.debtShare != null)
-            _Figure(
+            ComparedFigure(
+              afterLabel: 'With instalment',
               title: 'Debt against a year of income',
               explanation: 'Debt-to-income ratio (DTI)',
               now: _percent(now.debtShare),
@@ -156,53 +160,5 @@ class AffordabilityResultScreen extends StatelessWidget {
         'Repayments would take $share of your income, which leaves little '
             'room if anything changes.',
     };
-  }
-}
-
-/// One figure now and with the new instalment.
-class _Figure extends StatelessWidget {
-  final String title, explanation, now, after;
-  const _Figure({
-    required this.title,
-    required this.explanation,
-    required this.now,
-    required this.after,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final styles = Theme.of(context).textTheme;
-    Widget value(String label, String amount) => Expanded(
-      child: MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: styles.bodySmall),
-            const SizedBox(height: 4),
-            Text(amount, style: styles.titleMedium),
-          ],
-        ),
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: styles.titleMedium),
-          const SizedBox(height: 4),
-          Text(explanation, style: styles.bodySmall),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              value('Now', now),
-              const SizedBox(width: 12),
-              value('With instalment', after),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 }

@@ -24,8 +24,8 @@ Ideas for after version 1.
 
 - [x] Reports: income and spending over 6 or 12 months, averages, and spending by category
 - [x] Savings goals: a target, an optional date, and money added or taken out. Separate from spending.
-- [ ] Wishlist: wait 3, 7 or 30 days, then buy an item as a transaction or skip it, with a total of the money not spent. The app is done. The database is live. Remaining: try it on the phone.
-- [ ] Wishlist reminders and facts: a reminder when a wait ends, and what an item means for this month's money and budgets. The app is done. Remaining: try it on the phone.
+- [x] Wishlist: wait 3, 7 or 30 days, then buy an item as a transaction or skip it, with a total of the money not spent.
+- [x] Wishlist reminders and facts: a reminder when a wait ends, and what an item means for this month's money and budgets.
 - [ ] Wishlist extras: mood when adding an item, "Was it worth it?" after buying, and funding goals from it
 - [x] Bills and commitments: due dates that repeat, paying a bill as a transaction, and undo
 - [x] Money accounts: balances for bank, cash and e-wallet, an optional account on transactions, bills and wishlist purchases, and moving money between them
@@ -35,7 +35,7 @@ Ideas for after version 1.
 - [x] Budget alerts: a notification at a budget's warning level and when it is over, tried on the phone
 - [x] Cash review: a weekly reminder, on a chosen day, to check that the money accounts match the real money
 - [x] Cash forecast: the money left at the end of this month and the next, from account balances, bills due, and the usual income and spending of the last 3 months
-- [ ] Debt planner
+- [ ] Debt planner: loans, cards, buy now pay later and money owed to people, lowered by paying their bills. Shows the debt-free month, what paying extra each month would change, and whether a usual month leaves enough for it. The app and the database are done. Remaining: try it on the phone.
 - [x] Financial helper, in three parts:
   - [x] "Can I afford it?": the risk of a new instalment, worked out in the app without AI
   - [x] A Supabase Edge Function that holds the Gemini key, checks who is signed in and limits requests per day

@@ -1,0 +1,303 @@
+import 'dart:async';
+
+import '../../../core/presentation/presenter.dart';
+import '../../../models/ids.dart';
+import '../../reports/model/report.dart';
+import '../../reports/model/report_repository.dart';
+import '../model/debt.dart';
+import '../model/debt_repository.dart';
+
+/// What a usual month leaves, to compare the extra payment with.
+sealed class UsualMonth {
+  const UsualMonth();
+}
+
+class UsualMonthLoading extends UsualMonth {
+  const UsualMonthLoading();
+}
+
+class UsualMonthFailed extends UsualMonth {
+  const UsualMonthFailed();
+}
+
+/// There is no full month with income yet.
+class UsualMonthUnknown extends UsualMonth {
+  const UsualMonthUnknown();
+}
+
+class UsualMonthLeaves extends UsualMonth {
+  /// Average income minus spending, in minor units. Payments of bills are
+  /// spending, so what the debts cost now is already taken off.
+  final int amount;
+  const UsualMonthLeaves(this.amount);
+}
+
+class DebtState {
+  /// Null until loaded.
+  final List<Debt>? debts;
+
+  /// The debt on show, with its payments once they have loaded.
+  final String? openDebtId;
+  final List<DebtPayment>? payments;
+
+  /// What the user could pay on top each month. Never saved.
+  final int extra;
+
+  /// The debt chosen to get the extra first. Null for the highest interest.
+  final String? firstId;
+  final UsualMonth usual;
+  final bool loading, saving;
+
+  /// [loadError] is about loading; [error] is about the last change.
+  final String? loadError, error;
+  DebtState({
+    List<Debt>? debts,
+    this.openDebtId,
+    List<DebtPayment>? payments,
+    this.extra = 0,
+    this.firstId,
+    this.usual = const UsualMonthLoading(),
+    this.loading = false,
+    this.saving = false,
+    this.loadError,
+    this.error,
+  }) : debts = debts == null ? null : List.unmodifiable(debts),
+       payments = payments == null ? null : List.unmodifiable(payments);
+
+  Debt? get openDebt => debts?.where((d) => d.id == openDebtId).firstOrNull;
+
+  late final List<Debt> unpaid = [
+    for (final debt in debts ?? const <Debt>[])
+      if (!debt.paidOff) debt,
+  ];
+  late final List<Debt> paidOff = [
+    for (final debt in debts ?? const <Debt>[])
+      if (debt.paidOff) debt,
+  ];
+  int get totalOwed => unpaid.fold(0, (sum, debt) => sum + debt.owed);
+
+  /// The debts with a monthly payment, in the order they get the extra.
+  late final List<Debt> planned = DebtPlan.order(unpaid, first: firstId);
+
+  /// Still owed, but without a monthly payment, so left out of the plans.
+  bool get hasUnplanned => planned.length < unpaid.length;
+
+  late final DebtPlan plan = DebtPlan(unpaid);
+  late final DebtPlan planWithExtra = extra == 0
+      ? plan
+      : DebtPlan(unpaid, extra: extra, first: firstId);
+
+  DebtState copyWith({
+    List<Debt>? debts,
+    List<DebtPayment>? Function()? payments,
+    int? extra,
+    String? Function()? firstId,
+    UsualMonth? usual,
+    bool? loading,
+    bool? saving,
+    String? Function()? loadError,
+    String? Function()? error,
+  }) => DebtState(
+    debts: debts ?? this.debts,
+    openDebtId: openDebtId,
+    payments: payments == null ? this.payments : payments(),
+    extra: extra ?? this.extra,
+    firstId: firstId == null ? this.firstId : firstId(),
+    usual: usual ?? this.usual,
+    loading: loading ?? this.loading,
+    saving: saving ?? this.saving,
+    loadError: loadError == null ? this.loadError : loadError(),
+    error: error == null ? this.error : error(),
+  );
+}
+
+class DebtPresenter extends Presenter<DebtState> {
+  /// The same period as Reports starts with, so the averages match.
+  static const _usualMonths = 6;
+  final DebtRepository _repository;
+  final ReportRepository _reports;
+  final DateTime Function() _now;
+  String? _owner;
+
+  /// Changes with the account; [_request] also changes with every load.
+  int _generation = 0, _request = 0;
+  String _newId = newUuid();
+
+  DebtPresenter(this._repository, this._reports, {DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      super(DebtState());
+
+  /// The month that is [count] months from now.
+  DateTime monthAfter(int count) {
+    final now = _now();
+    return DateTime(now.year, now.month + count);
+  }
+
+  Future<void> setAccount(String? owner) async {
+    if (_owner == owner) return;
+    _owner = owner;
+    _generation++;
+    _request++;
+    _newId = newUuid();
+    emit(DebtState());
+    if (owner != null) await reload();
+  }
+
+  /// Starts the planner without an extra payment.
+  Future<void> openPlanner() async {
+    if (_owner == null || disposed) return;
+    emit(state.copyWith(extra: 0, firstId: () => null));
+    await refreshPlanner();
+  }
+
+  /// Loads the debts and what a usual month leaves.
+  Future<void> refreshPlanner() => Future.wait([reload(), _loadUsual()]);
+
+  /// Shows one debt and loads its payments.
+  Future<void> openDebt(String id) async {
+    if (_owner == null || disposed) return;
+    emit(
+      DebtState(
+        debts: state.debts,
+        openDebtId: id,
+        extra: state.extra,
+        firstId: state.firstId,
+        usual: state.usual,
+        saving: state.saving,
+      ),
+    );
+    await reload();
+  }
+
+  /// Loads the debts, and the payments of the debt on show.
+  Future<void> reload() async {
+    if (_owner == null || disposed) return;
+    final request = ++_request;
+    final openId = state.openDebtId;
+    emit(state.copyWith(loading: true, loadError: () => null));
+    try {
+      final debts = await _repository.loadDebts();
+      if (request != _request) return;
+      final open = debts.where((debt) => debt.id == openId).firstOrNull;
+      final payments = open == null
+          ? null
+          : open.billId == null
+          ? const <DebtPayment>[]
+          : await _repository.loadPayments(open);
+      if (request != _request) return;
+      emit(
+        state.copyWith(debts: debts, payments: () => payments, loading: false),
+      );
+    } catch (error) {
+      if (request == _request) {
+        emit(state.copyWith(loading: false, loadError: () => error.toString()));
+      }
+    }
+  }
+
+  Future<void> _loadUsual() async {
+    if (_owner == null || disposed) return;
+    final generation = _generation;
+    final months = [
+      for (var ago = _usualMonths - 1; ago >= 0; ago--) monthAfter(-ago),
+    ];
+    UsualMonth usual;
+    try {
+      final totals = await _reports.load(months);
+      final report = Report([
+        for (final (i, month) in months.indexed) (month, totals[i]),
+      ]);
+      final income = report.averageIncome;
+      usual = income == null || income == 0
+          ? const UsualMonthUnknown()
+          : UsualMonthLeaves(income - report.averageSpending!);
+    } catch (_) {
+      usual = const UsualMonthFailed();
+    }
+    if (generation == _generation) emit(state.copyWith(usual: usual));
+  }
+
+  void setExtra(int extra) {
+    if (extra >= 0 && extra != state.extra) emit(state.copyWith(extra: extra));
+  }
+
+  /// Chooses which debt gets the extra first.
+  void setFirst(String id) {
+    if (id != state.firstId) emit(state.copyWith(firstId: () => id));
+  }
+
+  /// Call when an editor opens, so its retries share one new id.
+  void beginEditing() {
+    if (state.saving) return;
+    _newId = newUuid();
+    if (state.error != null) emit(state.copyWith(error: () => null));
+  }
+
+  /// Adds a debt, or changes [debt] without changing what is owed.
+  Future<bool> save(DebtDraft draft, {Debt? debt}) {
+    final clean = DebtDraft(
+      name: draft.name.trim(),
+      kind: draft.kind,
+      owed: debt?.owed ?? draft.owed,
+      rate: draft.kind.canHaveRate ? draft.rate : 0,
+      monthlyPayment: draft.monthlyPayment,
+      billId: draft.billId,
+    );
+    return _change(
+      () => debt == null
+          ? _repository.add(_newId, clean)
+          : _repository.update(
+              debt.id,
+              clean,
+              // Payments of another bill must not change what was owed so far.
+              setOwed: draft.billId != debt.billId,
+            ),
+      invalid: DebtInputRules.draft(draft),
+    );
+  }
+
+  /// Makes what is owed for [debt] match the user's statement.
+  Future<bool> updateBalance(Debt debt, int owed) => _change(
+    () => _repository.update(
+      debt.id,
+      DebtDraft(
+        name: debt.name,
+        kind: debt.kind,
+        owed: owed,
+        rate: debt.rate,
+        monthlyPayment: debt.monthlyPayment,
+        billId: debt.billId,
+      ),
+      setOwed: true,
+    ),
+    invalid: DebtInputRules.amountOwed(owed),
+  );
+
+  Future<bool> delete(String id) => _change(() => _repository.delete(id));
+
+  Future<bool> _change(
+    Future<void> Function() action, {
+    String? invalid,
+  }) async {
+    if (_owner == null || state.saving || disposed) return false;
+    if (invalid != null) {
+      emit(state.copyWith(error: () => invalid));
+      return false;
+    }
+    final generation = _generation;
+    emit(state.copyWith(saving: true, error: () => null));
+    try {
+      await action();
+      if (generation != _generation || disposed) return false;
+      _newId = newUuid();
+      emit(state.copyWith(saving: false));
+      unawaited(reload());
+      return true;
+    } catch (error) {
+      if (generation == _generation) {
+        emit(state.copyWith(saving: false, error: () => error.toString()));
+      }
+      return false;
+    }
+  }
+}

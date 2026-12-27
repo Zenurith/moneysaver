@@ -1,0 +1,281 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/presentation/app_presenters.dart';
+import '../core/view/app_theme.dart';
+import '../core/view/page_padding.dart';
+import '../core/view/presenter_builder.dart';
+import '../features/bills/model/bill.dart';
+import '../features/debts/model/debt.dart';
+import '../features/debts/model/debt_repository.dart';
+import '../features/debts/presenter/debt_presenter.dart';
+import '../models/finance.dart';
+import '../widgets/ruled_card.dart';
+import '../widgets/status_line.dart';
+import 'bill_screen.dart';
+import 'debt_balance_editor.dart';
+import 'debt_editor.dart';
+
+IconData debtIcon(DebtKind kind) => switch (kind) {
+  DebtKind.loan => Icons.account_balance_rounded,
+  DebtKind.card => Icons.credit_card_rounded,
+  DebtKind.instalments => Icons.shopping_bag_rounded,
+  DebtKind.person => Icons.person_rounded,
+};
+
+/// Why [debt] does not end, and the payment it needs.
+String endlessMessage(Debt debt, String currency) {
+  final payment = money(debt.monthlyPayment!, currency);
+  final needed = money(DebtPlan.neededPayment(debt), currency);
+  return debt.neverEnds
+      ? 'At $payment a month, ${debt.name} never ends. It needs at least '
+            '$needed a month.'
+      : 'At $payment a month, ${debt.name} takes more than 50 years. It needs '
+            'at least $needed a month.';
+}
+
+/// The bill of [debt], if it still has something due.
+Bill? activeBillOf(Debt debt, List<Bill>? bills) => bills
+    ?.where((bill) => bill.id == debt.billId && bill.dueDate != null)
+    .firstOrNull;
+
+/// The debt opened in the presenter, with its bill and recent payments.
+class DebtScreen extends StatelessWidget {
+  final AppPresenters presenters;
+  const DebtScreen({super.key, required this.presenters});
+
+  DebtPresenter get _presenter => presenters.debts;
+  String get _currency => presenters.auth.state.account?.currency ?? '';
+
+  Future<void> _edit(BuildContext context, Debt debt) async {
+    final deleted = await showDebtEditor(context, presenters, debt);
+    if (deleted && context.mounted) Navigator.pop(context);
+  }
+
+  void _openBill(BuildContext context, Bill bill) {
+    presenters.bills.openBill(bill.id);
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => BillScreen(presenters: presenters),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => PresenterBuilder(
+    presenter: presenters.bills,
+    builder: (context, bills) => PresenterBuilder(
+      presenter: _presenter,
+      builder: (context, state) {
+        final debt = state.openDebt;
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(debt?.name ?? 'Debt'),
+            actions: [
+              if (debt != null)
+                IconButton(
+                  tooltip: 'Edit debt',
+                  onPressed: () => _edit(context, debt),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+            ],
+          ),
+          body: SafeArea(
+            child: RefreshIndicator(
+              onRefresh: _presenter.reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: pagePadding(context),
+                children: debt == null
+                    ? const [Text('This debt no longer exists.')]
+                    : _content(
+                        context,
+                        state,
+                        debt,
+                        bills.bills
+                            ?.where((bill) => bill.id == debt.billId)
+                            .firstOrNull,
+                      ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
+  List<Widget> _content(
+    BuildContext context,
+    DebtState state,
+    Debt debt,
+    Bill? bill,
+  ) {
+    final titles = Theme.of(context).textTheme.titleLarge;
+    final muted = TextStyle(color: context.colors.mutedInk);
+    return [
+      _summary(context, state, debt, bill),
+      const SizedBox(height: 16),
+      FilledButton(
+        onPressed: () => showDebtBalanceEditor(context, presenters, debt),
+        child: const Text('Update balance'),
+      ),
+      const SizedBox(height: 24),
+      Text('Paid through', style: titles),
+      const SizedBox(height: 8),
+      if (bill == null)
+        Text(
+          'No bill is linked. Edit this debt to link one, so that paying the '
+          'bill lowers what you owe.',
+          style: muted,
+        )
+      else
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: const Icon(Icons.receipt_long_rounded),
+            title: Text(
+              bill.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              [
+                money(bill.amount, _currency),
+                if (bill.dueDate case final date?) 'Due ${dayLabel(date)}',
+              ].join('\n'),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => _openBill(context, bill),
+          ),
+        ),
+      const SizedBox(height: 24),
+      Text('Recent payments', style: titles),
+      const SizedBox(height: 4),
+      Text(
+        'Since you entered ${money(debt.enteredOwed, _currency)} on '
+        '${dayLabel(debt.enteredAt.toLocal())}',
+        style: muted,
+      ),
+      const SizedBox(height: 8),
+      if (state.loadError case final error?)
+        Row(
+          children: [
+            Expanded(child: Text(error)),
+            TextButton(
+              onPressed: _presenter.reload,
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
+      if (state.payments case final payments?) ...[
+        if (payments.isEmpty)
+          const Text('No payments yet.')
+        else
+          RuledCard(
+            children: [
+              for (final payment in payments)
+                ListTile(
+                  title: Text(money(payment.amount, _currency)),
+                  subtitle: Text('Paid ${dayLabel(payment.paidOn)}'),
+                ),
+            ],
+          ),
+        if (payments.length == DebtRepository.maxPayments)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('Showing the latest ${DebtRepository.maxPayments}.'),
+          ),
+      ] else if (state.loading)
+        const Padding(
+          padding: EdgeInsets.all(32),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+    ];
+  }
+
+  Widget _summary(
+    BuildContext context,
+    DebtState state,
+    Debt debt,
+    Bill? bill,
+  ) {
+    final colors = context.colors;
+    final muted = TextStyle(color: colors.mutedInk);
+    final payment = debt.monthlyPayment;
+    final months = state.plan.endsAfter[debt.id];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    debt.rate > 0 ? 'About this much left' : 'Left to pay',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      money(debt.owed, _currency),
+                      style: Theme.of(context).textTheme.headlineLarge,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              [
+                debt.kind.label,
+                if (payment != null) '${money(payment, _currency)} a month',
+                if (debt.rate > 0) '${percentLabel(debt.rate)} interest a year',
+                if (debt.interestIncluded) 'Interest already included',
+              ].join(' · '),
+              style: muted,
+            ),
+            const SizedBox(height: 12),
+            if (debt.paidOff)
+              StatusLine(
+                icon: Icons.check_circle_outline_rounded,
+                color: colors.positive,
+                text: bill?.dueDate == null
+                    ? 'Paid off'
+                    : 'Paid off. Its bill ${bill!.name} is still active, so '
+                          'delete it if there is nothing more to pay.',
+              )
+            else if (payment == null)
+              const Text('Add a monthly payment to see when this ends.')
+            else if (months == null)
+              StatusLine(
+                icon: Icons.warning_amber_rounded,
+                color: colors.warning,
+                text: endlessMessage(debt, _currency),
+              )
+            else
+              StatusLine(
+                icon: Icons.event_available_rounded,
+                color: colors.positive,
+                text: 'Ends ${monthLabel(_presenter.monthAfter(months))}',
+              ),
+            if (debt.rate > 0 && !debt.paidOff) ...[
+              const SizedBox(height: 12),
+              Text(
+                'New interest is not added here. Update the balance from your '
+                'statement now and then.',
+                style: muted,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `450` gives `4.5%`.
+String percentLabel(int rate) =>
+    '${(rate / 100).toString().replaceFirst(RegExp(r'\.0$'), '')}%';

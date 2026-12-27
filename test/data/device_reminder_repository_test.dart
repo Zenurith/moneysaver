@@ -15,10 +15,14 @@ void main() {
 
   /// Notifications the phone is showing or has waiting.
   late List<Map<String, Object?>> shown, waiting;
+
+  /// The method that the phone refuses.
+  String? failing;
   setUp(() {
     calls = [];
     shown = [];
     waiting = [];
+    failing = null;
     FlutterSecureStorage.setMockInitialValues({});
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
@@ -27,6 +31,7 @@ void main() {
           const MethodChannel('dexterous.com/flutter/local_notifications'),
           (call) async {
             calls.add(call);
+            if (call.method == failing) throw PlatformException(code: 'no');
             return switch (call.method) {
               'getActiveNotifications' => shown,
               'pendingNotificationRequests' => waiting,
@@ -174,6 +179,112 @@ void main() {
       [1, 4],
     );
     expect([for (final call in scheduled()) call['id']], [1, 3]);
+  });
+
+  group('scheduling again', () {
+    final start = DateTime(2030, 1, 7, 8);
+    final rent = Reminder.bill(DateTime(2030, 1, 8, 9), 'Rent is due today');
+    final review = Reminder.cashReview(DateTime(2030, 1, 13, 9));
+
+    /// Like a new start of the app, with only what the phone has kept.
+    Future<void> openApp(List<Reminder> reminders, {DateTime? now}) {
+      calls.clear();
+      return DeviceReminderRepository(
+        const FlutterSecureStorage(),
+        FlutterLocalNotificationsPlugin(),
+        now: () => now ?? start,
+      ).replaceAll(reminders);
+    }
+
+    List<Map<Object?, Object?>> sent(String method) => [
+      for (final call in calls)
+        if (call.method == method) call.arguments as Map,
+    ];
+    List<Object?> ids(String method) => [
+      for (final arguments in sent(method)) arguments['id'],
+    ];
+
+    /// The phone now holds what was just scheduled.
+    void hold() => waiting = [
+      for (final arguments in sent('zonedSchedule'))
+        {
+          for (final key in ['id', 'title', 'body', 'payload'])
+            key: arguments[key],
+        },
+    ];
+
+    test('leaves unchanged reminders alone', () async {
+      await openApp([rent, review]);
+      expect(ids('zonedSchedule'), [0, 1]);
+      hold();
+      await openApp([rent, review]);
+      expect(ids('cancel'), isEmpty);
+      expect(ids('zonedSchedule'), isEmpty);
+    });
+
+    test('changes only what is different, without reusing an id', () async {
+      await openApp([rent, review]);
+      hold();
+      final water = Reminder.bill(rent.at, 'Water is due today');
+      await openApp([water, review]);
+      expect(ids('cancel'), [0]);
+      expect(ids('zonedSchedule'), [0]);
+      expect(sent('zonedSchedule').single['title'], water.title);
+
+      // The review has id 1.
+      waiting = [waiting.last];
+      await openApp([water, rent, review]);
+      expect(ids('cancel'), isEmpty);
+      expect(ids('zonedSchedule'), [0, 2]);
+    });
+
+    test('replaces a reminder with another time or text', () async {
+      await openApp([rent, review]);
+      hold();
+      await openApp([
+        Reminder(rent.at, rent.title, 'New text'),
+        Reminder.cashReview(review.at.add(const Duration(hours: 1))),
+      ]);
+      expect(ids('cancel'), [0, 1]);
+      expect(ids('zonedSchedule'), [0, 1]);
+    });
+
+    test('keeps one for each of two equal reminders', () async {
+      await openApp([rent, rent]);
+      hold();
+      await openApp([rent, rent]);
+      expect(ids('zonedSchedule'), isEmpty);
+      await openApp([rent]);
+      expect(ids('cancel'), [1]);
+      expect(ids('zonedSchedule'), isEmpty);
+    });
+
+    test('schedules everything again once a day', () async {
+      await openApp([rent, review]);
+      hold();
+      final tomorrow = DateTime(2030, 1, 8, 8);
+      await openApp([rent, review], now: tomorrow);
+      expect(ids('cancel'), [0, 1]);
+      expect(ids('zonedSchedule'), [0, 1]);
+      hold();
+      await openApp([rent, review], now: tomorrow);
+      expect(ids('cancel'), isEmpty);
+      expect(ids('zonedSchedule'), isEmpty);
+    });
+
+    test('tries everything again after a failure', () async {
+      await openApp([rent, review]);
+      hold();
+      final tomorrow = DateTime(2030, 1, 8, 8);
+      failing = 'zonedSchedule';
+      await expectLater(
+        openApp([rent, review], now: tomorrow),
+        throwsA(isA<PlatformException>()),
+      );
+      failing = null;
+      await openApp([rent, review], now: tomorrow);
+      expect(ids('zonedSchedule'), [0, 1]);
+    });
   });
 
   test('is only for phones', () {

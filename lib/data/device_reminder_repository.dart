@@ -10,12 +10,14 @@ import '../features/budgets/model/budget_alert.dart';
 import '../features/budgets/model/budget_alert_repository.dart';
 import '../features/reminders/model/reminder.dart';
 import '../features/reminders/model/reminder_repository.dart';
+import '../models/finance.dart';
 
 /// Notifications from the phone itself, without a server.
 class DeviceReminderRepository
     implements ReminderRepository, BudgetAlertRepository {
   static const _key = 'bill_reminders';
   static const _levelsKey = 'budget_alerts';
+  static const _renewedKey = 'reminders_renewed';
 
   /// Reminders use the ids below this one, and budget alerts the rest, so each
   /// can be cleared without the other.
@@ -39,8 +41,13 @@ class DeviceReminderRepository
   );
   final FlutterSecureStorage _storage;
   final FlutterLocalNotificationsPlugin _plugin;
+  final DateTime Function() _now;
   Future<void>? _ready;
-  DeviceReminderRepository(this._storage, this._plugin);
+  DeviceReminderRepository(
+    this._storage,
+    this._plugin, {
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   @override
   bool get supported =>
@@ -106,12 +113,29 @@ class DeviceReminderRepository
     List<Reminder> due = const [],
   }) async {
     await _initialize();
+    final renewal = _renewal();
+    final renewed = await _lastRenewal() == renewal;
     // Asked from the phone, because the app may have restarted since. A
     // delivered reminder is no longer waiting.
     final used = <int>{};
+    final missing = [...reminders];
     final onTheirWay = {for (final reminder in due) _payload(reminder)};
     for (final waiting in await _plugin.pendingNotificationRequests()) {
       if (onTheirWay.contains(waiting.payload)) {
+        used.add(waiting.id);
+        continue;
+      }
+      // Each change makes Android's list of reminders be written again, so the
+      // ones that are still right are left alone.
+      final same = renewed
+          ? missing.indexWhere(
+              (reminder) =>
+                  _payload(reminder) == waiting.payload &&
+                  reminder.body == waiting.body,
+            )
+          : -1;
+      if (same >= 0) {
+        missing.removeAt(same);
         used.add(waiting.id);
       } else {
         await _plugin.cancel(id: waiting.id);
@@ -130,7 +154,7 @@ class DeviceReminderRepository
       }
     }
     var id = -1;
-    for (final reminder in reminders) {
+    for (final reminder in missing) {
       do {
         id++;
       } while (used.contains(id));
@@ -146,6 +170,33 @@ class DeviceReminderRepository
         // saver, but they need no special alarm permission.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
+    }
+    if (!renewed) await _saveRenewal(renewal);
+  }
+
+  /// Everything is scheduled again when this changes: once a day, because
+  /// Android drops the alarms of an app that is forced to stop but the list of
+  /// waiting reminders still has them, and in another time zone, where the same
+  /// time of day is another moment.
+  String _renewal() {
+    final now = _now();
+    return '${dateOf(now)} ${now.timeZoneName} ${now.timeZoneOffset}';
+  }
+
+  /// Null when unknown, which only means scheduling everything again.
+  Future<String?> _lastRenewal() async {
+    try {
+      return await _storage.read(key: _renewedKey);
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<void> _saveRenewal(String renewal) async {
+    try {
+      await _storage.write(key: _renewedKey, value: renewal);
+    } on Exception {
+      // The reminders are scheduled. The next time does it all again.
     }
   }
 

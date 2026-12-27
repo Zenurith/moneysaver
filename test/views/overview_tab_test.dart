@@ -18,7 +18,7 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
-    Size size = const Size(360, 1100),
+    Size size = const Size(360, 1200),
     FakeCategoryRepository? categories,
   }) => openTestApp(
     tester,

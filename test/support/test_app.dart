@@ -9,6 +9,7 @@ import 'fake_auth_repository.dart';
 import 'fake_bill_repository.dart';
 import 'fake_budget_repository.dart';
 import 'fake_category_repository.dart';
+import 'fake_debt_repository.dart';
 import 'fake_file_sharer.dart';
 import 'fake_money_account_repository.dart';
 import 'fake_overview_repository.dart';
@@ -31,6 +32,7 @@ Future<void> openTestApp(
   FakeReportRepository? reports,
   FakeSavingsRepository? savings,
   FakeBillRepository? bills,
+  FakeDebtRepository? debts,
   FakeWishlistRepository? wishlist,
   FakeReminderRepository? reminders,
   FakeFileSharer? sharer,
@@ -39,6 +41,7 @@ Future<void> openTestApp(
   FakeAdviceConsentRepository? consent,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
+  final storedBills = bills ?? FakeBillRepository(stored);
   final notifications = reminders ?? FakeReminderRepository();
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -55,7 +58,8 @@ Future<void> openTestApp(
         budgetRepository: budgets ?? FakeBudgetRepository(stored),
         reportRepository: reports ?? FakeReportRepository(stored),
         savingsRepository: savings ?? FakeSavingsRepository(),
-        billRepository: bills ?? FakeBillRepository(stored),
+        billRepository: storedBills,
+        debtRepository: debts ?? FakeDebtRepository(storedBills),
         wishlistRepository: wishlist ?? FakeWishlistRepository(stored),
         reminderRepository: notifications,
         budgetAlertRepository: notifications,

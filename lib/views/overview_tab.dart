@@ -8,6 +8,7 @@ import '../features/overview/presenter/overview_presenter.dart';
 import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
 import '../widgets/bills_card.dart';
+import '../widgets/debts_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_accounts_card.dart';
 import '../widgets/month_cover.dart';
@@ -20,6 +21,7 @@ import '../widgets/transaction_tile.dart';
 import '../widgets/wishlist_card.dart';
 import 'affordability_screen.dart';
 import 'bills_screen.dart';
+import 'debts_screen.dart';
 import 'money_accounts_screen.dart';
 import 'savings_screen.dart';
 import 'transaction_editor.dart';
@@ -57,6 +59,7 @@ class OverviewTab extends StatelessWidget {
             presenters.moneyAccounts.reload(),
             presenters.savings.reload(),
             presenters.bills.reload(),
+            presenters.debts.reload(),
             presenters.wishlist.reload(),
           ]),
           child: ListView(
@@ -214,6 +217,8 @@ class OverviewTab extends StatelessWidget {
       const SizedBox(height: 12),
       _billsAndSavings(context),
       const SizedBox(height: 12),
+      _debts(context),
+      const SizedBox(height: 12),
       _wishlist(context),
       const SizedBox(height: 12),
       _affordability(context),
@@ -291,6 +296,24 @@ class OverviewTab extends StatelessWidget {
           context,
           MaterialPageRoute<void>(
             builder: (_) => BillsScreen(presenters: presenters),
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _debts(BuildContext context) => PresenterBuilder(
+    presenter: presenters.debts,
+    builder: (context, state) => DebtsCard(
+      state: state,
+      currency: _currency,
+      monthAfter: presenters.debts.monthAfter,
+      onTap: () {
+        presenters.debts.openPlanner();
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => DebtsScreen(presenters: presenters),
           ),
         );
       },
