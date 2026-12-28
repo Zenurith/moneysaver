@@ -16,6 +16,9 @@ import '../../features/budgets/presenter/budget_alert_presenter.dart';
 import '../../features/budgets/presenter/budget_presenter.dart';
 import '../../features/categories/model/category_repository.dart';
 import '../../features/categories/presenter/category_presenter.dart';
+import '../../features/csv_import/model/file_opener.dart';
+import '../../features/csv_import/model/import_repository.dart';
+import '../../features/csv_import/presenter/csv_import_presenter.dart';
 import '../../features/debts/model/debt_repository.dart';
 import '../../features/debts/presenter/debt_presenter.dart';
 import '../../features/export/model/file_sharer.dart';
@@ -59,6 +62,7 @@ class AppPresenters {
   final CashForecastPresenter forecast;
   final ReminderPresenter reminders;
   final ExportPresenter export;
+  final CsvImportPresenter csvImport;
   final AffordabilityPresenter affordability;
   final AdvicePresenter advice;
   final _subscriptions = <StreamSubscription<Object?>>[];
@@ -79,6 +83,8 @@ class AppPresenters {
     required ReminderRepository reminderRepository,
     required AppearanceRepository appearanceRepository,
     required FileSharer fileSharer,
+    required FileOpener fileOpener,
+    required ImportRepository importRepository,
     required AdviceRepository adviceRepository,
     required AdviceConsentRepository adviceConsentRepository,
     DateTime Function()? now,
@@ -120,6 +126,14 @@ class AppPresenters {
          fileSharer,
          now: now,
        ),
+       csvImport = CsvImportPresenter(
+         importRepository,
+         fileOpener,
+         transactionRepository,
+         categoryRepository,
+         moneyAccountRepository,
+         now: now,
+       ),
        affordability = AffordabilityPresenter(reportRepository, now: now),
        advice = AdvicePresenter(adviceRepository, adviceConsentRepository) {
     _subscriptions.addAll([
@@ -138,6 +152,7 @@ class AppPresenters {
         monthMoney.setAccount(state.account?.id);
         forecast.setAccount(state.account?.id);
         export.setAccount(state.account?.id);
+        csvImport.setAccount(state.account?.id);
         affordability.setAccount(state.account?.id);
         advice.setAccount(state.account?.id);
         // While starting, or offline at the start, reminders stay as they are.
@@ -177,6 +192,12 @@ class AppPresenters {
         // It may have been the payment of a debt.
         debts.reload();
       }),
+      csvImport.effects.listen((effect) {
+        if (effect is! DataChanged) return;
+        // It may have added categories.
+        categories.reload();
+        _transactionsChanged(effect);
+      }),
       budgets.effects.listen((effect) {
         if (effect is DataChanged) budgetAlerts.check();
       }),
@@ -211,7 +232,7 @@ class AppPresenters {
     ]);
   }
 
-  /// Paying a bill or a debt, or buying a wishlist item, changes the
+  /// Paying a bill or a debt, buying a wishlist item, or an import changes the
   /// transactions.
   void _transactionsChanged(PresentationEffect effect) {
     if (effect is! DataChanged) return;
@@ -300,6 +321,7 @@ class AppPresenters {
     forecast.dispose();
     reminders.dispose();
     export.dispose();
+    csvImport.dispose();
     affordability.dispose();
     advice.dispose();
   }

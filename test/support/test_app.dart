@@ -10,7 +10,9 @@ import 'fake_bill_repository.dart';
 import 'fake_budget_repository.dart';
 import 'fake_category_repository.dart';
 import 'fake_debt_repository.dart';
+import 'fake_file_opener.dart';
 import 'fake_file_sharer.dart';
+import 'fake_import_repository.dart';
 import 'fake_money_account_repository.dart';
 import 'fake_overview_repository.dart';
 import 'fake_reminder_repository.dart';
@@ -36,12 +38,14 @@ Future<void> openTestApp(
   FakeWishlistRepository? wishlist,
   FakeReminderRepository? reminders,
   FakeFileSharer? sharer,
+  FakeFileOpener? opener,
   FakeAppearanceRepository? appearance,
   FakeAdviceRepository? advice,
   FakeAdviceConsentRepository? consent,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
   final storedBills = bills ?? FakeBillRepository(stored);
+  final storedCategories = categories ?? FakeCategoryRepository();
   final notifications = reminders ?? FakeReminderRepository();
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -50,7 +54,7 @@ Future<void> openTestApp(
     MoneySaverApp(
       presenters: AppPresenters(
         authRepository: auth ?? (FakeAuthRepository()..saved = testAccount),
-        categoryRepository: categories ?? FakeCategoryRepository(),
+        categoryRepository: storedCategories,
         transactionRepository: stored,
         moneyAccountRepository:
             moneyAccounts ?? FakeMoneyAccountRepository(stored),
@@ -65,6 +69,8 @@ Future<void> openTestApp(
         budgetAlertRepository: notifications,
         appearanceRepository: appearance ?? FakeAppearanceRepository(),
         fileSharer: sharer ?? FakeFileSharer(),
+        fileOpener: opener ?? FakeFileOpener(),
+        importRepository: FakeImportRepository(stored, storedCategories),
         adviceRepository: advice ?? FakeAdviceRepository(),
         adviceConsentRepository: consent ?? FakeAdviceConsentRepository(),
         now: () => DateTime(2026, 12, 24, 15, 30),

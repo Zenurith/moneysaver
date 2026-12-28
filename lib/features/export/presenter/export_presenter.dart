@@ -19,7 +19,6 @@ class ExportState {
 }
 
 class ExportPresenter extends Presenter<ExportState> {
-  static const _pageSize = 500;
   final TransactionRepository _transactions;
   final CategoryRepository _categories;
   final MoneyAccountRepository _accounts;
@@ -67,7 +66,10 @@ class ExportPresenter extends Presenter<ExportState> {
     try {
       final categories = await _categories.load();
       final accounts = await _accounts.loadAccounts();
-      final transactions = await _loadAll(month, generation);
+      final transactions = await _transactions.loadAll(
+        TransactionFilter(month: month),
+        stopped: () => generation != _generation,
+      );
       // Never offers one user's data after another has signed in.
       if (generation != _generation || disposed) return;
       if (transactions.isEmpty) {
@@ -99,22 +101,5 @@ class ExportPresenter extends Presenter<ExportState> {
     if (generation == _generation) {
       emit(ExportState(month: month, error: failure));
     }
-  }
-
-  Future<List<Transaction>> _loadAll(DateTime? month, int generation) async {
-    // By id, in case one added meanwhile shifts the pages.
-    final all = <String, Transaction>{};
-    for (var offset = 0; generation == _generation; offset += _pageSize) {
-      final page = await _transactions.load(
-        TransactionFilter(month: month),
-        offset: offset,
-        limit: _pageSize,
-      );
-      for (final transaction in page.items) {
-        all[transaction.id] = transaction;
-      }
-      if (!page.hasMore) break;
-    }
-    return [...all.values];
   }
 }

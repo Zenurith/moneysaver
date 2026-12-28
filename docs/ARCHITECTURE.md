@@ -116,6 +116,14 @@ Tests mirror these paths under `test/`.
 - It also adds estimated interest to loans and cards with a rate: a twelfth of the yearly rate for every full month since the amount was entered, after the payments made before that day. It is worked out on reading and never stored. Lenders work it out differently, so the app says "about", and "Update balance" matches it to the statement. Changing the rate keeps the interest so far in `interest_before`, so earlier months and payments stay as they were.
 - The debts load with the account, for the card on the Overview. The usual month loads only when the planner opens.
 
+## CSV import
+
+- The steps are start, columns and review, all in `CsvImportState` and on one screen. `ImportFile` holds a chosen file and how its columns are read, and `ImportReview` what will be imported. Both work without any UI, and nothing is saved until the user confirms.
+- `ImportFile` guesses the columns from their names, below any lines about the account. It asks only what the file does not tell: the order of a date like 03/04/2026, and what amounts without a minus are. The app's own exports skip this step, unless a spreadsheet changed their dates.
+- A row is a duplicate when a transaction has the same day, type, amount and note. Each transaction makes only one row a duplicate, and the user can still import it.
+- `import_transactions()` saves the import, its new categories and all rows together or not at all. Repeating it with the same id replaces the first attempt. Each row has an `import_id`, and deleting the import deletes its transactions, which is how it is undone.
+- `DeviceFileOpener` deletes the copy that Android puts in the app's cache, because it may be a bank file.
+
 ## Financial helper
 
 - The Edge Function `supabase/functions/financial-helper/` holds the Gemini key. It accepts only percentages, a risk level and one of three ready-made questions, and builds the text for Gemini itself, so nobody can use it to send anything else.
@@ -157,6 +165,6 @@ Tests mirror these paths under `test/`.
 | `flutter_local_notifications` | Reminders. Needs `compileSdk` 37 and desugaring on Android |
 | `timezone` | Times for scheduled notifications |
 | `share_plus` | The share menu for exported files |
+| `file_selector` | Choosing a CSV file to import |
 | `http` (tests only) | Fake server responses |
 
-Likely later: `file_picker` for CSV import and export.

@@ -16,3 +16,24 @@ abstract interface class TransactionRepository {
   Future<void> update(String id, TransactionDraft draft);
   Future<void> delete(String id);
 }
+
+extension LoadAllTransactions on TransactionRepository {
+  static const _pageSize = 500;
+
+  /// Every matching transaction, page by page, until [stopped].
+  Future<List<Transaction>> loadAll(
+    TransactionFilter filter, {
+    required bool Function() stopped,
+  }) async {
+    // By id, in case one added meanwhile shifts the pages.
+    final all = <String, Transaction>{};
+    for (var offset = 0; !stopped(); offset += _pageSize) {
+      final page = await load(filter, offset: offset, limit: _pageSize);
+      for (final transaction in page.items) {
+        all[transaction.id] = transaction;
+      }
+      if (!page.hasMore) break;
+    }
+    return [...all.values];
+  }
+}

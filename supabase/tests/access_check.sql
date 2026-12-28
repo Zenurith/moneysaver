@@ -24,6 +24,9 @@ declare
   a_debt uuid := gen_random_uuid();
   b_debt uuid := gen_random_uuid();
   b_paid uuid := gen_random_uuid();
+  a_import uuid := gen_random_uuid();
+  b_import uuid := gen_random_uuid();
+  rows jsonb;
   sign_ins json;
   t text;
   n int;
@@ -63,6 +66,8 @@ begin
   insert into public.debt_payments (id, user_id, debt_id, transaction_id)
     values (b_paid, b, b_debt, b_paid);
   insert into public.advice_usage (user_id, day, requests) values (b, '2026-12-24', 3);
+  insert into public.transaction_imports (id, user_id, file_name) values (b_import, b, 'b.csv');
+  update public.transactions set import_id = b_import where user_id = b and amount = 1550;
 
   -- Act as user A.
   perform set_config('request.jwt.claims',
@@ -74,7 +79,7 @@ begin
   assert n = 1, 'A should see only their own profile';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'money_corrections', 'debts', 'debt_payments'] loop
+    'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'transaction_imports'] loop
     execute format('select count(*) from public.%I where user_id <> $1', t) into n using a;
     assert n = 0, 'A can read B''s ' || t;
     execute format('delete from public.%I where user_id = $1', t) using b;
@@ -516,6 +521,64 @@ begin
   get diagnostics n = row_count;
   assert n = 0, 'A can end B''s bill';
 
+  -- Imports: all rows or none, once, with new categories, and undone at once.
+  select count(*) into before from public.transactions;
+  rows := jsonb_build_array(
+    jsonb_build_object('type', 'expense', 'category_id', a_food, 'amount', 100,
+      'date', '2026-01-31', 'note', 'Import', 'money_account_id', a_cash),
+    jsonb_build_object('type', 'expense', 'category_name', 'Pets', 'amount', 200,
+      'date', '2026-02-01', 'note', 'Import'),
+    jsonb_build_object('type', 'expense', 'category_name', ' pets', 'amount', 300,
+      'date', '2026-02-01', 'note', 'Import'),
+    jsonb_build_object('type', 'income', 'category_name', 'salary', 'amount', 400,
+      'date', '2026-02-01', 'note', 'Import'));
+  perform public.import_transactions(a_import, 'a.csv', rows - 0);
+  perform public.import_transactions(a_import, 'a.csv', rows);
+  select count(*) into n from public.transactions x join public.categories c on c.id = x.category_id
+    where x.import_id = a_import and x.note = 'Import'
+      and lower(c.name) = case x.amount when 100 then 'food' when 400 then 'salary' else 'pets' end;
+  assert n = 4, 'an import is not saved once with the right categories';
+  select count(*) into n from public.categories where lower(btrim(name)) in ('pets', 'salary');
+  assert n = 2, 'an import adds a category that exists';
+  begin
+    perform public.import_transactions(gen_random_uuid(), 'bad.csv', rows || jsonb_build_array(
+      jsonb_build_object('type', 'expense', 'category_id', b_food, 'amount', 1,
+        'date', '2026-02-01', 'note', '')));
+    raise exception 'A can import into B''s category';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    perform public.import_transactions(gen_random_uuid(), 'bad.csv', jsonb_build_array(
+      jsonb_build_object('type', 'expense', 'category_id', a_food, 'amount', 1,
+        'date', '2026-02-01', 'note', '', 'money_account_id', b_bank)));
+    raise exception 'A can import into B''s money account';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    perform public.import_transactions(b_import, 'bad.csv', rows);
+    raise exception 'A can take over B''s import';
+  exception when unique_violation then null;
+  end;
+  begin
+    perform public.import_transactions(gen_random_uuid(), 'none.csv', '[]');
+    raise exception 'an import can be empty';
+  exception when sqlstate 'MS008' then null;
+  end;
+  begin
+    insert into public.transactions (category_id, type, amount, date, import_id)
+      values (a_food, 'expense', 1, '2026-02-01', b_import);
+    raise exception 'A can add to B''s import';
+  exception when foreign_key_violation then null;
+  end;
+  select count(*) into n from public.transaction_imports;
+  assert n = 1, 'a failed import leaves something behind';
+  update public.transactions set note = 'Changed' where import_id = a_import and amount = 200;
+  delete from public.transaction_imports where id = a_import;
+  select count(*) into n from public.transactions;
+  assert n = before, 'undoing an import does not delete exactly its transactions';
+  -- So that deleting A below also covers imports.
+  perform public.import_transactions(a_import, 'a.csv', rows);
+
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
     assert public.count_advice_request(), 'advice is refused too early';
@@ -547,7 +610,8 @@ begin
   set local role anon;
   foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'advice_usage'] loop
+    'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'transaction_imports',
+    'advice_usage'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -593,6 +657,11 @@ begin
   begin
     perform public.delete_debt_with_bill(b_debt);
     raise exception 'visitors can delete debts';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.import_transactions(gen_random_uuid(), 'a.csv', rows);
+    raise exception 'visitors can import transactions';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -660,7 +729,8 @@ begin
   assert n = 0, 'deleted account left its profile behind';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'advice_usage'] loop
+    'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'transaction_imports',
+    'advice_usage'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
     assert n = 0, 'deleted account left data behind in ' || t;
     execute format('select count(*) from public.%I where user_id = $1', t) into n using b;

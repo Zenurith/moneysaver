@@ -6,6 +6,7 @@ import '../config/app_config.dart';
 import '../core/presentation/app_presenters.dart';
 import '../data/device_advice_consent_repository.dart';
 import '../data/device_appearance_repository.dart';
+import '../data/device_file_opener.dart';
 import '../data/device_file_sharer.dart';
 import '../data/device_reminder_repository.dart';
 import '../data/secure_session_storage.dart';
@@ -15,6 +16,7 @@ import '../data/supabase_bill_repository.dart';
 import '../data/supabase_budget_repository.dart';
 import '../data/supabase_category_repository.dart';
 import '../data/supabase_debt_repository.dart';
+import '../data/supabase_import_repository.dart';
 import '../data/supabase_money_account_repository.dart';
 import '../data/supabase_overview_repository.dart';
 import '../data/supabase_report_repository.dart';
@@ -59,6 +61,8 @@ Future<AppPresenters> createPresenters() async {
     budgetAlertRepository: notifications,
     appearanceRepository: const DeviceAppearanceRepository(storage),
     fileSharer: const DeviceFileSharer(),
+    fileOpener: const DeviceFileOpener(),
+    importRepository: SupabaseImportRepository(supabase.client),
     adviceRepository: SupabaseAdviceRepository(supabase.client),
     adviceConsentRepository: const DeviceAdviceConsentRepository(storage),
   );

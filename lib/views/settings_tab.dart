@@ -5,6 +5,7 @@ import '../core/view/presenter_builder.dart';
 import '../features/appearance/model/appearance_repository.dart';
 import '../widgets/ruled_card.dart';
 import 'categories_screen.dart';
+import 'csv_import_screen.dart';
 import 'delete_account_screen.dart';
 import 'export_screen.dart';
 import 'reminders_screen.dart';
@@ -48,6 +49,23 @@ class SettingsTab extends StatelessWidget {
               ),
               _appearance(),
               if (presenters.reminders.supported) _reminders(),
+              ListTile(
+                leading: const Icon(Icons.file_open_outlined),
+                title: const Text('Import transactions'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  presenters.csvImport.open();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => CsvImportScreen(
+                        presenter: presenters.csvImport,
+                        currency: account.currency,
+                      ),
+                    ),
+                  );
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.ios_share_rounded),
                 title: const Text('Export transactions'),

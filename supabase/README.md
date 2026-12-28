@@ -23,6 +23,7 @@ These build the database. Run each one **once**, in this order. They contain no 
 | `migrations/20261229000000_debt_payments.sql` | Payments kept with the debt, and extra payments outside its bill | Yes, December 2026 |
 | `migrations/20261230000000_debt_setup.sql` | Adding a debt together with its monthly bill, which sets its payment | Yes, December 2026 |
 | `migrations/20261231000000_debt_progress.sql` | What a debt started with, for its progress, and bills that have ended | Yes, December 2026 |
+| `migrations/20261231100000_transaction_imports.sql` | Importing transactions from a file, and undoing an import | Yes, December 2026 |
 
 - Never edit a file that has been run. Add a new one, so this folder always matches the live database.
 - To set up a new Supabase project, run them all from top to bottom, then run the access check.
