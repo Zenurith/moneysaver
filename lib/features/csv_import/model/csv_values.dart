@@ -23,13 +23,6 @@ final _weekday = RegExp(
   caseSensitive: false,
 );
 
-/// The start of each month name, in English and Malay.
-const _months = {
-  'jan': 1, 'feb': 2, 'mar': 3, 'mac': 3, 'apr': 4, 'may': 5, 'mei': 5, //
-  'jun': 6, 'jul': 7, 'aug': 8, 'ogo': 8, 'sep': 9, 'oct': 10, 'okt': 10,
-  'nov': 11, 'dec': 12, 'dis': 12,
-};
-
 /// Works out the order of the day and the month from all [dates] of a file.
 /// Without an [order], [example] is a date that could be read both ways.
 ({DateOrder? order, String? example}) dateOrderOf(Iterable<String> dates) {
@@ -67,10 +60,10 @@ DateTime? parseDay(String text, DateOrder order) {
         : (second, first);
   } else if (_dayName.firstMatch(value) case final match?) {
     day = int.parse(match[1]!);
-    month = _months[match[2]!.substring(0, 3).toLowerCase()];
+    month = monthNumbers[match[2]!.substring(0, 3).toLowerCase()];
     year = int.parse(match[3]!);
   } else if (_nameDay.firstMatch(value) case final match?) {
-    month = _months[match[1]!.substring(0, 3).toLowerCase()];
+    month = monthNumbers[match[1]!.substring(0, 3).toLowerCase()];
     day = int.parse(match[2]!);
     year = int.parse(match[3]!);
   }

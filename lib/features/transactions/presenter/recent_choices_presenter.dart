@@ -8,7 +8,14 @@ class RecentChoices {
 
   /// The money account of the latest transaction that has one.
   final String? moneyAccountId;
-  const RecentChoices({this.categoryIds = const [], this.moneyAccountId});
+
+  /// The newest first. Their notes show which category goes with a word.
+  final List<Transaction> transactions;
+  const RecentChoices({
+    this.categoryIds = const [],
+    this.moneyAccountId,
+    this.transactions = const [],
+  });
 }
 
 /// What the latest transactions used. Only decides the order of choices and
@@ -45,6 +52,7 @@ class RecentChoicesPresenter extends Presenter<RecentChoices> {
               .map((item) => item.moneyAccountId)
               .nonNulls
               .firstOrNull,
+          transactions: List.unmodifiable(page.items),
         ),
       );
     } catch (_) {

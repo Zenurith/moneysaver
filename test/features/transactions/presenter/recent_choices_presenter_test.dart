@@ -36,6 +36,13 @@ void main() {
     expect(presenter.state.moneyAccountId, isNull);
   });
 
+  test('keeps the latest transactions, until signing out', () async {
+    await presenter.setAccount('a');
+    expect(presenter.state.transactions.map((t) => t.id), ['a', 'b', 'c', 'd']);
+    await presenter.setAccount(null);
+    expect(presenter.state.transactions, isEmpty);
+  });
+
   test('a failed load keeps the order', () async {
     await presenter.setAccount('a');
     repository.loadError = const AppFailure('offline');

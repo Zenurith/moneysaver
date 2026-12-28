@@ -4,6 +4,7 @@ import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/models/finance.dart';
 
 import '../support/fake_category_repository.dart';
+import '../support/fake_money_account_repository.dart';
 import '../support/fake_transaction_repository.dart';
 import '../support/test_app.dart';
 
@@ -45,6 +46,144 @@ void main() {
     expect(find.text('Lunch'), findsOneWidget);
     expect(find.text('Thu, 24 Dec 2026'), findsOneWidget);
     expect(repository.stored.values.single.amount, 1550);
+  });
+
+  group('typing it in one line', () {
+    bool chosen(WidgetTester tester, String label) => tester
+        .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label))
+        .selected;
+    String textOf(WidgetTester tester, String key) => tester
+        .widget<EditableText>(
+          find.descendant(of: field(key), matching: find.byType(EditableText)),
+        )
+        .controller
+        .text;
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(field('typed'), text);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('fills in the form, and saves only on Save', (tester) async {
+      await open(tester);
+      await tapOn(tester, find.text('Add transaction'));
+      await type(tester, 'lunch 12.50 yesterday');
+      expect(textOf(tester, 'amount'), '12.50');
+      expect(textOf(tester, 'note'), 'Lunch');
+      expect(chosen(tester, 'Food'), isTrue);
+      expect(chosen(tester, 'Yesterday'), isTrue);
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(repository.stored, isEmpty);
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      await tapOn(tester, find.text('Save'));
+      final saved = repository.stored.values.single;
+      expect(saved.amount, 1250);
+      expect(saved.categoryId, 'food');
+      expect(saved.note, 'Lunch');
+      expect(saved.date, DateTime(2026, 12, 23));
+    });
+
+    testWidgets('learns from earlier notes', (tester) async {
+      repository.put(testTransaction('t', categoryId: 'bills', note: 'Zumba'));
+      await open(tester);
+      await tapOn(tester, find.text('Add transaction'));
+      await type(tester, 'zumba 5');
+      expect(chosen(tester, 'bills'), isTrue);
+    });
+
+    testWidgets('chooses the named account, or else the usual one', (
+      tester,
+    ) async {
+      repository.put(testTransaction('t', moneyAccountId: 'Bank'));
+      await openTestApp(
+        tester,
+        size: const Size(360, 1000),
+        transactions: repository,
+        moneyAccounts: FakeMoneyAccountRepository(repository)
+          ..put('Bank')
+          ..put('Cash'),
+      );
+      await tapOn(tester, find.text('Transactions'));
+      await tapOn(tester, find.text('Add transaction'));
+      expect(chosen(tester, 'Bank'), isTrue);
+      await type(tester, 'lunch 12 cash');
+      expect(chosen(tester, 'Cash'), isTrue);
+      expect(textOf(tester, 'note'), 'Lunch');
+      await type(tester, 'lunch 12');
+      expect(chosen(tester, 'Bank'), isTrue);
+      await tapOn(tester, find.text('No account'));
+      await type(tester, 'lunch 12 cash');
+      expect(chosen(tester, 'No account'), isTrue);
+    });
+
+    testWidgets('keeps what was set by hand', (tester) async {
+      await open(tester);
+      await tapOn(tester, find.text('Add transaction'));
+      await tester.enterText(field('amount'), '9');
+      await tester.enterText(field('note'), 'Mine');
+      await tapOn(tester, find.widgetWithText(ChoiceChip, 'bills'));
+      await tapOn(tester, find.widgetWithText(ChoiceChip, 'Yesterday'));
+      await type(tester, 'gaji 12 today');
+      expect(textOf(tester, 'amount'), '9');
+      expect(textOf(tester, 'note'), 'Mine');
+      // The category settles the type, so it stays an expense.
+      expect(chosen(tester, 'bills'), isTrue);
+      expect(chosen(tester, 'Yesterday'), isTrue);
+      await tapOn(tester, find.text('Save'));
+      expect(repository.stored.values.single.type, EntryType.expense);
+    });
+
+    testWidgets('a type chosen by hand limits the category', (tester) async {
+      await open(tester);
+      await tapOn(tester, find.text('Add transaction'));
+      await type(tester, 'lunch 12');
+      await tapOn(tester, find.text('Income').last);
+      expect(chosen(tester, 'Salary'), isFalse);
+      expect(find.text('Choose a category below.'), findsOneWidget);
+      await type(tester, 'salary 12');
+      expect(chosen(tester, 'Salary'), isTrue);
+    });
+
+    testWidgets('clearing it empties what it filled in', (tester) async {
+      await open(tester);
+      await tapOn(tester, find.text('Add transaction'));
+      await type(tester, 'gaji 12 yesterday');
+      expect(chosen(tester, 'Salary'), isTrue);
+      await type(tester, '');
+      expect(textOf(tester, 'amount'), '');
+      expect(textOf(tester, 'note'), '');
+      expect(chosen(tester, 'Food'), isFalse);
+      expect(chosen(tester, 'Today'), isTrue);
+    });
+
+    testWidgets('says what is missing', (tester) async {
+      await open(tester);
+      await tapOn(tester, find.text('Add transaction'));
+      expect(find.textContaining('Like "lunch'), findsOneWidget);
+      await type(tester, 'zzz');
+      expect(find.textContaining('No amount found'), findsNothing);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No amount found'), findsOneWidget);
+      await type(tester, '2 coffee 12');
+      expect(find.textContaining('More than one amount'), findsOneWidget);
+      await tester.enterText(field('amount'), '12');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('More than one amount'), findsNothing);
+      expect(find.textContaining('Like "lunch'), findsOneWidget);
+    });
+
+    testWidgets('is only for new transactions', (tester) async {
+      repository.put(testTransaction('t', note: 'Old'));
+      await open(tester);
+      await tapOn(tester, find.text('-RM 15.50'));
+      expect(field('typed'), findsNothing);
+      await tapOn(tester, find.text('Income').last);
+      expect(textOf(tester, 'amount'), '15.50');
+      expect(textOf(tester, 'note'), 'Old');
+    });
   });
 
   testWidgets('shows the most used categories first, the rest on request', (

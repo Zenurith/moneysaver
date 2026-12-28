@@ -121,6 +121,13 @@ Tests mirror these paths under `test/`.
 - It also adds estimated interest to loans and cards with a rate: a twelfth of the yearly rate for every full month since the amount was entered, after the payments made before that day. It is worked out on reading and never stored. Lenders work it out differently, so the app says "about", and "Update balance" matches it to the statement. Changing the rate keeps the interest so far in `interest_before`, so earlier months and payments stay as they were.
 - The debts load with the account, for the card on the Overview. The usual month loads only when the planner opens.
 
+## Typed transactions
+
+- `readTransaction()` turns a line like "lunch 12.50 yesterday" into the parts of a transaction, with rules in the app and without AI. Nothing typed leaves the phone until the user saves the form.
+- It takes out the account, then the date, then the amount, because account names and dates contain numbers too. What is left is the note. When several numbers could be the amount, it gives none.
+- The category comes from a category's name in the note, then from the notes of the latest 100 transactions in `RecentChoicesPresenter`, then from a short list of common words for the default categories.
+- `TransactionEditor` fills in the form as the user types, and never changes a field they set by hand. A category chosen by hand also settles the type.
+
 ## Deleted transactions
 
 - Deleting a transaction calls `delete_transaction()`, which moves it to `deleted_transactions` with its category and links. It counts nowhere from then on. Undoing a payment or an import deletes the rows directly, so those cannot be restored.

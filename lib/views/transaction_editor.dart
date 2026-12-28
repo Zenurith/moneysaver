@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/presentation/app_presenters.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/transactions/model/transaction.dart';
+import '../features/transactions/model/typed_transaction.dart';
 import '../models/finance.dart';
 import '../widgets/date_choice.dart';
 import 'category_field.dart';
@@ -41,8 +42,19 @@ class TransactionEditor extends StatefulWidget {
   State<TransactionEditor> createState() => _TransactionEditorState();
 }
 
+enum _Field { type, amount, category, account, date, note }
+
 class _TransactionEditorState extends State<TransactionEditor> {
   final _form = GlobalKey<FormState>();
+  final _typed = TextEditingController();
+  late final _typedFocus = FocusNode()..addListener(() => setState(() {}));
+  var _read = const TypedTransaction();
+
+  /// What the user chose themselves, which the typed text never changes.
+  final _byHand = <_Field>{};
+
+  /// Counts the categories chosen by the typed text, to rebuild the choice.
+  int _categoryReads = 0;
   late final _amount = TextEditingController(
     text: switch (widget.transaction) {
       final transaction? => amountInput(transaction.amount),
@@ -63,10 +75,87 @@ class _TransactionEditorState extends State<TransactionEditor> {
 
   @override
   void dispose() {
+    _typed.dispose();
+    _typedFocus.dispose();
     _amount.dispose();
     _note.dispose();
     super.dispose();
   }
+
+  /// Fills in what the typed text says. The rest goes back to how it started.
+  void _readTyped() {
+    final presenters = widget.presenters;
+    // A category chosen by hand also settles the type.
+    final typeChosen =
+        _byHand.contains(_Field.type) || _byHand.contains(_Field.category);
+    final read = readTransaction(
+      _typed.text,
+      today: presenters.transactions.today,
+      categories: presenters.categories.state.categories,
+      accounts: presenters.moneyAccounts.state.accounts ?? const [],
+      recent: presenters.recentChoices.state.transactions,
+      currency: presenters.auth.state.account?.currency ?? 'MYR',
+      type: typeChosen ? _type : null,
+    );
+    void fill(_Field field, VoidCallback change) {
+      if (!_byHand.contains(field)) change();
+    }
+
+    setState(() {
+      _read = read;
+      _type = read.type;
+      fill(_Field.category, () {
+        if (_categoryId != read.categoryId) _categoryReads++;
+        _categoryId = read.categoryId;
+      });
+      fill(
+        _Field.amount,
+        () => _amount.text = switch (read.amount) {
+          final amount? => amountInput(amount),
+          null => '',
+        },
+      );
+      fill(
+        _Field.account,
+        () => _moneyAccountId =
+            read.moneyAccountId ?? suggestedAccount(presenters),
+      );
+      fill(
+        _Field.date,
+        () => _date = read.date ?? presenters.transactions.today,
+      );
+      fill(_Field.note, () => _note.text = read.note);
+    });
+  }
+
+  /// What the typed text leaves for the user to fill in.
+  String? get _missing {
+    if (_typed.text.trim().isEmpty) return null;
+    if (_amount.text.isEmpty) {
+      return _read.severalAmounts
+          ? 'More than one amount found. Enter the right one below.'
+          : _typedFocus.hasFocus
+          ? null
+          : 'No amount found. Enter it below.';
+    }
+    return _categoryId == null ? 'Choose a category below.' : null;
+  }
+
+  void _chooseType(EntryType type) {
+    setState(() {
+      _type = type;
+      _categoryId = null;
+      _byHand
+        ..add(_Field.type)
+        ..remove(_Field.category);
+    });
+    if (widget.transaction == null) _readTyped();
+  }
+
+  void _chooseDate(DateTime date) => setState(() {
+    _date = date;
+    _byHand.add(_Field.date);
+  });
 
   Future<void> _pickDate() async {
     final today = widget.presenters.transactions.today;
@@ -77,7 +166,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
       firstDate: _date.isBefore(first) ? _date : first,
       lastDate: _date.isAfter(last) ? _date : last,
     );
-    if (picked != null && mounted) setState(() => _date = picked);
+    if (picked != null && mounted) _chooseDate(picked);
   }
 
   Future<void> _save() async {
@@ -131,6 +220,31 @@ class _TransactionEditorState extends State<TransactionEditor> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 20),
+              if (transaction == null) ...[
+                TextFormField(
+                  key: const ValueKey('typed'),
+                  controller: _typed,
+                  focusNode: _typedFocus,
+                  autofocus: true,
+                  // It would "correct" names and mixed languages.
+                  autocorrect: false,
+                  textCapitalization: TextCapitalization.sentences,
+                  // Closes the keyboard, so the result can be checked.
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: 'Type it in one line',
+                    helper: Semantics(
+                      liveRegion: _missing != null,
+                      child: Text(
+                        _missing ?? 'Like "lunch 12.50 yesterday"',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
+                  onChanged: (_) => _readTyped(),
+                ),
+                const SizedBox(height: 16),
+              ],
               SegmentedButton<EntryType>(
                 showSelectedIcon: false,
                 segments: const [
@@ -141,16 +255,13 @@ class _TransactionEditorState extends State<TransactionEditor> {
                   ButtonSegment(value: EntryType.income, label: Text('Income')),
                 ],
                 selected: {_type},
-                onSelectionChanged: (value) => setState(() {
-                  _type = value.single;
-                  _categoryId = null;
-                }),
+                onSelectionChanged: (value) => _chooseType(value.single),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 key: const ValueKey('amount'),
                 controller: _amount,
-                autofocus: transaction == null,
+                onChanged: (_) => setState(() => _byHand.add(_Field.amount)),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -163,28 +274,36 @@ class _TransactionEditorState extends State<TransactionEditor> {
               ),
               const SizedBox(height: 16),
               CategoryField(
+                key: ValueKey(_categoryReads),
                 presenters: widget.presenters,
                 type: _type,
                 selected: _categoryId,
-                onChanged: (value) => _categoryId = value,
+                onChanged: (value) => setState(() {
+                  _categoryId = value;
+                  _byHand.add(_Field.category);
+                }),
                 validator: TransactionInputRules.categoryId,
               ),
               MoneyAccountField(
                 presenters: widget.presenters,
                 selected: _moneyAccountId,
-                onChanged: (id) => setState(() => _moneyAccountId = id),
+                onChanged: (id) => setState(() {
+                  _moneyAccountId = id;
+                  _byHand.add(_Field.account);
+                }),
               ),
               const SizedBox(height: 16),
               DateChoice(
                 date: _date,
                 today: widget.presenters.transactions.today,
-                onChanged: (date) => setState(() => _date = date),
+                onChanged: _chooseDate,
                 onPickOther: _pickDate,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 key: const ValueKey('note'),
                 controller: _note,
+                onChanged: (_) => _byHand.add(_Field.note),
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Note (optional)'),
                 validator: TransactionInputRules.note,

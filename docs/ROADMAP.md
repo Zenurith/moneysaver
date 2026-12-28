@@ -26,9 +26,9 @@ Ideas for after version 1.
 - [x] Savings goals: a target, an optional date, and money added or taken out. Separate from spending.
 - [x] Wishlist: wait 3, 7 or 30 days, then buy an item as a transaction or skip it, with a total of the money not spent.
 - [x] Wishlist reminders and facts: a reminder when a wait ends, and what an item means for this month's money and budgets.
-- [ ] Wishlist extras, one at a time:
+- [x] Wishlist extras, one at a time:
   - [x] Mood when adding an item, and "Was it worth it?" 14 days after buying. Tried on the phone.
-  - [ ] Saving for an item with its own goal: the target follows the price, money saved before this month counts for "Fits this month", and buying or skipping offers to delete the goal. The app and the database are done. Remaining: try it on the phone.
+  - [x] Saving for an item with its own goal: the target follows the price, money saved before this month counts for "Fits this month", and buying or skipping offers to delete the goal. Tried on the phone.
 - [x] Bills and commitments: due dates that repeat, paying a bill as a transaction, and undo
 - [x] Money accounts: balances for bank, cash and e-wallet, an optional account on transactions, bills and wishlist purchases, and moving money between them
 - [x] Correcting the balance of a money account to match the real one, with an undo
@@ -58,4 +58,5 @@ Ideas for after version 1.
 - [x] Dark mode: follows the phone, or set to light or dark in Settings
 - [x] Quicker entry: most used categories and recent days in one tap, and a celebration when a savings goal is reached
 - [ ] Email confirmation by code, instead of a link to `localhost:3000`. Skipped for now, to be done together with password reset. Suggested sender: a new Gmail account only for the app.
-- [ ] Offline sync, wishlist chat, reading transactions from typed text
+- [x] Typed transactions: a line like "lunch 12.50 yesterday" fills in the New transaction form, read on the phone without AI. It learns categories from the last 100 transactions. No database change. Tried on the phone.
+- [ ] Offline sync, wishlist chat

@@ -2,6 +2,13 @@ import 'package:intl/intl.dart';
 
 enum EntryType { income, expense }
 
+/// The start of each month name, in English and Malay.
+const monthNumbers = {
+  'jan': 1, 'feb': 2, 'mar': 3, 'mac': 3, 'apr': 4, 'may': 5, 'mei': 5, //
+  'jun': 6, 'jul': 7, 'aug': 8, 'ogo': 8, 'sep': 9, 'oct': 10, 'okt': 10,
+  'nov': 11, 'dec': 12, 'dis': 12,
+};
+
 /// Budget period, for example `2026-12`.
 String periodOf(DateTime date) => DateFormat('yyyy-MM').format(date);
 
