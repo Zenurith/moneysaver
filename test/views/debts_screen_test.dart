@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
@@ -5,6 +7,9 @@ import 'package:pratical/features/bills/model/bill.dart';
 import 'package:pratical/features/debts/model/debt.dart';
 import 'package:pratical/features/reminders/model/reminder.dart';
 import 'package:pratical/models/finance.dart';
+import 'package:pratical/views/debt_paid_off.dart';
+import 'package:pratical/views/home_screen.dart';
+import 'package:pratical/widgets/debt_progress_bar.dart';
 
 import '../support/fake_bill_repository.dart';
 import '../support/fake_debt_repository.dart';
@@ -138,6 +143,8 @@ void main() {
     await enter(tester, 'paid amount', '31');
     expect(find.textContaining('more than the RM 30.00 left'), findsOneWidget);
     await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('cleared for Ali'), findsOneWidget);
+    await tapOn(tester, find.text('Done'));
     expect(transactions.stored.values.last.categoryId, 'food');
     expect(find.text('Paid off'), findsOneWidget);
     expect(find.text('Record payment'), findsNothing);
@@ -546,6 +553,152 @@ void main() {
     await tester.pumpAndSettle();
     await tapOn(tester, find.byTooltip('Edit debt'));
     await tapOn(tester, find.text('Remind me to pay this monthly'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows how far a debt has come', (tester) async {
+    debts
+      ..put('Car', owed: 100000)
+      ..put('Card', owed: 50000, rate: 1800)
+      ..put('Loan', owed: 100000, rate: 1200, kind: DebtKind.loan);
+    // Two weeks later: new spending on the card, and interest on the loan.
+    final later = DateTime(2027, 1, 7);
+    await debts.setOwed('Card', 80000, today: later);
+    debts.interest['Loan'] = 1000;
+    await open(tester);
+    // The card and the loan are higher than when they were added.
+    expect(find.byType(DebtProgressBar), findsOneWidget);
+    await tapOn(tester, find.text('Card'));
+    expect(find.text('RM 300.00 more than when you added it'), findsOneWidget);
+    expect(find.byType(DebtProgressBar), findsNothing);
+    await back(tester);
+
+    await tapOn(tester, find.text('Car'));
+    await tapOn(tester, find.text('Record payment'));
+    await enter(tester, 'paid amount', '250');
+    await tapOn(tester, find.text('Food'));
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('RM 250.00 of RM 1,000.00'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('25% cleared')), findsOneWidget);
+    expect(find.textContaining('You have paid'), findsNothing);
+    await back(tester);
+
+    await tapOn(tester, find.text('Loan'));
+    await tapOn(tester, find.text('Record payment'));
+    await enter(tester, 'paid amount', '100');
+    await tapOn(tester, find.text('Food'));
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('RM 90.00 of RM 1,000.00'), findsOneWidget);
+    expect(find.text('You have paid RM 100.00 since adding it'), findsOne);
+  });
+
+  testWidgets('the last bill payment celebrates and can end the bill', (
+    tester,
+  ) async {
+    bills.put('Car bill', amount: 10000);
+    debts.put('Car', owed: 10000, billId: 'Car bill');
+    await start(tester);
+    await tapOn(tester, find.text('Bills'));
+    await tapOn(tester, find.text('Car bill'));
+    await tapOn(tester, find.text('Mark as paid'));
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('Debt paid off'), findsOneWidget);
+    expect(find.text('cleared for Car'), findsOneWidget);
+
+    bills.changeError = const AppFailure('No connection');
+    await tapOn(tester, find.text('End its bill'));
+    expect(find.text('No connection'), findsOneWidget);
+    bills.changeError = null;
+    await tapOn(tester, find.text('End its bill'));
+    expect(find.text('Debt paid off'), findsNothing);
+    expect(find.textContaining('Ended. To start it again'), findsOneWidget);
+    expect(find.text('Mark as paid'), findsNothing);
+
+    // Undoing the bill's own payment starts it again.
+    await tapOn(tester, find.text('Undo'));
+    await tapOn(tester, find.text('Undo payment'));
+    expect(find.text('Mark as paid'), findsOneWidget);
+    expect(bills.bills['Car bill']!.dueDate, DateTime(2026, 12, 28));
+  });
+
+  testWidgets('a bill can end later, and start again after an undo', (
+    tester,
+  ) async {
+    bills.put('Car bill', due: DateTime(2027, 2, 1));
+    debts.put('Car', owed: 10000, billId: 'Car bill');
+    await open(tester);
+    await tapOn(tester, find.text('Car'));
+    await tapOn(tester, find.text('Record payment'));
+    await enter(tester, 'paid amount', '100');
+    await tapOn(tester, find.text('Confirm payment'));
+    await tapOn(tester, find.text('Not now'));
+    expect(find.byType(DebtProgressBar), findsNothing);
+    await tapOn(tester, find.text('End its bill'));
+    expect(bills.bills['Car bill']!.ended, isTrue);
+    expect(find.text('Paid off'), findsOneWidget);
+
+    await tapOn(tester, find.text('Undo'));
+    await tapOn(tester, find.text('Undo payment'));
+    expect(find.textContaining('This bill has ended'), findsOneWidget);
+    await tapOn(tester, find.text('Choose a new due date'));
+    await tapOn(tester, find.text('Choose the next due date'));
+    await tapOn(tester, find.text('OK'));
+    await tapOn(tester, find.text('Save'));
+    expect(find.textContaining('This bill has ended'), findsNothing);
+    expect(bills.bills['Car bill']!.dueDate, DateTime(2026, 12, 24));
+  });
+
+  testWidgets('an ended bill can be renamed without starting it', (
+    tester,
+  ) async {
+    bills.put('Old loan');
+    await bills.end('Old loan');
+    await start(tester);
+    await tapOn(tester, find.text('Bills'));
+    expect(find.text('Ended'), findsOneWidget);
+    await tapOn(tester, find.text('Old loan'));
+    await tapOn(tester, find.byTooltip('Edit bill'));
+    await enter(tester, 'bill name', 'Car 2020');
+    await tapOn(tester, find.text('Save'));
+    expect(bills.bills['Old loan']!.name, 'Car 2020');
+    expect(bills.bills['Old loan']!.ended, isTrue);
+  });
+
+  testWidgets('a cleared card is quiet, but its bill can end', (tester) async {
+    bills.put('Card bill', due: DateTime(2027, 2, 1));
+    debts.put('Card', owed: 10000, rate: 1800, billId: 'Card bill');
+    await open(tester);
+    await tapOn(tester, find.text('Card'));
+    await tapOn(tester, find.text('Update balance'));
+    await enter(tester, 'debt balance', '0');
+    await tapOn(tester, find.text('Save balance'));
+    expect(find.text('Debt paid off'), findsNothing);
+    expect(find.text('End its bill'), findsOneWidget);
+  });
+
+  testWidgets('the celebration fits a small phone with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    bills.put('A bill with quite a long name', due: DateTime(2027, 2, 1));
+    debts.put(
+      'Car',
+      owed: 100000000000,
+      billId: 'A bill with quite a long name',
+    );
+    await start(tester, size: const Size(320, 568));
+    final context = tester.element(find.byType(HomeScreen));
+    final presenters = tester
+        .widget<HomeScreen>(find.byType(HomeScreen))
+        .presenters;
+    unawaited(
+      showDebtPaidOff(context, presenters, presenters.debts.state.debts!.first),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tapOn(tester, find.text('Not now'));
+    expect(find.text('Debt paid off'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

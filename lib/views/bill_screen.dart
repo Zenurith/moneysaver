@@ -167,6 +167,11 @@ class BillScreen extends StatelessWidget {
         Icons.check_circle_outline_rounded,
         'Paid',
       ),
+      BillStatus.ended => (
+        context.colors.mutedInk,
+        Icons.event_busy_rounded,
+        'Ended. To start it again, edit it and choose a due date.',
+      ),
     };
     return Card(
       child: Padding(

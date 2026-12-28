@@ -115,7 +115,8 @@ class DebtState {
 }
 
 /// Sends [DataChanged] when a payment adds or removes a transaction, and
-/// [BillsChanged] when a debt is saved or deleted together with its bill.
+/// [BillsChanged] when a debt is saved or deleted together with its bill. Sends
+/// [DebtPaidOff] when what the user just did ended a debt.
 class DebtPresenter extends Presenter<DebtState> {
   /// The same period as Reports starts with, so the averages match.
   static const _usualMonths = 6;
@@ -127,6 +128,9 @@ class DebtPresenter extends Presenter<DebtState> {
   /// Changes with the account; [_request] also changes with every load.
   int _generation = 0, _request = 0;
   String _newId = newUuid(), _newBillId = newUuid();
+
+  /// Whether the next debts that load may show that one has just ended.
+  bool _mayEnd = false;
 
   DebtPresenter(this._repository, this._reports, {DateTime Function()? now})
     : _now = now ?? DateTime.now,
@@ -148,6 +152,7 @@ class DebtPresenter extends Presenter<DebtState> {
     _owner = owner;
     _generation++;
     _request++;
+    _mayEnd = false;
     _renewIds();
     emit(DebtState());
     if (owner != null) await reload();
@@ -179,9 +184,11 @@ class DebtPresenter extends Presenter<DebtState> {
     await reload();
   }
 
-  /// Loads the debts, and the payments of the debt on show.
-  Future<void> reload() async {
+  /// Loads the debts, and the payments of the debt on show. Call it with
+  /// [afterPayment] when the user has just paid something.
+  Future<void> reload({bool afterPayment = false}) async {
     if (_owner == null || disposed) return;
+    if (afterPayment) _mayEnd = true;
     final request = ++_request;
     final openId = state.openDebtId;
     emit(state.copyWith(loading: true, loadError: () => null));
@@ -193,14 +200,33 @@ class DebtPresenter extends Presenter<DebtState> {
           ? null
           : await _repository.loadPayments(open.id);
       if (request != _request) return;
+      final ended = _mayEnd ? _justEnded(state.unpaid, debts) : const <Debt>[];
+      _mayEnd = false;
       emit(
         state.copyWith(debts: debts, payments: () => payments, loading: false),
       );
+      for (final debt in ended) {
+        effect(DebtPaidOff(debt.id));
+      }
     } catch (error) {
       if (request == _request) {
         emit(state.copyWith(loading: false, loadError: () => error.toString()));
       }
     }
+  }
+
+  /// The debts that were in [unpaid] and are now paid off. Cards are left out,
+  /// because many people clear them every month and keep using them.
+  static List<Debt> _justEnded(List<Debt> unpaid, List<Debt> debts) {
+    final before = {for (final debt in unpaid) debt.id};
+    return [
+      for (final debt in debts)
+        if (debt.paidOff &&
+            debt.kind != DebtKind.card &&
+            debt.startedOwed > 0 &&
+            before.contains(debt.id))
+          debt,
+    ];
   }
 
   Future<void> _loadUsual() async {
@@ -286,6 +312,7 @@ class DebtPresenter extends Presenter<DebtState> {
   Future<bool> updateBalance(Debt debt, int owed) => _change(
     () => _repository.setOwed(debt.id, owed, today: today),
     invalid: DebtInputRules.amountOwed(owed),
+    mayEnd: true,
   );
 
   /// Records an extra payment of [debt], outside its bill.
@@ -312,6 +339,7 @@ class DebtPresenter extends Presenter<DebtState> {
         (paidOn.isAfter(today) ? 'Choose today or an earlier date' : null) ??
         DebtInputRules.extraPaidOn(debt, paidOn),
     done: const DataChanged(),
+    mayEnd: true,
   );
 
   Future<bool> undoPayment(String id) =>
@@ -328,6 +356,7 @@ class DebtPresenter extends Presenter<DebtState> {
     Future<void> Function() action, {
     String? invalid,
     PresentationEffect? done,
+    bool mayEnd = false,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
     if (invalid != null) {
@@ -342,7 +371,7 @@ class DebtPresenter extends Presenter<DebtState> {
       _renewIds();
       emit(state.copyWith(saving: false));
       if (done != null) effect(done);
-      unawaited(reload());
+      unawaited(reload(afterPayment: mayEnd));
       return true;
     } catch (error) {
       if (generation == _generation) {

@@ -480,6 +480,42 @@ begin
     where id = a_debt and bill_id = a_purchase and monthly_payment = 80 and owed_amount = 100;
   assert n = 1, 'a bill cannot be added to an existing debt';
 
+  -- Progress: counts from the first amount, also after a new balance.
+  a_payment := gen_random_uuid();
+  insert into public.debts (id, name, kind, owed_amount, interest_rate, entered_on)
+    values (a_payment, 'Ali', 'person', 1000, 0, current_date - 10);
+  perform public.pay_debt(gen_random_uuid(), a_payment, a_food, 300, current_date);
+  update public.debts set owed_amount = 600, entered_on = current_date where id = a_payment;
+  select count(*) into n from public.debt_balances()
+    where id = a_payment and owed = 600 and started_owed = 1000 and paid_total = 300;
+  assert n = 1, 'a new balance changes the starting amount or what was paid';
+  update public.debts set owed_amount = 500, entered_on = current_date - 10 where id = a_payment;
+  select started_owed into n from public.debt_balances() where id = a_payment;
+  assert n = 800, 'a correction on the first day does not change the starting amount';
+  begin
+    update public.debts set started_owed = 1 where id = a_payment;
+    raise exception 'A can change the starting amount';
+  exception when insufficient_privilege then null;
+  end;
+  select public.debt_paid_since(b_debt, '2000-01-01') into n;
+  assert n = 0, 'A can read what B paid';
+
+  -- An ended bill keeps its payments, and undoing the latest starts it again.
+  insert into public.bills (id, name, category_id, amount, repeat, due_date, due_day)
+    values (a_payment, 'Ends', a_food, 100, 'monthly', '2026-12-31', 31);
+  a_correction := gen_random_uuid();
+  perform public.pay_bill(a_correction, a_payment, '2026-12-31', 100, current_date);
+  update public.bills set due_date = null where id = a_payment;
+  select count(*) into n from public.bill_payments where bill_id = a_payment;
+  assert n = 1, 'ending a bill deletes its payments';
+  perform public.undo_bill_payment(a_correction);
+  select count(*) into n from public.bills
+    where id = a_payment and due_date = '2026-12-31' and repeat = 'monthly';
+  assert n = 1, 'undoing the last payment does not start an ended bill again';
+  update public.bills set due_date = null where id = b_bill;
+  get diagnostics n = row_count;
+  assert n = 0, 'A can end B''s bill';
+
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
     assert public.count_advice_request(), 'advice is refused too early';
@@ -531,6 +567,11 @@ begin
   begin
     perform public.debt_balances();
     raise exception 'visitors can read debts';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.debt_paid_since(b_debt, '2000-01-01');
+    raise exception 'visitors can read what was paid';
   exception when insufficient_privilege then null;
   end;
   begin

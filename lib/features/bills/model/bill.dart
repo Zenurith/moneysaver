@@ -13,14 +13,14 @@ enum BillRepeat {
   const BillRepeat(this.label);
 }
 
-enum BillStatus { overdue, dueSoon, later, paid }
+enum BillStatus { overdue, dueSoon, later, paid, ended }
 
 class Bill {
   final String id, name, categoryId;
   final int amount;
   final BillRepeat repeat;
 
-  /// Null once a bill that does not repeat is paid.
+  /// Null once a bill that does not repeat is paid, or a repeating one ended.
   final DateTime? dueDate;
 
   /// When it was added. Only used to find the newest bill.
@@ -35,10 +35,13 @@ class Bill {
     this.addedAt,
   });
 
+  /// Whether the user ended a repeating bill. A due date starts it again.
+  bool get ended => dueDate == null && repeat != BillRepeat.none;
+
   /// Due soon means within the next 7 days.
   BillStatus status(DateTime today) {
     final due = dueDate;
-    if (due == null) return BillStatus.paid;
+    if (due == null) return ended ? BillStatus.ended : BillStatus.paid;
     if (due.isBefore(today)) return BillStatus.overdue;
     return due.isAfter(DateTime(today.year, today.month, today.day + 7))
         ? BillStatus.later
@@ -109,7 +112,7 @@ int billsDueBefore(Iterable<Bill> bills, DateTime end) {
   return total;
 }
 
-/// What the repeating bills cost in an average month.
+/// What the repeating bills cost in an average month, without ended ones.
 int monthlyCommitment(Iterable<Bill> bills) {
   final yearly = bills.fold(
     0,
@@ -117,6 +120,7 @@ int monthlyCommitment(Iterable<Bill> bills) {
         sum +
         bill.amount *
             switch (bill.repeat) {
+              _ when bill.ended => 0,
               BillRepeat.none => 0,
               BillRepeat.weekly => 52,
               BillRepeat.monthly => 12,

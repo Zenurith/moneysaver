@@ -19,6 +19,10 @@ abstract interface class BillRepository {
   Future<void> add(String id, BillDraft draft);
   Future<void> update(String id, BillDraft draft);
 
+  /// Takes the due date away, so nothing is due any more. Keeps the bill and its
+  /// payments.
+  Future<void> end(String id);
+
   /// Keeps the transactions of past payments.
   Future<void> delete(String id);
 

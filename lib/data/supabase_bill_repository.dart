@@ -71,10 +71,14 @@ class SupabaseBillRepository implements BillRepository {
   );
 
   @override
-  Future<void> update(String id, BillDraft draft) => guardSupabase(
+  Future<void> update(String id, BillDraft draft) => _update(id, _row(draft));
+
+  @override
+  Future<void> end(String id) => _update(id, {'due_date': null});
+
+  Future<void> _update(String id, Map<String, Object?> values) => guardSupabase(
     // Selecting the row makes an update that matches nothing fail.
-    () async =>
-        await _bills.update(_row(draft)).eq('id', id).select('id').single(),
+    () async => await _bills.update(values).eq('id', id).select('id').single(),
     messages: _messages,
   );
 

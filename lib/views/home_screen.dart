@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/presentation/presenter.dart';
 import '../core/view/app_theme.dart';
 import 'budgets_tab.dart';
+import 'debt_paid_off.dart';
 import 'overview_tab.dart';
 import 'reports_tab.dart';
 import 'settings_tab.dart';
@@ -31,6 +35,33 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _page = 0;
+  late final StreamSubscription<PresentationEffect> _debtEffects;
+
+  @override
+  void initState() {
+    super.initState();
+    // Here, because the last payment can come from the debt or from its bill.
+    _debtEffects = widget.presenters.debts.effects.listen((effect) {
+      if (effect is DebtPaidOff) unawaited(_celebrate(effect.debtId));
+    });
+  }
+
+  @override
+  void dispose() {
+    _debtEffects.cancel();
+    super.dispose();
+  }
+
+  Future<void> _celebrate(String debtId) async {
+    // The sheet for paying closes first.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final debt = widget.presenters.debts.state.debts
+        ?.where((debt) => debt.id == debtId)
+        .firstOrNull;
+    if (debt == null) return;
+    await showDebtPaidOff(context, widget.presenters, debt);
+  }
 
   void _select(int page) {
     setState(() => _page = page);

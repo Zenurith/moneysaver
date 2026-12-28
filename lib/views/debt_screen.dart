@@ -9,10 +9,13 @@ import '../features/debts/model/debt.dart';
 import '../features/debts/model/debt_repository.dart';
 import '../features/debts/presenter/debt_presenter.dart';
 import '../models/finance.dart';
+import '../widgets/amount_of.dart';
 import '../widgets/confirm_delete.dart';
+import '../widgets/debt_progress_bar.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/show_problem.dart';
 import '../widgets/status_line.dart';
+import 'bill_editor.dart';
 import 'bill_screen.dart';
 import 'debt_balance_editor.dart';
 import 'debt_editor.dart';
@@ -62,6 +65,14 @@ class DebtScreen extends StatelessWidget {
         builder: (_) => BillScreen(presenters: presenters),
       ),
     );
+  }
+
+  Future<void> _endBill(BuildContext context, Bill bill) async {
+    final ended = await presenters.bills.end(bill.id);
+    final error = presenters.bills.state.error;
+    if (!ended && error != null && context.mounted) {
+      await showProblem(context, error);
+    }
   }
 
   Future<void> _undo(
@@ -178,12 +189,27 @@ class DebtScreen extends StatelessWidget {
               [
                 money(bill.amount, _currency),
                 if (bill.dueDate case final date?) 'Due ${dayLabel(date)}',
+                if (bill.ended) 'Ended',
               ].join('\n'),
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => _openBill(context, bill),
           ),
         ),
+      if (bill != null && bill.ended && !debt.paidOff) ...[
+        const SizedBox(height: 8),
+        Text(
+          'This bill has ended, so it no longer reminds you to pay.',
+          style: muted,
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: () => showBillEditor(context, presenters, bill),
+            child: const Text('Choose a new due date'),
+          ),
+        ),
+      ],
       const SizedBox(height: 24),
       Text('Payments', style: titles),
       const SizedBox(height: 4),
@@ -266,6 +292,29 @@ class DebtScreen extends StatelessWidget {
     ];
   }
 
+  /// How far the debt has come since it was added.
+  List<Widget> _progress(Debt debt, TextStyle muted) => [
+    if (debt.progress case final progress?) ...[
+      DebtProgressBar(progress),
+      const SizedBox(height: 8),
+      Wrap(
+        children: [
+          if (debt.estimated) Text('About ', style: muted),
+          AmountOf(debt.cleared, debt.startedOwed, _currency),
+          Text(' cleared', style: muted),
+        ],
+      ),
+    ] else if (debt.cleared < 0)
+      Text('${money(-debt.cleared, _currency)} more than when you added it'),
+    // Without interest or new spending this would say the same again.
+    if (debt.paid > 0 && debt.paid != debt.cleared)
+      Text(
+        'You have paid ${money(debt.paid, _currency)} since adding it',
+        style: muted,
+      ),
+    const SizedBox(height: 12),
+  ];
+
   Widget _summary(
     BuildContext context,
     DebtState state,
@@ -311,16 +360,22 @@ class DebtScreen extends StatelessWidget {
               style: muted,
             ),
             const SizedBox(height: 12),
-            if (debt.paidOff)
+            if (!debt.paidOff) ..._progress(debt, muted),
+            if (debt.paidOff) ...[
               StatusLine(
                 icon: Icons.check_circle_outline_rounded,
                 color: colors.positive,
                 text: bill?.dueDate == null
                     ? 'Paid off'
                     : 'Paid off. Its bill ${bill!.name} is still active, so '
-                          'delete it if there is nothing more to pay.',
-              )
-            else if (payment == null)
+                          'end it if there is nothing more to pay.',
+              ),
+              if (bill != null && bill.dueDate != null)
+                TextButton(
+                  onPressed: () => _endBill(context, bill),
+                  child: const Text('End its bill'),
+                ),
+            ] else if (payment == null)
               const Text('Add a monthly payment to see when this ends.')
             else if (months == null)
               StatusLine(

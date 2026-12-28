@@ -467,7 +467,10 @@ class _DebtEditorState extends State<DebtEditor> {
     };
     final available = [
       for (final bill in _bills ?? const <Bill>[])
-        if (bill.repeat == BillRepeat.monthly && !used.contains(bill.id)) bill,
+        if (bill.repeat == BillRepeat.monthly &&
+            !bill.ended &&
+            !used.contains(bill.id))
+          bill,
     ];
     return [
       const SizedBox(height: 8),

@@ -9,6 +9,7 @@ import '../features/debts/model/debt.dart';
 import '../features/debts/presenter/debt_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/compared_figure.dart';
+import '../widgets/debt_progress_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/status_line.dart';
@@ -370,7 +371,17 @@ class _DebtsScreenState extends State<DebtsScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            subtitle: Text(_details(debt, state)),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(_details(debt, state)),
+                if (debt.progress case final progress? when !debt.paidOff)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: DebtProgressBar(progress),
+                  ),
+              ],
+            ),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => _open(debt),
           ),

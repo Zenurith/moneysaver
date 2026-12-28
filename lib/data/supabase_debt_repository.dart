@@ -175,6 +175,8 @@ class SupabaseDebtRepository implements DebtRepository {
     enteredOwed: row['owed_amount'] as int,
     enteredAt: DateTime.parse(row['owed_set_at'] as String),
     enteredOn: DateTime.parse(row['entered_on'] as String),
+    startedOwed: row['started_owed'] as int,
+    paid: row['paid_total'] as int,
     rate: row['interest_rate'] as int,
     monthlyPayment: row['monthly_payment'] as int?,
     billId: row['bill_id'] as String?,

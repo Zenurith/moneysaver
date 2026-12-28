@@ -125,7 +125,10 @@ class BillPresenter extends Presenter<BillState> {
     final date = draft.dueDate;
     final needsDate =
         bill == null ||
-        (bill.dueDate == null && draft.repeat != BillRepeat.none);
+        // An ended bill may stay ended.
+        (bill.dueDate == null &&
+            !bill.ended &&
+            draft.repeat != BillRepeat.none);
     final clean = BillDraft(
       name: draft.name.trim(),
       categoryId: draft.categoryId,
@@ -146,6 +149,9 @@ class BillPresenter extends Presenter<BillState> {
           (needsDate && date == null ? 'Choose a due date' : null),
     );
   }
+
+  /// Stops the due dates and reminders of a bill, and keeps its payments.
+  Future<bool> end(String id) => _change(() => _repository.end(id));
 
   Future<bool> delete(String id) => _change(() => _repository.delete(id));
 

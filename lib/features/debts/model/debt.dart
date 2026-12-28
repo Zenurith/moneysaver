@@ -36,6 +36,13 @@ class Debt {
   /// already part of [enteredOwed].
   final DateTime enteredOn;
 
+  /// What was owed when the debt was added.
+  final int startedOwed;
+
+  /// Everything paid since then, in minor units. With interest, less than this
+  /// comes off the debt.
+  final int paid;
+
   /// Interest per year on what is left, in hundredths of a percent: 450 is
   /// 4.5%. Zero for a loan means the instalments already include it.
   final int rate;
@@ -55,12 +62,23 @@ class Debt {
     required this.enteredOwed,
     required this.enteredAt,
     required this.enteredOn,
+    required this.startedOwed,
+    this.paid = 0,
     required this.rate,
     required this.monthlyPayment,
     this.billId,
   });
 
   bool get paidOff => owed == 0;
+
+  /// How much lower the debt is than when it was added. Below zero when it has
+  /// grown.
+  int get cleared => startedOwed - owed;
+
+  /// The share of [startedOwed] that is cleared, from 0 to 1. Null when there
+  /// is no progress to show, because the debt has grown.
+  double? get progress =>
+      startedOwed == 0 || cleared < 0 ? null : cleared / startedOwed;
 
   /// Whether [owed] is an estimate, because interest is added to it.
   bool get estimated => (rate > 0 || interest > 0) && !paidOff;

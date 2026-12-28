@@ -127,6 +127,8 @@ class FakeBillRepository implements BillRepository {
   Future<void> update(String id, BillDraft draft) =>
       _change('update $id', () => _save(id, draft));
   @override
+  Future<void> end(String id) => _change('end $id', () => _move(id, null));
+  @override
   Future<void> delete(String id) => _change('delete $id', () {
     bills.remove(id);
     payments.removeWhere((_, payment) => payment.billId == id);

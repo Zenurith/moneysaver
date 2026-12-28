@@ -174,4 +174,11 @@ void main() {
     reply = {'code': 'MS002', 'message': 'raw'};
     await expectLater(repository.undoPayment('p1'), fails('Only the latest'));
   });
+
+  test('ends a bill by taking only its due date away', () async {
+    reply = {'id': 'b1'};
+    await repository.end('b1');
+    expect(jsonDecode(sent.single.body), {'due_date': null});
+    expect(sent.single.url.queryParameters['id'], 'eq.b1');
+  });
 }

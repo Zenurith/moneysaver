@@ -279,4 +279,75 @@ void main() {
     await presenter.reload();
     expect(repository.loads, loads);
   });
+
+  group('a debt that ends', () {
+    late List<String> ended;
+    setUp(() {
+      ended = [];
+      presenter.effects.listen((effect) {
+        if (effect is DebtPaidOff) ended.add(effect.debtId);
+      });
+    });
+    Future<bool> pay(String id, int amount) => presenter.pay(
+      presenter.state.debts!.firstWhere((debt) => debt.id == id),
+      amount: amount,
+      paidOn: DateTime(2026, 12, 31),
+      categoryId: 'bills',
+    );
+
+    test('is told once, for a payment or a new balance', () async {
+      repository
+        ..put('Car', owed: 1000)
+        ..put('Friend', owed: 500, payment: null, kind: DebtKind.person)
+        ..put('Card', owed: 700, rate: 1800)
+        ..put('Done', owed: 0);
+      await presenter.setAccount('a');
+      await pay('Car', 400);
+      await pumpEventQueue();
+      expect(ended, isEmpty);
+      await pay('Car', 600);
+      await pumpEventQueue();
+      expect(ended, ['Car']);
+      await presenter.updateBalance(
+        presenter.state.debts!.firstWhere((debt) => debt.id == 'Friend'),
+        0,
+      );
+      await pumpEventQueue();
+      expect(ended, ['Car', 'Friend']);
+      await pay('Card', 700);
+      await presenter.reload();
+      expect(ended, ['Car', 'Friend'], reason: 'cards are used again');
+    });
+
+    test('is told after a failed load, but not without a payment', () async {
+      repository
+        ..put('Car', owed: 1000)
+        ..put('Phone', owed: 1000);
+      await presenter.setAccount('a');
+      repository.loadError = const AppFailure('offline');
+      await pay('Car', 1000);
+      await pumpEventQueue();
+      expect(ended, isEmpty);
+      repository.loadError = null;
+      await presenter.reload();
+      expect(ended, ['Car']);
+
+      // Paid on another device.
+      repository.put('Phone', owed: 0);
+      await presenter.reload();
+      expect(presenter.state.unpaid, isEmpty);
+      expect(ended, ['Car']);
+    });
+
+    test('is not told to the next account', () async {
+      repository.put('Car', owed: 1000);
+      await presenter.setAccount('a');
+      repository.loadError = const AppFailure('offline');
+      await pay('Car', 1000);
+      await presenter.setAccount('b');
+      repository.loadError = null;
+      await presenter.reload();
+      expect(ended, isEmpty);
+    });
+  });
 }

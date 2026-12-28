@@ -58,6 +58,8 @@ void main() {
         'bill_id': null,
         'interest': 20,
         'entered_on': '2026-12-24',
+        'started_owed': 900,
+        'paid_total': 420,
       },
     ];
     final debt = (await repository.loadDebts()).single;
@@ -65,6 +67,7 @@ void main() {
     expect((debt.owed, debt.enteredOwed, debt.billId), (500, 700, null));
     expect((debt.kind, debt.monthlyPayment), (DebtKind.person, null));
     expect((debt.interest, debt.enteredOn), (20, DateTime(2026, 12, 24)));
+    expect((debt.startedOwed, debt.paid, debt.cleared), (900, 420, 400));
   });
 
   test('reads the payments of a debt', () async {

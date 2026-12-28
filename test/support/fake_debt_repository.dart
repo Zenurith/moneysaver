@@ -22,6 +22,7 @@ class FakeDebtRepository implements DebtRepository {
   final interest = <String, int>{};
   final payments = <String, _Payment>{};
   final _entered = <String, ({DateTime at, DateTime on})>{};
+  final _started = <String, ({int owed, DateTime on})>{};
   final _seen = <String>{};
   final changes = <String>[];
   Object? loadError, changeError;
@@ -58,7 +59,16 @@ class FakeDebtRepository implements DebtRepository {
   void _enter(String id, DateTime today) {
     interest.remove(id);
     _entered[id] = (at: _tick(), on: today);
+    // On its first day, a new balance corrects the starting amount.
+    if (!today.isAfter(_started[id]?.on ?? today)) {
+      _started[id] = (owed: debts[id]!.owed + _paidSince(id, today), on: today);
+    }
   }
+
+  int _paidSince(String id, DateTime day) =>
+      _payments(id)
+          .where((payment) => !payment.paidOn.isBefore(day))
+          .fold(0, (sum, payment) => sum + payment.amount);
 
   /// Like the trigger on bill payments.
   void _recordBillPayments() {
@@ -109,6 +119,8 @@ class FakeDebtRepository implements DebtRepository {
       enteredOwed: debt.owed,
       enteredAt: _entered[id]!.at,
       enteredOn: _entered[id]!.on,
+      startedOwed: _started[id]!.owed,
+      paid: _paidSince(id, _started[id]!.on),
       owed: owed < 0 ? 0 : owed,
       interest: interest[id] ?? 0,
       rate: debt.rate,

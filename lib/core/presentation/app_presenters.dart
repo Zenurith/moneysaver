@@ -182,7 +182,7 @@ class AppPresenters {
       }),
       bills.effects.listen((effect) {
         _transactionsChanged(effect);
-        if (effect is DataChanged) debts.reload();
+        if (effect is DataChanged) debts.reload(afterPayment: true);
       }),
       debts.effects.listen((effect) {
         _transactionsChanged(effect);

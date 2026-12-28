@@ -29,14 +29,19 @@ void main() {
     expect(monthlyCommitment([]), 0);
     expect(
       monthlyCommitment([
-        bill(repeat: BillRepeat.weekly), // 5,200 a month
-        bill(repeat: BillRepeat.monthly), // 1,200
-        bill(repeat: BillRepeat.yearly), // 100
-        bill(amount: 99999),
+        bill(due: today, repeat: BillRepeat.weekly), // 5,200 a month
+        bill(due: today, repeat: BillRepeat.monthly), // 1,200
+        bill(due: today, repeat: BillRepeat.yearly), // 100
+        bill(due: today, amount: 99999),
       ]),
       6500,
     );
-    expect(monthlyCommitment([bill(amount: 6, repeat: BillRepeat.yearly)]), 1);
+    expect(
+      monthlyCommitment([
+        bill(due: today, amount: 6, repeat: BillRepeat.yearly),
+      ]),
+      1,
+    );
   });
 
   test('counts every time a bill is due before a day', () {
@@ -70,5 +75,20 @@ void main() {
       due(BillRepeat.yearly, DateTime(2028, 2, 29), DateTime(2029, 3)),
       200,
     );
+  });
+
+  test('an ended bill costs nothing and is not the same as a paid one', () {
+    Bill without(BillRepeat repeat) => Bill(
+      id: 'b',
+      name: 'b',
+      categoryId: 'c',
+      amount: 1200,
+      repeat: repeat,
+      dueDate: null,
+    );
+    final today = DateTime(2026, 12, 24);
+    expect(without(BillRepeat.monthly).status(today), BillStatus.ended);
+    expect(without(BillRepeat.none).status(today), BillStatus.paid);
+    expect(monthlyCommitment([without(BillRepeat.monthly)]), 0);
   });
 }

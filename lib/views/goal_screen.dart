@@ -15,7 +15,7 @@ import '../widgets/goal_progress.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/show_problem.dart';
 import 'goal_editor.dart';
-import 'goal_reached_screen.dart';
+import 'celebration_screen.dart';
 import 'savings_entry_editor.dart';
 
 /// The goal opened in the presenter, with its history.
@@ -52,7 +52,12 @@ class _GoalScreenState extends State<GoalScreen> {
     // The sheet for adding money closes first.
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    await showGoalReached(context, goal.name, money(goal.saved, _currency));
+    await showCelebration(
+      context,
+      title: 'Goal reached',
+      amount: money(goal.saved, _currency),
+      caption: 'saved for ${goal.name}',
+    );
   }
 
   Future<void> _edit(BuildContext context, SavingsGoal goal) async {

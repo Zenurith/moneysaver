@@ -52,6 +52,12 @@ class GoalReached extends PresentationEffect {
   const GoalReached({required this.name, required this.saved});
 }
 
+/// A payment or a new balance has just ended a debt.
+class DebtPaidOff extends PresentationEffect {
+  final String debtId;
+  const DebtPaidOff(this.debtId);
+}
+
 class ActionState {
   final bool busy;
   final String? error;

@@ -8,6 +8,7 @@ void main() {
     int rate = 0,
     int? payment = 100,
     DebtKind kind = DebtKind.card,
+    int? started,
   }) => Debt(
     id: id,
     name: id,
@@ -16,6 +17,7 @@ void main() {
     enteredOwed: owed,
     enteredAt: DateTime(2026, 12, 24),
     enteredOn: DateTime(2026, 12, 24),
+    startedOwed: started ?? owed,
     rate: rate,
     monthlyPayment: payment,
   );
@@ -167,5 +169,14 @@ void main() {
     );
     expect(check(DebtKind.person), isNull);
     expect(check(DebtKind.card), isNotNull);
+  });
+
+  test('progress is how much lower the debt is than at the start', () {
+    final started = debt('a', 750, started: 1000);
+    expect((started.cleared, started.progress), (250, .25));
+    expect(debt('a', 1000).progress, 0);
+    final grown = debt('a', 1300, started: 1000);
+    expect((grown.cleared, grown.progress), (-300, null));
+    expect(debt('a', 0, started: 0).progress, isNull);
   });
 }

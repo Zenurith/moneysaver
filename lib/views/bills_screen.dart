@@ -108,6 +108,7 @@ class BillsScreen extends StatelessWidget {
           (BillStatus.dueSoon, 'Next 7 days'),
           (BillStatus.later, 'Later'),
           (BillStatus.paid, 'Paid'),
+          (BillStatus.ended, 'Ended'),
         ])
           ..._section(context, title, [
             for (final bill in bills)
