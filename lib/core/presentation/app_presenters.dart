@@ -7,6 +7,7 @@ import '../../features/appearance/model/appearance_repository.dart';
 import '../../features/appearance/presenter/appearance_presenter.dart';
 import '../../features/auth/model/auth_repository.dart';
 import '../../features/auth/presenter/auth_presenter.dart';
+import '../../features/bills/model/bill.dart';
 import '../../features/bills/model/bill_repository.dart';
 import '../../features/bills/presenter/bill_presenter.dart';
 import '../../features/budgets/model/budget_alert_repository.dart';
@@ -148,7 +149,7 @@ class AppPresenters {
       affordability.states.listen((state) => advice.setResult(state.result)),
       bills.states.listen((state) {
         reminders.setBills(state.bills);
-        _checkDebtsOfDeletedBills();
+        _checkDebtsOfBills();
       }),
       wishlist.states.listen(
         (state) => reminders.setWishes(
@@ -186,7 +187,7 @@ class AppPresenters {
       debts.effects.listen((effect) {
         _transactionsChanged(effect);
         // Undoing the payment of a bill makes it due again.
-        if (effect is DataChanged) bills.reload();
+        if (effect is DataChanged || effect is BillsChanged) bills.reload();
       }),
       moneyAccounts.states.listen((_) => _dropDeletedAccountFilter()),
       moneyAccounts.effects.listen((effect) {
@@ -223,14 +224,19 @@ class AppPresenters {
     reports.invalidate();
   }
 
-  /// The database unlinks a debt when its bill is deleted.
-  void _checkDebtsOfDeletedBills() {
+  /// The database unlinks a debt when its bill is deleted, and gives it the
+  /// amount of a monthly bill.
+  void _checkDebtsOfBills() {
     final BillState(bills: loaded, :loading) = bills.state;
     if (loaded == null || loading) return;
-    final ids = {for (final bill in loaded) bill.id};
-    final outdated = debts.state.debts?.any(
-      (debt) => debt.billId != null && !ids.contains(debt.billId),
-    );
+    final byId = {for (final bill in loaded) bill.id: bill};
+    final outdated = debts.state.debts?.any((debt) {
+      if (debt.billId == null) return false;
+      final bill = byId[debt.billId];
+      return bill == null ||
+          (bill.repeat == BillRepeat.monthly &&
+              bill.amount != debt.monthlyPayment);
+    });
     if (outdated ?? false) debts.reload();
   }
 

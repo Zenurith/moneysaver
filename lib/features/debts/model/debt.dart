@@ -40,7 +40,8 @@ class Debt {
   /// 4.5%. Zero for a loan means the instalments already include it.
   final int rate;
 
-  /// Null when nothing regular is paid, which is only possible for a person.
+  /// Set by the linked bill while that is monthly. Null when nothing regular is
+  /// paid, which is only possible for a person.
   final int? monthlyPayment;
 
   /// The bill whose payments lower what is owed.
@@ -93,6 +94,14 @@ class DebtDraft {
     required this.monthlyPayment,
     this.billId,
   });
+}
+
+/// A monthly bill to add together with a debt. It gets the debt's name and
+/// monthly payment.
+class NewDebtBill {
+  final String categoryId;
+  final DateTime dueDate;
+  const NewDebtBill({required this.categoryId, required this.dueDate});
 }
 
 class DebtPayment {

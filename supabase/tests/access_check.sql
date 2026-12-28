@@ -419,6 +419,67 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  -- A linked monthly bill sets the payment, which stays without the bill.
+  select monthly_payment into n from public.debts where id = a_debt;
+  assert n = 5000, 'linking a bill does not set the monthly payment';
+  update public.bills set amount = 6000 where id = a_bill;
+  select monthly_payment into n from public.debts where id = a_debt;
+  assert n = 6000, 'changing a bill does not change the monthly payment';
+  update public.debts set monthly_payment = 1 where id = a_debt;
+  select monthly_payment into n from public.debts where id = a_debt;
+  assert n = 6000, 'the monthly payment differs from its bill';
+  update public.bills set repeat = 'yearly', amount = 70000 where id = a_bill;
+  select monthly_payment into n from public.debts where id = a_debt;
+  assert n = 6000, 'a yearly bill sets the monthly payment';
+  update public.debts set monthly_payment = 300 where id = a_debt;
+  select monthly_payment into n from public.debts where id = a_debt;
+  assert n = 300, 'the payment cannot be changed next to a yearly bill';
+  update public.debts set bill_id = null where id = a_debt;
+
+  -- A debt with a new bill: both or neither, once, and only the user's own.
+  a_payment := gen_random_uuid();
+  a_purchase := gen_random_uuid();
+  perform public.save_debt_with_bill(a_payment, a_purchase, 'Sofa', 'instalments', 0, 200,
+    a_food, '2027-01-31', 900, current_date);
+  perform public.save_debt_with_bill(a_payment, a_purchase, 'Sofa', 'instalments', 0, 250,
+    a_food, '2027-01-31', 1000, current_date);
+  select count(*) into n from public.debts d join public.bills x on x.id = d.bill_id
+    where d.name = 'Sofa' and d.owed_amount = 1000 and d.monthly_payment = 250
+      and x.name = 'Sofa' and x.amount = 250 and x.repeat = 'monthly' and x.due_day = 31;
+  assert n = 1, 'a debt and its new bill are not saved together once';
+  select count(*) into before from public.bills;
+  begin
+    perform public.save_debt_with_bill(b_debt, gen_random_uuid(), 'X', 'loan', 0, 1,
+      a_food, '2027-01-31');
+    raise exception 'A can change B''s debt with a new bill';
+  exception when sqlstate 'MS006' then null;
+  end;
+  begin
+    perform public.save_debt_with_bill(gen_random_uuid(), b_bill, 'X', 'loan', 0, 1,
+      a_food, '2027-01-31', 1, current_date);
+    raise exception 'A can take over B''s bill';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.save_debt_with_bill(gen_random_uuid(), gen_random_uuid(), 'X', 'loan', 0, 1,
+      b_food, '2027-01-31', 1, current_date);
+    raise exception 'A can add a bill with B''s category';
+  exception when foreign_key_violation then null;
+  end;
+  select count(*) into n from public.bills;
+  assert n = before, 'a bill is left behind when its debt is not saved';
+  perform public.delete_debt_with_bill(b_debt);
+  perform public.delete_debt_with_bill(a_payment);
+  select count(*) into n from public.debts where name = 'Sofa';
+  assert n = 0, 'the debt is not deleted with its bill';
+  select count(*) into n from public.bills;
+  assert n = before - 1, 'only the bill of the deleted debt should go';
+  perform public.save_debt_with_bill(a_debt, a_purchase, 'Car loan', 'loan', 2400, 80,
+    a_food, '2027-02-28');
+  select count(*) into n from public.debts
+    where id = a_debt and bill_id = a_purchase and monthly_payment = 80 and owed_amount = 100;
+  assert n = 1, 'a bill cannot be added to an existing debt';
+
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
     assert public.count_advice_request(), 'advice is refused too early';
@@ -480,6 +541,17 @@ begin
   begin
     perform public.undo_debt_payment(b_paid);
     raise exception 'visitors can undo debt payments';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.save_debt_with_bill(gen_random_uuid(), gen_random_uuid(), 'X', 'loan', 0, 1,
+      b_food, '2027-01-31', 1, current_date);
+    raise exception 'visitors can add debts';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.delete_debt_with_bill(b_debt);
+    raise exception 'visitors can delete debts';
   exception when insufficient_privilege then null;
   end;
   begin

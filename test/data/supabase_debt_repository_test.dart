@@ -139,6 +139,37 @@ void main() {
     expect(jsonDecode(sent.last.body), {'p_payment_id': 'p'});
   });
 
+  test('saves and deletes a debt together with its bill', () async {
+    final bill = NewDebtBill(categoryId: 'c', dueDate: DateTime(2027, 1, 31));
+    await repository.saveWithBill(
+      'd',
+      draft,
+      bill,
+      billId: 'b',
+      today: DateTime(2026, 12, 25),
+    );
+    await repository.saveWithBill('d', draft, bill, billId: 'b');
+    await repository.deleteWithBill('d');
+    final [added, edited, deleted] = [
+      for (final request in sent) jsonDecode(request.body) as Map,
+    ];
+    const both = {
+      'p_debt_id': 'd',
+      'p_bill_id': 'b',
+      'p_name': 'Car',
+      'p_kind': 'loan',
+      'p_interest_rate': 450,
+      'p_monthly_payment': 100,
+      'p_category_id': 'c',
+      'p_due_date': '2027-01-31',
+    };
+    expect(added, {...both, 'p_owed': 500, 'p_today': '2026-12-25'});
+    expect(edited, both, reason: 'an edit leaves the amount owed alone');
+    expect(sent.first.url.path, endsWith('/rpc/save_debt_with_bill'));
+    expect(sent.last.url.path, endsWith('/rpc/delete_debt_with_bill'));
+    expect(deleted, {'p_debt_id': 'd'});
+  });
+
   test('explains a bill that already pays another debt', () async {
     status = 409;
     reply = {'code': '23505', 'message': 'duplicate'};

@@ -160,8 +160,8 @@ class DebtScreen extends StatelessWidget {
       const SizedBox(height: 8),
       if (bill == null)
         Text(
-          'No bill is linked. Edit this debt to link one, so that paying the '
-          'bill also lowers what you owe.',
+          'No bill is linked. Edit this debt to add a monthly bill that '
+          'reminds you to pay.',
           style: muted,
         )
       else

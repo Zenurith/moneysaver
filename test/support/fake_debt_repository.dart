@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/bills/model/bill.dart';
 import 'package:pratical/features/debts/model/debt.dart';
 import 'package:pratical/features/debts/model/debt_repository.dart';
 
@@ -70,6 +71,16 @@ class FakeDebtRepository implements DebtRepository {
     }
   }
 
+  /// Like the triggers that give a debt the amount of its monthly bill.
+  void _useBillAmounts() {
+    for (final MapEntry(key: id, value: debt) in debts.entries.toList()) {
+      final bill = bills.bills[debt.billId];
+      if (bill?.repeat == BillRepeat.monthly) {
+        debts[id] = _copy(debt, payment: bill!.amount);
+      }
+    }
+  }
+
   List<DebtPayment> _payments(String debtId) {
     _recordBillPayments();
     final stored = bills.transactions.stored;
@@ -119,6 +130,7 @@ class FakeDebtRepository implements DebtRepository {
   @override
   Future<List<Debt>> loadDebts() async {
     loads++;
+    _useBillAmounts();
     final error = loadError;
     final result = [
       for (final MapEntry(key: id, value: debt) in debts.entries)
@@ -136,13 +148,18 @@ class FakeDebtRepository implements DebtRepository {
     apply();
   }
 
-  static DebtDraft _withOwed(DebtDraft draft, int owed) => DebtDraft(
+  static DebtDraft _copy(
+    DebtDraft draft, {
+    int? owed,
+    int? payment,
+    String? billId,
+  }) => DebtDraft(
     name: draft.name,
     kind: draft.kind,
-    owed: owed,
+    owed: owed ?? draft.owed,
     rate: draft.rate,
-    monthlyPayment: draft.monthlyPayment,
-    billId: draft.billId,
+    monthlyPayment: payment ?? draft.monthlyPayment,
+    billId: billId ?? draft.billId,
   );
 
   @override
@@ -155,19 +172,49 @@ class FakeDebtRepository implements DebtRepository {
   @override
   Future<void> update(String id, DebtDraft draft) => _change('update', () {
     _recordBillPayments();
-    debts[id] = _withOwed(draft, debts[id]!.owed);
+    debts[id] = _copy(draft, owed: debts[id]!.owed);
+  });
+
+  @override
+  Future<void> saveWithBill(
+    String id,
+    DebtDraft draft,
+    NewDebtBill bill, {
+    required String billId,
+    DateTime? today,
+  }) => _change('save with bill', () {
+    bills.put(
+      billId,
+      name: draft.name,
+      amount: draft.monthlyPayment!,
+      due: bill.dueDate,
+      categoryId: bill.categoryId,
+    );
+    debts[id] = _copy(
+      draft,
+      owed: today == null ? debts[id]!.owed : draft.owed,
+      billId: billId,
+    );
+    if (today != null) _enter(id, today);
   });
 
   @override
   Future<void> setOwed(String id, int owed, {required DateTime today}) =>
       _change('set owed', () {
         _recordBillPayments();
-        debts[id] = _withOwed(debts[id]!, owed);
+        debts[id] = _copy(debts[id]!, owed: owed);
         _enter(id, today);
       });
 
   @override
   Future<void> delete(String id) => _change('delete', () => debts.remove(id));
+
+  @override
+  Future<void> deleteWithBill(String id) => _change('delete with bill', () {
+    final billId = debts.remove(id)?.billId;
+    bills.bills.remove(billId);
+    bills.payments.removeWhere((_, payment) => payment.billId == billId);
+  });
 
   @override
   Future<void> pay(

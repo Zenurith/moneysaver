@@ -22,6 +22,9 @@ class Bill {
 
   /// Null once a bill that does not repeat is paid.
   final DateTime? dueDate;
+
+  /// When it was added. Only used to find the newest bill.
+  final DateTime? addedAt;
   const Bill({
     required this.id,
     required this.name,
@@ -29,6 +32,7 @@ class Bill {
     required this.amount,
     required this.repeat,
     required this.dueDate,
+    this.addedAt,
   });
 
   /// Due soon means within the next 7 days.

@@ -56,7 +56,12 @@ void main() {
   );
 
   test('reads bills, with paid ones last', () async {
-    const row = {'name': 'Rent', 'category_id': 'c1', 'amount': 5};
+    const row = {
+      'name': 'Rent',
+      'category_id': 'c1',
+      'amount': 5,
+      'created_at': '2026-12-24T01:02:03+00:00',
+    };
     reply = [
       {'id': 'b1', ...row, 'repeat': 'yearly', 'due_date': '2027-01-31'},
       {'id': 'b2', ...row, 'repeat': 'none', 'due_date': null},
@@ -65,6 +70,7 @@ void main() {
     expect(bills.first.repeat, BillRepeat.yearly);
     expect(bills.first.dueDate, DateTime(2027, 1, 31));
     expect(bills.last.dueDate, isNull);
+    expect(bills.last.addedAt, DateTime.utc(2026, 12, 24, 1, 2, 3));
     expect(
       sent.single.url.queryParameters['order'],
       startsWith('due_date.asc.nullslast'),

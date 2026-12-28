@@ -24,7 +24,9 @@ class SupabaseBillRepository implements BillRepository {
   Future<List<Bill>> loadBills() => guardSupabase(
     () async =>
         (await _bills
-                .select('id, name, category_id, amount, repeat, due_date')
+                .select(
+                  'id, name, category_id, amount, repeat, due_date, created_at',
+                )
                 .order('due_date', ascending: true, nullsFirst: false)
                 .order('created_at', ascending: true))
             .map(_bill)
@@ -134,6 +136,7 @@ class SupabaseBillRepository implements BillRepository {
       final String date => DateTime.parse(date),
       _ => null,
     },
+    addedAt: DateTime.parse(row['created_at'] as String),
   );
 
   static BillPayment _payment(Map<String, dynamic> row) {

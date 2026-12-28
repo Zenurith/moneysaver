@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/presentation/presenter.dart';
 import 'package:pratical/features/debts/model/debt.dart';
 import 'package:pratical/features/debts/presenter/debt_presenter.dart';
 import 'package:pratical/models/finance.dart';
@@ -151,6 +152,38 @@ void main() {
     expect(repository.debts['Car']!.owed, 5);
     await presenter.reload();
     expect(presenter.state.debts!.first.enteredOn, DateTime(2026, 12, 31));
+  });
+
+  test('adds a debt with its bill once, and deletes both', () async {
+    await presenter.setAccount('a');
+    final effects = <PresentationEffect>[];
+    final listening = presenter.effects.listen(effects.add);
+    NewDebtBill bill({String category = 'bills'}) =>
+        NewDebtBill(categoryId: category, dueDate: DateTime(2027, 1, 31));
+    final person = draft(kind: DebtKind.person, payment: null);
+    expect(await presenter.save(person, newBill: bill()), isFalse);
+    expect(presenter.state.error, 'Enter a monthly payment');
+    expect(await presenter.save(draft(), newBill: bill(category: '')), isFalse);
+    expect(repository.changes, isEmpty);
+
+    presenter.beginEditing();
+    repository
+      ..loseReply = true
+      ..changeError = const AppFailure('offline');
+    expect(await presenter.save(draft(), newBill: bill()), isFalse);
+    repository.changeError = null;
+    expect(await presenter.save(draft(), newBill: bill()), isTrue);
+    await presenter.reload();
+    final debt = presenter.state.debts!.single;
+    final added = bills.bills.values.single;
+    expect((added.name, added.amount), ('Car', 10000));
+    expect((debt.billId, debt.monthlyPayment), (added.id, 10000));
+
+    expect(await presenter.delete(debt.id, withBill: true), isTrue);
+    expect(bills.bills, isEmpty);
+    expect(effects, everyElement(isA<BillsChanged>()));
+    expect(effects, hasLength(2));
+    await listening.cancel();
   });
 
   test('records an extra payment once and undoes it', () async {

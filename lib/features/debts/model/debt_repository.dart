@@ -18,11 +18,25 @@ abstract interface class DebtRepository {
   /// Changes everything but what is owed.
   Future<void> update(String id, DebtDraft draft);
 
+  /// Saves a debt with a new monthly bill called [billId] that pays it, both or
+  /// neither. With [today] the debt is added, like [add]. Without it an existing
+  /// one is changed, like [update].
+  Future<void> saveWithBill(
+    String id,
+    DebtDraft draft,
+    NewDebtBill bill, {
+    required String billId,
+    DateTime? today,
+  });
+
   /// Replaces what is owed with an amount that includes every payment so far.
   Future<void> setOwed(String id, int owed, {required DateTime today});
 
   /// Deletes the debt and keeps the transactions of its payments.
   Future<void> delete(String id);
+
+  /// Also deletes the bill that pays it.
+  Future<void> deleteWithBill(String id);
 
   /// Pays a debt outside its bill, which adds a transaction. Repeating it with
   /// the same [paymentId] replaces the first attempt.

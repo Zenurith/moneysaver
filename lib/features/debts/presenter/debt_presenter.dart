@@ -114,7 +114,8 @@ class DebtState {
   );
 }
 
-/// Sends [DataChanged] when a payment adds or removes a transaction.
+/// Sends [DataChanged] when a payment adds or removes a transaction, and
+/// [BillsChanged] when a debt is saved or deleted together with its bill.
 class DebtPresenter extends Presenter<DebtState> {
   /// The same period as Reports starts with, so the averages match.
   static const _usualMonths = 6;
@@ -125,7 +126,7 @@ class DebtPresenter extends Presenter<DebtState> {
 
   /// Changes with the account; [_request] also changes with every load.
   int _generation = 0, _request = 0;
-  String _newId = newUuid();
+  String _newId = newUuid(), _newBillId = newUuid();
 
   DebtPresenter(this._repository, this._reports, {DateTime Function()? now})
     : _now = now ?? DateTime.now,
@@ -147,7 +148,7 @@ class DebtPresenter extends Presenter<DebtState> {
     _owner = owner;
     _generation++;
     _request++;
-    _newId = newUuid();
+    _renewIds();
     emit(DebtState());
     if (owner != null) await reload();
   }
@@ -233,15 +234,21 @@ class DebtPresenter extends Presenter<DebtState> {
     if (id != state.firstId) emit(state.copyWith(firstId: () => id));
   }
 
-  /// Call when an editor opens, so its retries share one new id.
+  void _renewIds() {
+    _newId = newUuid();
+    _newBillId = newUuid();
+  }
+
+  /// Call when an editor opens, so its retries share the new ids.
   void beginEditing() {
     if (state.saving) return;
-    _newId = newUuid();
+    _renewIds();
     if (state.error != null) emit(state.copyWith(error: () => null));
   }
 
-  /// Adds a debt, or changes [debt] without changing what is owed.
-  Future<bool> save(DebtDraft draft, {Debt? debt}) {
+  /// Adds a debt, or changes [debt] without changing what is owed. A [newBill]
+  /// is added with it.
+  Future<bool> save(DebtDraft draft, {Debt? debt, NewDebtBill? newBill}) {
     final clean = DebtDraft(
       name: draft.name.trim(),
       kind: draft.kind,
@@ -251,10 +258,27 @@ class DebtPresenter extends Presenter<DebtState> {
       billId: draft.billId,
     );
     return _change(
-      () => debt == null
-          ? _repository.add(_newId, clean, today: today)
-          : _repository.update(debt.id, clean),
-      invalid: DebtInputRules.draft(draft),
+      () => switch (newBill) {
+        final bill? => _repository.saveWithBill(
+          debt?.id ?? _newId,
+          clean,
+          bill,
+          billId: _newBillId,
+          today: debt == null ? today : null,
+        ),
+        null =>
+          debt == null
+              ? _repository.add(_newId, clean, today: today)
+              : _repository.update(debt.id, clean),
+      },
+      invalid:
+          DebtInputRules.draft(draft) ??
+          (newBill == null
+              ? null
+              : draft.monthlyPayment == null
+              ? 'Enter a monthly payment'
+              : DebtInputRules.categoryId(newBill.categoryId)),
+      done: newBill == null ? null : const BillsChanged(),
     );
   }
 
@@ -287,18 +311,23 @@ class DebtPresenter extends Presenter<DebtState> {
         DebtInputRules.categoryId(categoryId) ??
         (paidOn.isAfter(today) ? 'Choose today or an earlier date' : null) ??
         DebtInputRules.extraPaidOn(debt, paidOn),
-    transactionsChanged: true,
+    done: const DataChanged(),
   );
 
   Future<bool> undoPayment(String id) =>
-      _change(() => _repository.undoPayment(id), transactionsChanged: true);
+      _change(() => _repository.undoPayment(id), done: const DataChanged());
 
-  Future<bool> delete(String id) => _change(() => _repository.delete(id));
+  Future<bool> delete(String id, {bool withBill = false}) => withBill
+      ? _change(
+          () => _repository.deleteWithBill(id),
+          done: const BillsChanged(),
+        )
+      : _change(() => _repository.delete(id));
 
   Future<bool> _change(
     Future<void> Function() action, {
     String? invalid,
-    bool transactionsChanged = false,
+    PresentationEffect? done,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
     if (invalid != null) {
@@ -310,9 +339,9 @@ class DebtPresenter extends Presenter<DebtState> {
     try {
       await action();
       if (generation != _generation || disposed) return false;
-      _newId = newUuid();
+      _renewIds();
       emit(state.copyWith(saving: false));
-      if (transactionsChanged) effect(const DataChanged());
+      if (done != null) effect(done);
       unawaited(reload());
       return true;
     } catch (error) {

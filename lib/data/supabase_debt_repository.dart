@@ -63,6 +63,34 @@ class SupabaseDebtRepository implements DebtRepository {
   Future<void> update(String id, DebtDraft draft) => _update(id, _row(draft));
 
   @override
+  Future<void> saveWithBill(
+    String id,
+    DebtDraft draft,
+    NewDebtBill bill, {
+    required String billId,
+    DateTime? today,
+  }) => guardSupabase(
+    () async => await _client.rpc<void>(
+      'save_debt_with_bill',
+      params: {
+        'p_debt_id': id,
+        'p_bill_id': billId,
+        'p_name': draft.name,
+        'p_kind': draft.kind.name,
+        'p_interest_rate': draft.rate,
+        'p_monthly_payment': draft.monthlyPayment,
+        'p_category_id': bill.categoryId,
+        'p_due_date': dateOf(bill.dueDate),
+        if (today != null) ...{'p_owed': draft.owed, 'p_today': dateOf(today)},
+      },
+    ),
+    messages: const {
+      '23503': 'This category is no longer available. Choose another one.',
+      'MS006': 'This debt no longer exists.',
+    },
+  );
+
+  @override
   Future<void> setOwed(String id, int owed, {required DateTime today}) =>
       _update(id, {'owed_amount': owed, 'entered_on': dateOf(today)});
 
@@ -75,6 +103,14 @@ class SupabaseDebtRepository implements DebtRepository {
   @override
   Future<void> delete(String id) =>
       guardSupabase(() async => await _debts.delete().eq('id', id));
+
+  @override
+  Future<void> deleteWithBill(String id) => guardSupabase(
+    () async => await _client.rpc<void>(
+      'delete_debt_with_bill',
+      params: {'p_debt_id': id},
+    ),
+  );
 
   @override
   Future<void> pay(

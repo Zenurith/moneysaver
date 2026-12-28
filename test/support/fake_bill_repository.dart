@@ -27,8 +27,15 @@ class FakeBillRepository implements BillRepository {
     BillRepeat repeat = BillRepeat.monthly,
     DateTime? due,
     String categoryId = 'bills',
-  }) =>
-      _store(id, id, categoryId, amount, repeat, due ?? DateTime(2026, 12, 28));
+    String? name,
+  }) => _store(
+    id,
+    name ?? id,
+    categoryId,
+    amount,
+    repeat,
+    due ?? DateTime(2026, 12, 28),
+  );
 
   void _store(
     String id,
@@ -44,6 +51,7 @@ class FakeBillRepository implements BillRepository {
     amount: amount,
     repeat: repeat,
     dueDate: due,
+    addedAt: bills[id]?.addedAt ?? DateTime(2026, 1, 1, 0, 0, bills.length),
   );
 
   void _move(String id, DateTime? due) {

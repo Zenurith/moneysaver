@@ -38,6 +38,11 @@ class DataChanged extends PresentationEffect {
   const DataChanged({this.month});
 }
 
+/// Bills were added or deleted, but no transactions.
+class BillsChanged extends PresentationEffect {
+  const BillsChanged();
+}
+
 /// Adding money has just completed a savings goal.
 class GoalReached extends PresentationEffect {
   final String name;

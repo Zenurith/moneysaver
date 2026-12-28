@@ -1,11 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/bills/model/bill.dart';
 import 'package:pratical/features/debts/model/debt.dart';
+import 'package:pratical/features/reminders/model/reminder.dart';
 import 'package:pratical/models/finance.dart';
 
 import '../support/fake_bill_repository.dart';
 import '../support/fake_debt_repository.dart';
+import '../support/fake_reminder_repository.dart';
 import '../support/fake_transaction_repository.dart';
 import '../support/test_app.dart';
 
@@ -13,7 +16,9 @@ void main() {
   late FakeTransactionRepository transactions;
   late FakeBillRepository bills;
   late FakeDebtRepository debts;
+  late FakeReminderRepository reminders;
   setUp(() {
+    reminders = FakeReminderRepository();
     transactions = FakeTransactionRepository();
     bills = FakeBillRepository(transactions);
     debts = FakeDebtRepository(bills);
@@ -25,6 +30,7 @@ void main() {
   }) => openTestApp(
     tester,
     size: size,
+    reminders: reminders,
     transactions: transactions,
     bills: bills,
     debts: debts,
@@ -69,8 +75,14 @@ void main() {
     await tapOn(tester, find.text('Add debt'));
     expect(find.text('Save'), findsNothing, reason: 'the type comes first');
     await tapOn(tester, find.text('Loan'));
-    await tapOn(tester, find.text('No bill'));
-    await tapOn(tester, find.text('Car loan').last);
+    await tapOn(tester, find.text('Use a bill I already have'));
+    await tapOn(tester, find.textContaining('Car loan\n'));
+    expect(field('debt payment'), findsNothing, reason: 'the bill sets it');
+    expect(
+      find.text('RM 500.00 a month, set by the bill Car loan.'),
+      findsOneWidget,
+    );
+    expect(find.text('Remind me to pay this monthly'), findsNothing);
     await enter(tester, 'debt owed', '1500');
     await enter(tester, 'debt rate', '0');
     await tapOn(tester, find.text('Save'));
@@ -218,6 +230,138 @@ void main() {
     expect(find.textContaining('Balance updated on'), findsNothing);
   });
 
+  bool reminding(WidgetTester tester) =>
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value;
+
+  testWidgets('a new debt adds its own monthly bill', (tester) async {
+    bills.put('Rent', categoryId: 'food');
+    await open(tester);
+    await tapOn(tester, find.text('Add debt'));
+    await tapOn(tester, find.text('Owed to a person'));
+    expect(reminding(tester), isFalse);
+    expect(find.text('Monthly payment (optional)'), findsOneWidget);
+    await tapOn(tester, find.text('Remind me to pay this monthly'));
+    expect(find.text('Monthly payment'), findsOneWidget);
+    await tapOn(tester, find.text('Remind me to pay this monthly'));
+    await tapOn(tester, find.text('Remind me to pay this monthly'));
+    await enter(tester, 'debt name', 'Ali');
+    await enter(tester, 'debt owed', '300');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('Choose a due date'), findsOneWidget);
+    expect(find.textContaining('Enter an amount above zero'), findsOneWidget);
+    await enter(tester, 'debt payment', '100');
+
+    // What was typed is still there after a look at the reminders.
+    expect(find.textContaining('Bill reminders are off'), findsOneWidget);
+    await tapOn(tester, find.text('Turn on reminders'));
+    await back(tester);
+    await tapOn(tester, find.text('Choose the next due date'));
+    await tapOn(tester, find.text('OK'));
+    expect(find.text('Due Thu, 24 Dec 2026'), findsOneWidget);
+    await tapOn(tester, find.text('Save'));
+    final bill = bills.bills.values.last;
+    expect((bill.name, bill.amount), ('Ali', 10000));
+    expect(bill.categoryId, 'food', reason: 'like the newest bill');
+
+    // The new bill can be paid straight away.
+    await tapOn(tester, find.text('Ali'));
+    await tapOn(tester, find.text('Record payment'));
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('RM 200.00'), findsOneWidget);
+  });
+
+  testWidgets('starts on for a loan, with the category called Bills', (
+    tester,
+  ) async {
+    reminders.settings = const ReminderSettings(enabled: true);
+    await open(tester);
+    await tapOn(tester, find.text('Add debt'));
+    await tapOn(tester, find.text('Buy now, pay later'));
+    expect(reminding(tester), isTrue);
+    expect(find.textContaining('Bill reminders are off'), findsNothing);
+    expect(find.text('Use a bill I already have'), findsNothing);
+    await enter(tester, 'debt name', 'Phone');
+    await enter(tester, 'debt payment', '100');
+    await enter(tester, 'debt count', '3');
+    await tapOn(tester, find.text('Choose the next due date'));
+    await tapOn(tester, find.text('OK'));
+    await tapOn(tester, find.text('Save'));
+    expect(bills.bills.values.single.categoryId, 'bills');
+    expect(find.text('RM 300.00 owed in total'), findsOneWidget);
+  });
+
+  testWidgets('an existing debt gets a bill, which then sets its payment', (
+    tester,
+  ) async {
+    debts.put('Card', payment: 10000);
+    await open(tester);
+    await tapOn(tester, find.text('Card'));
+    await tapOn(tester, find.byTooltip('Edit debt'));
+    expect(reminding(tester), isFalse, reason: 'no bill by surprise');
+    await tapOn(tester, find.text('Remind me to pay this monthly'));
+    await tapOn(tester, find.text('Choose the next due date'));
+    await tapOn(tester, find.text('OK'));
+    await tapOn(tester, find.text('Save'));
+    expect(debts.changes, ['save with bill']);
+    expect(find.textContaining('RM 100.00 a month'), findsOneWidget);
+
+    // Changing the bill changes the debt.
+    await tapOn(tester, find.byTooltip('Edit debt'));
+    await tapOn(tester, find.text('Edit bill'));
+    await enter(tester, 'bill amount', '250');
+    await tapOn(tester, find.text('Save').last);
+    expect(find.textContaining('RM 250.00 a month, set by'), findsOneWidget);
+
+    // Without the bill, the last amount stays and can be changed.
+    await tapOn(tester, find.text('Stop using this bill'));
+    expect(reminding(tester), isFalse);
+    expect(
+      tester.widget<TextFormField>(field('debt payment')).controller!.text,
+      '250.00',
+    );
+    await tapOn(tester, find.text('Save'));
+    expect(debts.debts['Card']!.billId, isNull);
+    expect(debts.debts['Card']!.monthlyPayment, 25000);
+    expect(bills.bills, hasLength(1), reason: 'only unlinked');
+  });
+
+  testWidgets('a bill that is no longer monthly gives the payment back', (
+    tester,
+  ) async {
+    bills.put('Yearly', amount: 90000, repeat: BillRepeat.yearly);
+    debts.put('Card', payment: 10000, billId: 'Yearly');
+    await open(tester);
+    await tapOn(tester, find.text('Card'));
+    await tapOn(tester, find.byTooltip('Edit debt'));
+    expect(find.textContaining('not a monthly bill'), findsOneWidget);
+    await enter(tester, 'debt payment', '120');
+    await tapOn(tester, find.text('Save'));
+    expect(debts.debts['Card']!.monthlyPayment, 12000);
+    expect(debts.debts['Card']!.billId, 'Yearly');
+  });
+
+  testWidgets('asks whether the bill goes with the debt', (tester) async {
+    for (final id in ['One', 'Two']) {
+      bills.put('$id bill');
+      debts.put(id, billId: '$id bill');
+    }
+    await open(tester);
+    Future<void> delete(String id, String choice) async {
+      await tapOn(tester, find.text(id));
+      await tapOn(tester, find.byTooltip('Edit debt'));
+      await tapOn(tester, find.text('Delete debt'));
+      await tapOn(tester, find.text('Cancel'));
+      await tapOn(tester, find.text('Delete debt'));
+      await tapOn(tester, find.text(choice));
+    }
+
+    await delete('One', 'Only the debt');
+    expect(bills.bills.keys, ['One bill', 'Two bill']);
+    await delete('Two', 'The debt and its bill');
+    expect(bills.bills.keys, ['One bill']);
+    expect(find.text('No debts yet'), findsOneWidget);
+  });
+
   testWidgets('each type asks only for what it needs', (tester) async {
     await open(tester);
     await tapOn(tester, find.text('Add debt'));
@@ -231,6 +375,7 @@ void main() {
     await enter(tester, 'debt name', 'Phone');
     await enter(tester, 'debt payment', '100');
     await enter(tester, 'debt count', '3');
+    await tapOn(tester, find.text('Remind me to pay this monthly'));
     await tapOn(tester, find.text('Save'));
     expect(find.text('RM 300.00 owed in total'), findsOneWidget);
     await back(tester);
@@ -396,6 +541,11 @@ void main() {
     await tapOn(tester, find.widgetWithText(ListTile, 'Card'));
     await scrollTo(tester, find.text('Record payment'));
     await tapOn(tester, find.text('Record payment'));
+    expect(tester.takeException(), isNull);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.byTooltip('Edit debt'));
+    await tapOn(tester, find.text('Remind me to pay this monthly'));
     expect(tester.takeException(), isNull);
   });
 }
