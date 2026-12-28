@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/savings/model/savings_goal.dart';
@@ -36,7 +37,7 @@ class SavingsScreen extends StatelessWidget {
           ? null
           : FloatingActionButton.extended(
               onPressed: () => showGoalEditor(context, presenters),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(AppIcons.plus),
               label: const Text('Add goal'),
             ),
       body: SafeArea(
@@ -67,7 +68,7 @@ class SavingsScreen extends StatelessWidget {
     if (state.goals case final goals?) ...[
       if (goals.isEmpty)
         const EmptyState(
-          icon: Icons.savings_rounded,
+          icon: AppIcons.piggyBankFill,
           title: 'No savings goals yet',
           message:
               'Set a target and add money as you save. '

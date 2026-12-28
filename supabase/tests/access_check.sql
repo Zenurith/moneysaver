@@ -176,7 +176,9 @@ begin
   insert into public.wishlist_items (id, name, price, kind, added_on, wait_days)
     values (a_wish, 'Chair', 9000, 'want', '2026-12-17', 7);
   perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 8000, '2026-12-24');
-  perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 8500, '2026-12-24');
+  select count(*) into n from public.wishlist_items where id = a_wish and bought_on = '2026-12-24';
+  assert n = 1, 'buying does not keep the day';
+  perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 8500, '2026-12-23');
   select count(*) into n from public.transactions where note = 'Chair' and amount = 8500;
   assert n = 1, 'retrying a purchase should keep exactly one transaction';
   begin
@@ -189,9 +191,24 @@ begin
     raise exception 'A can buy B''s wishlist item';
   exception when sqlstate 'MS003' then null;
   end;
+  -- Whether it was worth it: only for what was bought, and only the user's own.
+  begin
+    update public.wishlist_items set status = 'waiting', transaction_id = null, worth = 'yes'
+      where id = a_wish;
+    raise exception 'something that was not bought can be worth it';
+  exception when check_violation then null;
+  end;
+  update public.wishlist_items set mood = 'bored', worth = 'no' where id = a_wish;
+  select count(*) into n from public.wishlist_items
+    where id = a_wish and bought_on = '2026-12-23' and worth = 'no' and mood = 'bored';
+  assert n = 1, 'the day it was bought or the answer is wrong';
+  update public.wishlist_items set mood = 'sad' where id = b_wish;
+  get diagnostics n = row_count;
+  assert n = 0, 'A can change B''s wishlist';
+  update public.wishlist_items set worth = null where id = a_wish;
   delete from public.transactions where id = a_purchase;
   select count(*) into n from public.wishlist_items
-    where id = a_wish and status = 'bought' and transaction_id is null;
+    where id = a_wish and status = 'bought' and transaction_id is null and bought_on is not null;
   assert n = 1, 'deleting its transaction should keep a bought item';
 
   -- Money accounts: balances follow transactions, payments and transfers.

@@ -52,6 +52,8 @@ class Reminder {
     : this(at, title, 'Open Money Saver to see it or mark it as paid.');
   const Reminder.wish(DateTime at, String title)
     : this(at, title, 'Open Money Saver to buy it or skip it.');
+  const Reminder.review(DateTime at, String title)
+    : this(at, title, 'Open Money Saver to answer.');
   const Reminder.cashReview(DateTime at)
     : this(
         at,
@@ -83,8 +85,8 @@ const reviewWeeks = 8;
 
 /// The reminders still to come, earliest first: one the day before each bill
 /// is due, one on the day, and then one a day for everything overdue. Each
-/// wishlist item gets one, on the day its wait is over. The cash review comes
-/// once a week and does not depend on the others. They leave out the amount,
+/// wishlist item gets one on the day its wait is over, and one some time after
+/// it is bought, to ask whether it was worth it. The cash review comes once a week and does not depend on the others. They leave out the amount,
 /// because notifications can be read on the lock screen.
 List<Reminder> upcomingReminders(
   Iterable<Bill> bills,
@@ -115,6 +117,12 @@ List<Reminder> upcomingReminders(
     }
   }
   for (final wish in wishes) {
+    if (wish.reviewOn case final day?) {
+      final at = timeOn(day.year, day.month, day.day);
+      if (at.isAfter(now)) {
+        reminders.add(Reminder.review(at, 'Was ${wish.name} worth it?'));
+      }
+    }
     if (wish.status != WishStatus.waiting) continue;
     final ready = wish.readyOn;
     final at = timeOn(ready.year, ready.month, ready.day);

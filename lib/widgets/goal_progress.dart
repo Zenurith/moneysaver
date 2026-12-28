@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../features/savings/model/savings_goal.dart';
 import '../models/finance.dart';
@@ -42,10 +43,10 @@ class GoalProgress extends StatelessWidget {
             // Colour always comes with an icon and words.
             Icon(
               goal.reached
-                  ? Icons.check_circle_outline_rounded
+                  ? AppIcons.checkCircle
                   : late
-                  ? Icons.warning_amber_rounded
-                  : Icons.flag_outlined,
+                  ? AppIcons.warning
+                  : AppIcons.flag,
               size: 16,
               color: late ? context.colors.warning : context.colors.positive,
             ),

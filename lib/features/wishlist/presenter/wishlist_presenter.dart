@@ -97,6 +97,7 @@ class WishlistPresenter extends Presenter<WishlistState> {
       reason: draft.reason.trim(),
       kind: draft.kind,
       waitDays: draft.waitDays,
+      mood: draft.mood,
     );
     return _change(
       () => wish == null
@@ -116,6 +117,10 @@ class WishlistPresenter extends Presenter<WishlistState> {
 
   Future<bool> skip(Wish wish) =>
       _change(() => _repository.skip(wish.id), invalid: _tooEarly(wish));
+
+  /// Answers "Was it worth it?", or changes the answer.
+  Future<bool> review(String id, WishWorth worth) =>
+      _change(() => _repository.review(id, worth));
 
   Future<bool> buy(
     Wish wish, {

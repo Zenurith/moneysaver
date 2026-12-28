@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -43,7 +44,7 @@ class BillsScreen extends StatelessWidget {
             ? null
             : FloatingActionButton.extended(
                 onPressed: () => showBillEditor(context, presenters),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(AppIcons.plus),
                 label: const Text('Add bill'),
               ),
         body: SafeArea(
@@ -90,7 +91,7 @@ class BillsScreen extends StatelessWidget {
           ),
       ] else if (bills.isEmpty)
         const EmptyState(
-          icon: Icons.receipt_long_rounded,
+          icon: AppIcons.receiptFill,
           title: 'No bills yet',
           message:
               'Add regular payments like rent, phone or subscriptions '
@@ -144,7 +145,7 @@ class BillsScreen extends StatelessWidget {
                   if (bill.dueDate case final date?) dayLabel(date),
                 ].join(' · '),
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(AppIcons.caretRight),
               onTap: () => _open(context, bill),
             ),
         ],

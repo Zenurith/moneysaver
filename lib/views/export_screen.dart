@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -64,7 +65,7 @@ class ExportScreen extends StatelessWidget {
               const SizedBox(height: 24),
               FilledButton.icon(
                 onPressed: state.busy ? null : () => presenter.export(currency),
-                icon: const Icon(Icons.ios_share_rounded),
+                icon: const Icon(AppIcons.export),
                 label: Text(state.busy ? 'One moment…' : 'Export'),
               ),
               const SizedBox(height: 16),

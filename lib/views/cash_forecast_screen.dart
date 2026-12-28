@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -71,14 +72,14 @@ class CashForecastScreen extends StatelessWidget {
     return [
       switch (state.needs) {
         ForecastNeeds.accounts => const EmptyState(
-          icon: Icons.account_balance_wallet_rounded,
+          icon: AppIcons.walletFill,
           title: 'Add a money account first',
           message:
               'The forecast starts from what you have now. Add your bank, cash '
               'or e-wallet under Money accounts.',
         ),
         ForecastNeeds.history => const EmptyState(
-          icon: Icons.calendar_month_rounded,
+          icon: AppIcons.calendarDotsFill,
           title: 'Not enough recorded yet',
           message:
               'The forecast learns from your past months. It appears once you '
@@ -103,9 +104,7 @@ class CashForecastScreen extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  short == null
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.warning_amber_rounded,
+                  short == null ? AppIcons.checkCircle : AppIcons.warning,
                   size: 20,
                   color: short == null ? colors.positive : colors.warning,
                 ),

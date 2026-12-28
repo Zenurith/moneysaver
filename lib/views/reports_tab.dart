@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/categories/model/category.dart';
@@ -68,7 +69,7 @@ class ReportsTab extends StatelessWidget {
     if (state.report case final report?)
       if (report.isEmpty)
         EmptyState(
-          icon: Icons.bar_chart_rounded,
+          icon: AppIcons.chartBarFill,
           title: 'No reports yet',
           message: 'Nothing recorded in the last ${state.monthCount} months.',
         )

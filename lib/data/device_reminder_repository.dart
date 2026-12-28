@@ -27,7 +27,7 @@ class DeviceReminderRepository
       'bill_reminders',
       'Reminders',
       channelDescription:
-          'Bills that are due, wishlist waits that are over, and cash reviews',
+          'Bills that are due, wishlist items, and cash reviews',
     ),
     iOS: DarwinNotificationDetails(),
   );

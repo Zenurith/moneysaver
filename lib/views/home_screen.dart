@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
 import '../core/presentation/presenter.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import 'budgets_tab.dart';
 import 'debt_paid_off.dart';
@@ -13,11 +14,11 @@ import 'settings_tab.dart';
 import 'transactions_tab.dart';
 
 const _tabs = [
-  (title: 'Overview', icon: Icons.grid_view_rounded),
-  (title: 'Transactions', icon: Icons.swap_horiz_rounded),
-  (title: 'Budgets', icon: Icons.donut_large_rounded),
-  (title: 'Reports', icon: Icons.bar_chart_rounded),
-  (title: 'Settings', icon: Icons.tune_rounded),
+  (title: 'Overview', icon: AppIcons.squaresFourFill),
+  (title: 'Transactions', icon: AppIcons.arrowsLeftRight),
+  (title: 'Budgets', icon: AppIcons.chartDonutFill),
+  (title: 'Reports', icon: AppIcons.chartBarFill),
+  (title: 'Settings', icon: AppIcons.gearSixFill),
 ];
 
 /// Position of the Reports tab, which loads only when opened.
@@ -161,7 +162,7 @@ class _Sidebar extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.savings_rounded,
+                  AppIcons.piggyBankFill,
                   color: context.colors.ink,
                   size: 24,
                 ),

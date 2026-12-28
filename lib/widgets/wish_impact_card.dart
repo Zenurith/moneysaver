@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../features/wishlist/model/month_money.dart';
 import '../features/wishlist/presenter/month_money_presenter.dart';
@@ -51,17 +52,13 @@ class WishImpactCard extends StatelessWidget {
     final (color, icon, title) = switch (month.verdict(price)) {
       WishVerdict.fits => (
         colors.positive,
-        Icons.check_circle_outline_rounded,
+        AppIcons.checkCircle,
         'Fits this month',
       ),
-      WishVerdict.wait => (
-        colors.warning,
-        Icons.schedule_rounded,
-        'Better to wait',
-      ),
+      WishVerdict.wait => (colors.warning, AppIcons.clock, 'Better to wait'),
       WishVerdict.unknown => (
         colors.mutedInk,
-        Icons.info_outline_rounded,
+        AppIcons.info,
         'Not enough to go on',
       ),
     };

@@ -202,8 +202,9 @@ class AppPresenters {
         budgets.reload();
         budgetAlerts.check();
         reports.invalidate();
-        // It may have been the payment of a debt.
+        // It may have been the payment of a debt, or of a wishlist item.
         debts.reload();
+        wishlist.reload();
       }),
       deletedTransactions.effects.listen((effect) {
         if (effect is! DataChanged) return;

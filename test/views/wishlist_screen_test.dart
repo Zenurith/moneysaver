@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/features/reminders/model/reminder.dart';
+import 'package:pratical/features/wishlist/model/wish.dart';
 import 'package:pratical/models/finance.dart';
 
 import '../support/fake_bill_repository.dart';
@@ -78,6 +79,61 @@ void main() {
     await tapOn(tester, find.text('30 days'));
     await tapOn(tester, find.text('Save'));
     expect(find.text('Decide from Sat, 23 Jan 2027'), findsOneWidget);
+  });
+
+  testWidgets('keeps the mood and shows it when deciding', (tester) async {
+    wishlist.put('Chair');
+    await open(tester);
+    await tapOn(tester, find.text('Chair'));
+    expect(find.textContaining('You felt'), findsNothing);
+    await tapOn(tester, find.byTooltip('Edit item'));
+    await tapOn(tester, find.text('Stressed'));
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('You felt stressed when you added this.'), findsOneWidget);
+    // A second tap on the same mood takes it back.
+    await tapOn(tester, find.byTooltip('Edit item'));
+    await tapOn(tester, find.text('Stressed'));
+    await tapOn(tester, find.text('Save'));
+    expect(find.textContaining('You felt'), findsNothing);
+  });
+
+  testWidgets('asks if it was worth it, and sums up the answers', (
+    tester,
+  ) async {
+    void bought(String id, DateTime on, [WishWorth? worth]) => wishlist.put(
+      id,
+      status: WishStatus.bought,
+      mood: WishMood.bored,
+      boughtOn: on,
+      paid: 5000,
+      worth: worth,
+    );
+    bought('Chair', DateTime(2026, 12, 10));
+    bought('New', DateTime(2026, 12, 11));
+    bought('Lamp', DateTime(2026, 11, 1), WishWorth.yes);
+    bought('Rug', DateTime(2026, 11, 1), WishWorth.no);
+    await open(tester);
+    expect(find.text('RM 50.00 · bought Thu, 10 Dec 2026'), findsOneWidget);
+    expect(find.text('1 of 2 purchases were worth it'), findsOneWidget);
+    expect(find.text('RM 50.00 spent on things that were not'), findsOneWidget);
+    expect(find.textContaining('You regret'), findsNothing);
+    wishlist.changeError = const AppFailure('No connection');
+    await tapOn(tester, find.text('No'));
+    expect(find.text('No connection'), findsOneWidget);
+    await tapOn(tester, find.text('OK'));
+    wishlist.changeError = null;
+    await tapOn(tester, find.text('No'));
+    expect(find.text('Was it worth it?'), findsNothing);
+    expect(find.text('1 of 3 purchases were worth it'), findsOneWidget);
+    expect(
+      find.text('You regret 2 of the 3 things you added when you felt bored'),
+      findsOneWidget,
+    );
+    // The answer can be changed on the item's page.
+    await tapOn(tester, find.text('Chair'));
+    await tapOn(tester, find.text('Yes'));
+    await back(tester);
+    expect(find.text('2 of 3 purchases were worth it'), findsOneWidget);
   });
 
   testWidgets('skipping adds to the money not spent', (tester) async {
@@ -216,6 +272,23 @@ void main() {
     bills.put('Rent');
     await start(tester);
     expect(reminders.titles, contains('Rent is due today'));
+  });
+
+  testWidgets('answers fit a small phone with large text', (tester) async {
+    wishlist.put(
+      'A very long item name that does not fit on one line at all',
+      price: 100000000000,
+      status: WishStatus.bought,
+      boughtOn: DateTime(2026, 12, 1),
+    );
+    await start(tester, size: const Size(320, 568));
+    await scrollTo(tester, find.text('Wishlist'));
+    await tapOn(tester, find.text('Wishlist'));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('No'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('opening after a load failure tries again', (tester) async {

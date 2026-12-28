@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -89,7 +90,7 @@ class CsvImportScreen extends StatelessWidget {
           Semantics(
             liveRegion: true,
             child: StatusLine(
-              icon: Icons.check_circle_outline_rounded,
+              icon: AppIcons.checkCircle,
               color: context.colors.positive,
               text: '${transactionCount(count)} imported',
             ),
@@ -105,7 +106,7 @@ class CsvImportScreen extends StatelessWidget {
         const SizedBox(height: 24),
         FilledButton.icon(
           onPressed: state.busy ? null : () => presenter.chooseFile(currency),
-          icon: const Icon(Icons.file_open_outlined),
+          icon: const Icon(AppIcons.folderOpen),
           label: Text(state.busy ? 'One moment…' : 'Choose a file'),
         ),
         const SizedBox(height: 16),

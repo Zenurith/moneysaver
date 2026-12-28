@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -100,17 +101,13 @@ class AffordabilityResultScreen extends StatelessWidget {
   Widget _verdict(BuildContext context, Affordability result) {
     final colors = context.colors;
     final (icon, color, title) = switch (result.risk) {
-      RiskLevel.low => (
-        Icons.check_circle_rounded,
-        colors.positive,
-        'Low risk',
-      ),
+      RiskLevel.low => (AppIcons.checkCircleFill, colors.positive, 'Low risk'),
       RiskLevel.moderate => (
-        Icons.error_rounded,
+        AppIcons.warningCircleFill,
         colors.warning,
         'Moderate risk',
       ),
-      RiskLevel.high => (Icons.warning_rounded, colors.negative, 'High risk'),
+      RiskLevel.high => (AppIcons.warningFill, colors.negative, 'High risk'),
     };
     return Card(
       child: Padding(

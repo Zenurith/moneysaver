@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_icons.dart';
+
 const appName = 'Money Saver';
 
 /// Lime, only for filled areas under [onLime]. Too faint for text, icons or
@@ -217,6 +219,9 @@ ThemeData buildAppTheme(Brightness brightness) {
   // Unlike `styles`, these include the font.
   final textTheme = base.textTheme;
   return base.copyWith(
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(AppIcons.arrowLeft),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: c.canvas,
       foregroundColor: c.ink,
@@ -256,6 +261,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       style: TextButton.styleFrom(shape: pill),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
+      selectedIcon: const Icon(AppIcons.check),
       style: SegmentedButton.styleFrom(
         foregroundColor: c.mutedInk,
         selectedForegroundColor: onLime,

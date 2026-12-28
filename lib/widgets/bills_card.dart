@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../features/bills/model/bill.dart';
 import '../features/bills/presenter/bill_presenter.dart';
@@ -54,12 +55,12 @@ class BillsCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: Icon(
-          overdue ? Icons.warning_amber_rounded : Icons.receipt_long_rounded,
+          overdue ? AppIcons.warning : AppIcons.receiptFill,
           color: overdue ? Theme.of(context).colorScheme.error : colors.onBills,
         ),
         title: Text('Bills', style: TextStyle(color: colors.onBills)),
         subtitle: Text(_message, style: TextStyle(color: colors.onBills)),
-        trailing: Icon(Icons.chevron_right_rounded, color: colors.onBills),
+        trailing: Icon(AppIcons.caretRight, color: colors.onBills),
         onTap: onTap,
       ),
     );

@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/wishlist/model/month_money.dart';
+import '../features/wishlist/model/purchase_review.dart';
 import '../features/wishlist/model/wish.dart';
 import '../features/wishlist/presenter/wishlist_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/ruled_card.dart';
+import '../widgets/show_problem.dart';
+import '../widgets/worth_choice.dart';
 import 'wish_editor.dart';
 import 'wish_screen.dart';
 
@@ -40,7 +44,7 @@ class WishlistScreen extends StatelessWidget {
             ? null
             : FloatingActionButton.extended(
                 onPressed: () => showWishEditor(context, presenters),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(AppIcons.plus),
                 label: const Text('Add item'),
               ),
         body: SafeArea(
@@ -63,6 +67,12 @@ class WishlistScreen extends StatelessWidget {
   ) {
     final wishes = state.wishes;
     final unspent = unspentTotal(wishes ?? const []);
+    final review = PurchaseReview(wishes ?? const []);
+    // The longest ago first.
+    final toReview = [
+      for (final wish in wishes ?? const <Wish>[])
+        if (wish.needsReview(_presenter.today)) wish,
+    ]..sort((a, b) => a.reviewOn!.compareTo(b.reviewOn!));
     return [
       if (state.loadError case final error?)
         Row(
@@ -82,14 +92,22 @@ class WishlistScreen extends StatelessWidget {
           ),
       ] else if (wishes.isEmpty)
         const EmptyState(
-          icon: Icons.favorite_border_rounded,
+          icon: AppIcons.heartFill,
           title: 'Nothing on your wishlist',
           message:
               'Add something you are tempted to buy, wait a few days, then '
               'decide whether you still want it.',
         )
       else ...[
+        if (toReview.isNotEmpty) ...[
+          _toReview(context, toReview),
+          const SizedBox(height: 24),
+        ],
         if (unspent > 0) _unspent(context, unspent),
+        if (review.answered > 0) ...[
+          if (unspent > 0) const SizedBox(height: 12),
+          _review(context, review),
+        ],
         for (final (stage, title) in const [
           (WishStage.ready, 'Ready to decide'),
           (WishStage.waiting, 'Still waiting'),
@@ -101,7 +119,9 @@ class WishlistScreen extends StatelessWidget {
             title,
             [
               for (final wish in wishes)
-                if (wish.stage(_presenter.today) == stage) wish,
+                if (wish.stage(_presenter.today) == stage &&
+                    !toReview.contains(wish))
+                  wish,
             ]..sort((a, b) => _compare(a, b, month)),
             month,
           ),
@@ -125,6 +145,91 @@ class WishlistScreen extends StatelessWidget {
       wish.stage(_presenter.today) == WishStage.ready
       ? month?.verdict(wish.price)
       : null;
+
+  void _open(BuildContext context, Wish wish) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => WishScreen(presenters: presenters, wishId: wish.id),
+    ),
+  );
+
+  Future<void> _answer(BuildContext context, Wish wish, WishWorth worth) async {
+    final saved = await _presenter.review(wish.id, worth);
+    final error = _presenter.state.error;
+    if (!saved && error != null && context.mounted) {
+      await showProblem(context, error);
+    }
+  }
+
+  Widget _toReview(BuildContext context, List<Wish> wishes) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Was it worth it?', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      RuledCard(
+        children: [
+          for (final wish in wishes)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ListTile(
+                  title: Text(
+                    wish.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    '${money(wish.paid ?? wish.price, _currency)} · '
+                    'bought ${dayLabel(wish.boughtOn!)}',
+                  ),
+                  trailing: const Icon(AppIcons.caretRight),
+                  onTap: () => _open(context, wish),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: WorthChoice(
+                    selected: null,
+                    onChanged: (worth) => _answer(context, wish, worth),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _review(BuildContext context, PurchaseReview review) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            review.answered == 1
+                ? '${review.worthIt} of 1 purchase was worth it'
+                : '${review.worthIt} of ${review.answered} purchases were '
+                      'worth it',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if (review.regretted > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${money(review.regretted, _currency)} spent on things that '
+              'were not',
+            ),
+          ],
+          if (review.mood case final mood?) ...[
+            const SizedBox(height: 8),
+            Text(
+              'You regret ${mood.regrets} of the ${mood.answered} things you '
+              'added when you felt ${mood.mood.label.toLowerCase()}',
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 
   Widget _unspent(BuildContext context, int amount) => Card(
     child: Padding(
@@ -180,16 +285,16 @@ class WishlistScreen extends StatelessWidget {
                     verdict == WishVerdict.fits
                         ? 'Fits this month'
                         : 'Better to wait',
+                  if (wish.worth case final worth?)
+                    switch (worth) {
+                      WishWorth.yes => 'Worth it',
+                      WishWorth.unsure => 'Not sure',
+                      WishWorth.no => 'Not worth it',
+                    },
                 ].join(' · '),
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      WishScreen(presenters: presenters, wishId: wish.id),
-                ),
-              ),
+              trailing: const Icon(AppIcons.caretRight),
+              onTap: () => _open(context, wish),
             ),
         ],
       ),

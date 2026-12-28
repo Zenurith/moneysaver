@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../features/money_accounts/model/money_account.dart';
 import 'choice_pill.dart';
 
 IconData moneyAccountIcon(MoneyAccountKind kind) => switch (kind) {
-  MoneyAccountKind.bank => Icons.account_balance_rounded,
-  MoneyAccountKind.cash => Icons.payments_rounded,
-  MoneyAccountKind.ewallet => Icons.phone_android_rounded,
+  MoneyAccountKind.bank => AppIcons.bankFill,
+  MoneyAccountKind.cash => AppIcons.moneyFill,
+  MoneyAccountKind.ewallet => AppIcons.deviceMobileFill,
 };
 
 /// The user's money accounts as buttons.

@@ -26,6 +26,10 @@ class FakeWishlistRepository implements WishlistRepository {
     DateTime? addedOn,
     String reason = '',
     WishStatus status = WishStatus.waiting,
+    WishMood? mood,
+    DateTime? boughtOn,
+    int? paid,
+    WishWorth? worth,
   }) => wishes[id] = Wish(
     id: id,
     name: id,
@@ -35,14 +39,21 @@ class FakeWishlistRepository implements WishlistRepository {
     addedOn: addedOn ?? DateTime(2026, 12, 17),
     waitDays: 7,
     status: status,
+    mood: mood,
+    boughtOn: boughtOn,
+    paid: paid,
+    worth: worth,
   );
 
   void _store(
     String id,
     WishDraft draft,
-    DateTime addedOn, [
+    DateTime addedOn, {
     WishStatus status = WishStatus.waiting,
-  ]) => wishes[id] = Wish(
+    DateTime? boughtOn,
+    int? paid,
+    WishWorth? worth,
+  }) => wishes[id] = Wish(
     id: id,
     name: draft.name,
     price: draft.price,
@@ -51,9 +62,19 @@ class FakeWishlistRepository implements WishlistRepository {
     addedOn: addedOn,
     waitDays: draft.waitDays,
     status: status,
+    mood: draft.mood,
+    boughtOn: boughtOn,
+    paid: paid,
+    worth: worth,
   );
 
-  void _decide(String id, WishStatus status) {
+  void _decide(
+    String id,
+    WishStatus status, {
+    DateTime? boughtOn,
+    int? paid,
+    WishWorth? worth,
+  }) {
     final wish = wishes[id]!;
     _store(
       id,
@@ -63,9 +84,13 @@ class FakeWishlistRepository implements WishlistRepository {
         reason: wish.reason,
         kind: wish.kind,
         waitDays: wish.waitDays,
+        mood: wish.mood,
       ),
       wish.addedOn,
-      status,
+      status: status,
+      boughtOn: boughtOn ?? wish.boughtOn,
+      paid: paid ?? wish.paid,
+      worth: worth,
     );
   }
 
@@ -99,6 +124,10 @@ class FakeWishlistRepository implements WishlistRepository {
       _change('skip $id', () => _decide(id, WishStatus.skipped));
 
   @override
+  Future<void> review(String id, WishWorth worth) =>
+      _change('review $id', () => _decide(id, WishStatus.bought, worth: worth));
+
+  @override
   Future<void> buy(
     String transactionId,
     String id, {
@@ -122,6 +151,6 @@ class FakeWishlistRepository implements WishlistRepository {
         moneyAccountId: moneyAccountId,
       ),
     );
-    _decide(id, WishStatus.bought);
+    _decide(id, WishStatus.bought, boughtOn: boughtOn, paid: amount);
   });
 }

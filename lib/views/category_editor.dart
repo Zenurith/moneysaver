@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/category_style.dart';
 import '../core/view/presenter_builder.dart';
@@ -141,7 +142,7 @@ class _CategoryEditorState extends State<CategoryEditor> {
                         backgroundColor: categoryColor(context, hex),
                         child: _color == hex
                             ? Icon(
-                                Icons.check_rounded,
+                                AppIcons.check,
                                 size: 18,
                                 color: context.colors.canvas,
                               )

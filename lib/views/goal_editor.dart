@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/savings/model/savings_goal.dart';
 import '../models/finance.dart';
@@ -140,7 +141,7 @@ class _GoalEditorState extends State<GoalEditor> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                      icon: const Icon(AppIcons.calendarBlank, size: 18),
                       label: Text(switch (_date) {
                         final date? => dayLabel(date),
                         null => 'Target date (optional)',
@@ -151,7 +152,7 @@ class _GoalEditorState extends State<GoalEditor> {
                     IconButton(
                       tooltip: 'Remove date',
                       onPressed: () => setState(() => _date = null),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(AppIcons.x),
                     ),
                 ],
               ),

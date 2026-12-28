@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../features/money_accounts/presenter/money_account_presenter.dart';
 import '../models/finance.dart';
 
@@ -31,10 +32,10 @@ class MoneyAccountsCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     child: ListTile(
-      leading: const Icon(Icons.account_balance_wallet_rounded),
+      leading: const Icon(AppIcons.walletFill),
       title: const Text('Money accounts'),
       subtitle: Text(_message),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(AppIcons.caretRight),
       onTap: onTap,
     ),
   );

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/category_style.dart';
 import '../features/budgets/model/budget.dart';
@@ -29,17 +30,17 @@ class BudgetCard extends StatelessWidget {
     final (color, icon, message) = switch (progress.status) {
       BudgetStatus.onTrack => (
         context.colors.positive,
-        Icons.check_circle_outline_rounded,
+        AppIcons.checkCircle,
         '$amount left',
       ),
       BudgetStatus.nearLimit => (
         context.colors.warning,
-        Icons.warning_amber_rounded,
+        AppIcons.warning,
         progress.left == 0 ? 'Limit reached' : 'Close to limit: $amount left',
       ),
       BudgetStatus.over => (
         Theme.of(context).colorScheme.error,
-        Icons.error_outline_rounded,
+        AppIcons.warningCircle,
         'Over by $amount',
       ),
     };
@@ -56,7 +57,7 @@ class BudgetCard extends StatelessWidget {
                 children: [
                   Icon(
                     overall
-                        ? Icons.account_balance_wallet_rounded
+                        ? AppIcons.walletFill
                         : categoryIcon(category?.icon ?? ''),
                     size: 20,
                     color: overall

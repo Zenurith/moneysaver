@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -70,7 +71,7 @@ class MoneyAccountScreen extends StatelessWidget {
               IconButton(
                 tooltip: 'Edit account',
                 onPressed: () => _edit(context, account),
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(AppIcons.pencilSimple),
               ),
           ],
         ),
@@ -78,7 +79,7 @@ class MoneyAccountScreen extends StatelessWidget {
           child: account == null
               ? const Center(
                   child: EmptyState(
-                    icon: Icons.account_balance_wallet_rounded,
+                    icon: AppIcons.walletFill,
                     title: 'Not found',
                     message: 'This account no longer exists.',
                   ),
@@ -154,7 +155,7 @@ class MoneyAccountScreen extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () =>
                   showMoneyTransferEditor(context, presenters, from: account),
-              icon: const Icon(Icons.swap_horiz_rounded),
+              icon: const Icon(AppIcons.arrowsLeftRight),
               label: const Text('Move money'),
             ),
             const SizedBox(height: 8),
@@ -162,7 +163,7 @@ class MoneyAccountScreen extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () =>
                 showMoneyCorrectionEditor(context, presenters, account),
-            icon: const Icon(Icons.tune_rounded),
+            icon: const Icon(AppIcons.slidersHorizontal),
             label: const Text('Correct the balance'),
           ),
         ],
@@ -239,11 +240,11 @@ class MoneyAccountScreen extends StatelessWidget {
         category?.name ?? 'Category',
       ),
       RecordKind.transfer => (
-        const _RecordIcon(Icons.swap_horiz_rounded),
+        const _RecordIcon(AppIcons.arrowsLeftRight),
         record.amount > 0 ? 'From $other' : 'To $other',
       ),
       RecordKind.correction => (
-        const _RecordIcon(Icons.tune_rounded),
+        const _RecordIcon(AppIcons.slidersHorizontal),
         'Balance corrected',
       ),
     };

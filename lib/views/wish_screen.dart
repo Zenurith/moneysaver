@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -10,6 +11,7 @@ import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/show_problem.dart';
 import '../widgets/wish_impact_card.dart';
+import '../widgets/worth_choice.dart';
 import 'reminders_screen.dart';
 import 'wish_editor.dart';
 import 'wish_purchase_editor.dart';
@@ -58,6 +60,11 @@ class WishScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _review(BuildContext context, Wish wish, WishWorth worth) async {
+    final saved = await _presenter.review(wish.id, worth);
+    if (!saved && context.mounted) await _showError(context);
+  }
+
   Future<void> _showError(BuildContext context) async {
     final error = _presenter.state.error;
     if (error != null) await showProblem(context, error);
@@ -76,7 +83,7 @@ class WishScreen extends StatelessWidget {
               IconButton(
                 tooltip: 'Edit item',
                 onPressed: () => showWishEditor(context, presenters, wish),
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(AppIcons.pencilSimple),
               ),
           ],
         ),
@@ -112,50 +119,66 @@ class WishScreen extends StatelessWidget {
     },
   );
 
-  List<Widget> _content(BuildContext context, WishlistState state, Wish wish) =>
-      [
-        _summary(context, wish),
-        if (wish.status == WishStatus.waiting) ...[
-          const SizedBox(height: 12),
-          PresenterBuilder(
-            presenter: presenters.monthMoney,
-            builder: (context, month) => WishImpactCard(
-              state: month,
-              price: wish.price,
-              currency: _currency,
-              onRetry: presenters.monthMoney.reload,
-            ),
-          ),
-        ],
-        if (wish.stage(_presenter.today) == WishStage.waiting) _remindMe(),
-        if (wish.stage(_presenter.today) == WishStage.ready) ...[
-          const SizedBox(height: 24),
-          Text(
-            'Do you still want it?',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: state.saving ? null : () => _skip(context, wish),
-            child: const Text('Skip it'),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: state.saving
-                ? null
-                : () => showWishPurchaseEditor(context, presenters, wish),
-            child: const Text('Buy it'),
-          ),
-        ],
-        const SizedBox(height: 16),
-        TextButton(
-          onPressed: state.saving ? null : () => _delete(context, wish),
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
-          child: const Text('Delete item'),
+  List<Widget> _content(
+    BuildContext context,
+    WishlistState state,
+    Wish wish,
+  ) => [
+    _summary(context, wish),
+    if (wish.status == WishStatus.waiting) ...[
+      const SizedBox(height: 12),
+      PresenterBuilder(
+        presenter: presenters.monthMoney,
+        builder: (context, month) => WishImpactCard(
+          state: month,
+          price: wish.price,
+          currency: _currency,
+          onRetry: presenters.monthMoney.reload,
         ),
-      ];
+      ),
+    ],
+    if (wish.stage(_presenter.today) == WishStage.waiting) _remindMe(),
+    if (wish.stage(_presenter.today) == WishStage.ready) ...[
+      const SizedBox(height: 24),
+      Text(
+        'Do you still want it?',
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+      if (wish.mood case final mood?) ...[
+        const SizedBox(height: 4),
+        Text('You felt ${mood.label.toLowerCase()} when you added this.'),
+      ],
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: state.saving ? null : () => _skip(context, wish),
+        child: const Text('Skip it'),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        onPressed: state.saving
+            ? null
+            : () => showWishPurchaseEditor(context, presenters, wish),
+        child: const Text('Buy it'),
+      ),
+    ],
+    if (wish.status == WishStatus.bought) ...[
+      const SizedBox(height: 24),
+      Text('Was it worth it?', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 12),
+      WorthChoice(
+        selected: wish.worth,
+        onChanged: (worth) => _review(context, wish, worth),
+      ),
+    ],
+    const SizedBox(height: 16),
+    TextButton(
+      onPressed: state.saving ? null : () => _delete(context, wish),
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.error,
+      ),
+      child: const Text('Delete item'),
+    ),
+  ];
 
   /// Offers reminders to users who have them off, where they can work.
   Widget _remindMe() => PresenterBuilder(
@@ -173,7 +196,7 @@ class WishScreen extends StatelessWidget {
                       RemindersScreen(presenter: presenters.reminders),
                 ),
               ),
-              icon: const Icon(Icons.notifications_outlined, size: 18),
+              icon: const Icon(AppIcons.bell, size: 18),
               label: const Text('Remind me when the wait is over'),
             ),
           ),
@@ -185,24 +208,16 @@ class WishScreen extends StatelessWidget {
     final (color, icon, message) = switch (wish.stage(_presenter.today)) {
       WishStage.ready => (
         colors.positive,
-        Icons.check_circle_outline_rounded,
+        AppIcons.checkCircle,
         'The wait is over',
       ),
       WishStage.waiting => (
         colors.warning,
-        Icons.schedule_rounded,
+        AppIcons.clock,
         'Decide from ${dayLabel(wish.readyOn)}',
       ),
-      WishStage.bought => (
-        colors.mutedInk,
-        Icons.shopping_bag_outlined,
-        'Bought',
-      ),
-      WishStage.skipped => (
-        colors.positive,
-        Icons.check_circle_outline_rounded,
-        'Skipped',
-      ),
+      WishStage.bought => (colors.mutedInk, AppIcons.shoppingBag, 'Bought'),
+      WishStage.skipped => (colors.positive, AppIcons.checkCircle, 'Skipped'),
     };
     return Card(
       child: Padding(

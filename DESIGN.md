@@ -314,7 +314,7 @@ Everything is flat. There are no shadows, gradients or blur, and surfaces are no
 - **Buttons, choices and the selected tab** are pills.
 - **Progress bars** are 4px thick with 2px corners. Chart bars have 4px corners at the top only.
 - **Category badges** are 36px circles in a 12% tint of the category's colour.
-- **Icons** are from the rounded Material set.
+- **Icons** are from [Phosphor](https://icon-sets.iconify.design/ph/), in `AppIcons`. Bold outlines are for actions, arrows and status, such as add, edit and "on track". Solid ones (`Fill`) are for things, such as categories, tabs and cards, and for the risk level.
 
 ## Components
 

@@ -9,6 +9,29 @@ enum WishKind {
   const WishKind(this.label);
 }
 
+/// How the user felt when adding an item. The names are stored in the database.
+enum WishMood {
+  happy('Happy'),
+  excited('Excited'),
+  calm('Calm'),
+  bored('Bored'),
+  stressed('Stressed'),
+  sad('Sad');
+
+  final String label;
+  const WishMood(this.label);
+}
+
+/// The answer to "Was it worth it?". The names are stored in the database.
+enum WishWorth {
+  yes('Yes'),
+  unsure('Not sure'),
+  no('No');
+
+  final String label;
+  const WishWorth(this.label);
+}
+
 /// The names are stored in the database.
 enum WishStatus { waiting, bought, skipped }
 
@@ -17,6 +40,9 @@ enum WishStage { ready, waiting, bought, skipped }
 
 /// Something the user waits for before deciding to buy or skip it.
 class Wish {
+  /// How long after buying it the user is asked whether it was worth it.
+  static const reviewDays = 14;
+
   final String id, name, reason;
 
   /// Minor units.
@@ -25,6 +51,15 @@ class Wish {
   final DateTime addedOn;
   final int waitDays;
   final WishStatus status;
+  final WishMood? mood;
+
+  /// Null unless bought. Also null when bought before the app kept the day and
+  /// its transaction was deleted.
+  final DateTime? boughtOn;
+
+  /// Minor units, from its transaction. Null when that was deleted.
+  final int? paid;
+  final WishWorth? worth;
   const Wish({
     required this.id,
     required this.name,
@@ -34,11 +69,27 @@ class Wish {
     required this.waitDays,
     this.reason = '',
     this.status = WishStatus.waiting,
+    this.mood,
+    this.boughtOn,
+    this.paid,
+    this.worth,
   });
 
   /// The first day the user can decide.
   DateTime get readyOn =>
       DateTime(addedOn.year, addedOn.month, addedOn.day + waitDays);
+
+  /// The day to ask whether it was worth it. Null when it is not asked, because
+  /// it was not bought, has an answer, or the day is unknown.
+  DateTime? get reviewOn {
+    final day = boughtOn;
+    if (status != WishStatus.bought || worth != null || day == null) {
+      return null;
+    }
+    return DateTime(day.year, day.month, day.day + reviewDays);
+  }
+
+  bool needsReview(DateTime today) => !(reviewOn?.isAfter(today) ?? true);
 
   WishStage stage(DateTime today) => switch (status) {
     WishStatus.bought => WishStage.bought,
@@ -53,12 +104,14 @@ class WishDraft {
   final int price;
   final WishKind kind;
   final int waitDays;
+  final WishMood? mood;
   const WishDraft({
     required this.name,
     required this.price,
     required this.kind,
     required this.waitDays,
     this.reason = '',
+    this.mood,
   });
 }
 

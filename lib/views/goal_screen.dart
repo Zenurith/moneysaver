@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
 import '../core/presentation/presenter.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/savings/model/savings_goal.dart';
@@ -92,7 +93,7 @@ class _GoalScreenState extends State<GoalScreen> {
               IconButton(
                 tooltip: 'Edit goal',
                 onPressed: () => _edit(context, goal),
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(AppIcons.pencilSimple),
               ),
           ],
         ),
@@ -131,7 +132,7 @@ class _GoalScreenState extends State<GoalScreen> {
     FilledButton.icon(
       onPressed: () =>
           showSavingsEntryEditor(context, presenters, SavingsType.deposit),
-      icon: const Icon(Icons.add_rounded),
+      icon: const Icon(AppIcons.plus),
       label: const Text('Add money'),
     ),
     const SizedBox(height: 8),
@@ -143,7 +144,7 @@ class _GoalScreenState extends State<GoalScreen> {
               presenters,
               SavingsType.withdrawal,
             ),
-      icon: const Icon(Icons.remove_rounded),
+      icon: const Icon(AppIcons.minus),
       label: const Text('Take money out'),
     ),
     const SizedBox(height: 24),
@@ -177,7 +178,7 @@ class _GoalScreenState extends State<GoalScreen> {
                   onPressed: state.saving
                       ? null
                       : () => _deleteEntry(context, entry),
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const Icon(AppIcons.trash),
                 ),
               ),
           ],

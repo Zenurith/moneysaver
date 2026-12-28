@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../features/auth/model/auth_input_rules.dart';
 
 /// Password input with a show or hide button. [isNew] applies the rules for
@@ -37,9 +38,7 @@ class _PasswordFieldState extends State<PasswordField> {
       suffixIcon: IconButton(
         tooltip: _obscure ? 'Show password' : 'Hide password',
         onPressed: () => setState(() => _obscure = !_obscure),
-        icon: Icon(
-          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-        ),
+        icon: Icon(_obscure ? AppIcons.eye : AppIcons.eyeSlash),
       ),
     ),
     validator: widget.isNew

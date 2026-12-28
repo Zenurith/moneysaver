@@ -27,7 +27,8 @@ class SupabaseWishlistRepository implements WishlistRepository {
     () async =>
         (await _items
                 .select(
-                  'id, name, price, reason, kind, added_on, wait_days, status',
+                  'id, name, price, reason, kind, added_on, wait_days, status, '
+                  'mood, bought_on, worth, transactions(amount)',
                 )
                 .order('created_at', ascending: true))
             .map(_wish)
@@ -74,6 +75,19 @@ class SupabaseWishlistRepository implements WishlistRepository {
   );
 
   @override
+  Future<void> review(String id, WishWorth worth) => guardSupabase(
+    () async => await _items
+        .update({'worth': worth.name})
+        .eq('id', id)
+        .eq('status', WishStatus.bought.name)
+        .select('id')
+        .single(),
+    messages: const {
+      'PGRST116': 'This item no longer exists. Refresh and check it.',
+    },
+  );
+
+  @override
   Future<void> buy(
     String transactionId,
     String id, {
@@ -96,12 +110,13 @@ class SupabaseWishlistRepository implements WishlistRepository {
     messages: _messages,
   );
 
-  static Map<String, Object> _row(WishDraft draft) => {
+  static Map<String, Object?> _row(WishDraft draft) => {
     'name': draft.name,
     'price': draft.price,
     'reason': draft.reason,
     'kind': draft.kind.name,
     'wait_days': draft.waitDays,
+    'mood': draft.mood?.name,
   };
 
   static Wish _wish(Map<String, dynamic> row) => Wish(
@@ -113,5 +128,13 @@ class SupabaseWishlistRepository implements WishlistRepository {
     addedOn: DateTime.parse(row['added_on'] as String),
     waitDays: row['wait_days'] as int,
     status: WishStatus.values.byName(row['status'] as String),
+    mood: WishMood.values.asNameMap()[row['mood']],
+    boughtOn: switch (row['bought_on']) {
+      final String day => DateTime.parse(day),
+      _ => null,
+    },
+    // Null when its transaction was deleted.
+    paid: (row['transactions'] as Map<String, dynamic>?)?['amount'] as int?,
+    worth: WishWorth.values.asNameMap()[row['worth']],
   );
 }

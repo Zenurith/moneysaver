@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/bills/model/bill.dart';
 import '../features/debts/model/debt.dart';
@@ -491,7 +492,7 @@ class _DebtEditorState extends State<DebtEditor> {
             children: [
               OutlinedButton.icon(
                 onPressed: () => _pickDueDate(field),
-                icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                icon: const Icon(AppIcons.calendarBlank, size: 18),
                 label: Text(switch (_dueDate) {
                   final date? => 'Due ${dayLabel(date)}',
                   null => 'Choose the next due date',

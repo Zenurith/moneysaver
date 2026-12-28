@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/motion.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/categories/model/category.dart';
@@ -46,7 +47,7 @@ class OverviewTab extends StatelessWidget {
     floatingActionButton: FloatingActionButton.extended(
       heroTag: null,
       onPressed: () => showTransactionEditor(context, presenters),
-      icon: const Icon(Icons.add_rounded),
+      icon: const Icon(AppIcons.plus),
       label: const Text('Add transaction'),
     ),
     body: PresenterBuilder(
@@ -119,7 +120,7 @@ class OverviewTab extends StatelessWidget {
           context,
           state,
           EmptyState(
-            icon: Icons.grid_view_rounded,
+            icon: AppIcons.squaresFourFill,
             title: 'Nothing to show yet',
             message:
                 'Nothing recorded for '
@@ -245,10 +246,10 @@ class OverviewTab extends StatelessWidget {
   Widget _affordability(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     child: ListTile(
-      leading: const Icon(Icons.calculate_rounded),
+      leading: const Icon(AppIcons.calculatorFill),
       title: const Text('Can I afford it?'),
       subtitle: const Text('Check a new loan or instalment'),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(AppIcons.caretRight),
       onTap: () {
         presenters.affordability.open();
         Navigator.push(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../features/csv_import/model/import_review.dart';
@@ -179,7 +180,7 @@ class _CsvReviewViewState extends State<CsvReviewView> {
       ),
       const SizedBox(height: 8),
       StatusLine(
-        icon: Icons.info_outline_rounded,
+        icon: AppIcons.info,
         color: context.colors.mutedInk,
         text:
             'Switch off money moved between your own accounts and card '

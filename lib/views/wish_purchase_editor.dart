@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/wishlist/model/wish.dart';
@@ -182,11 +183,7 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
           liveRegion: true,
           child: Row(
             children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                size: 20,
-                color: context.colors.warning,
-              ),
+              Icon(AppIcons.warning, size: 20, color: context.colors.warning),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

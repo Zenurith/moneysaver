@@ -1,23 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_icons.dart';
 import 'app_theme.dart';
 
 /// Icon names stored in the database. Never rename a key that is in use.
 const categoryIcons = <String, ({String label, IconData icon})>{
-  'category': (label: 'General', icon: Icons.category_rounded),
-  'food': (label: 'Food', icon: Icons.restaurant_rounded),
-  'transport': (label: 'Transport', icon: Icons.directions_bus_rounded),
-  'shopping': (label: 'Shopping', icon: Icons.shopping_bag_rounded),
-  'bills': (label: 'Bills', icon: Icons.receipt_long_rounded),
-  'home': (label: 'Home', icon: Icons.home_rounded),
-  'health': (label: 'Health', icon: Icons.favorite_rounded),
-  'entertainment': (label: 'Entertainment', icon: Icons.movie_rounded),
-  'education': (label: 'Education', icon: Icons.school_rounded),
-  'travel': (label: 'Travel', icon: Icons.flight_rounded),
-  'gift': (label: 'Gifts', icon: Icons.card_giftcard_rounded),
-  'pets': (label: 'Pets', icon: Icons.pets_rounded),
-  'salary': (label: 'Salary', icon: Icons.work_rounded),
-  'savings': (label: 'Savings', icon: Icons.savings_rounded),
+  'category': (label: 'General', icon: AppIcons.shapesFill),
+  'food': (label: 'Food', icon: AppIcons.forkKnifeFill),
+  'transport': (label: 'Transport', icon: AppIcons.busFill),
+  'shopping': (label: 'Shopping', icon: AppIcons.shoppingBagFill),
+  'bills': (label: 'Bills', icon: AppIcons.receiptFill),
+  'home': (label: 'Home', icon: AppIcons.houseFill),
+  'health': (label: 'Health', icon: AppIcons.firstAidKitFill),
+  'entertainment': (label: 'Entertainment', icon: AppIcons.filmSlateFill),
+  'education': (label: 'Education', icon: AppIcons.graduationCapFill),
+  'travel': (label: 'Travel', icon: AppIcons.airplaneTiltFill),
+  'gift': (label: 'Gifts', icon: AppIcons.giftFill),
+  'pets': (label: 'Pets', icon: AppIcons.pawPrintFill),
+  'salary': (label: 'Salary', icon: AppIcons.briefcaseFill),
+  'savings': (label: 'Savings', icon: AppIcons.piggyBankFill),
 };
 
 const categoryColors = <String, String>{

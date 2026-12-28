@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../features/csv_import/model/csv_values.dart';
@@ -241,7 +242,7 @@ class CsvRowTile extends StatelessWidget {
           ?category,
         ].join('\n'),
       ),
-      trailing: onTap == null ? null : const Icon(Icons.edit_outlined),
+      trailing: onTap == null ? null : const Icon(AppIcons.pencilSimple),
       onTap: onTap,
     );
   }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../features/savings/presenter/savings_presenter.dart';
 import '../models/finance.dart';
@@ -24,7 +25,7 @@ class SavingsCard extends StatelessWidget {
       color: colors.savingsFill,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        leading: Icon(Icons.savings_rounded, color: colors.onSavings),
+        leading: Icon(AppIcons.piggyBankFill, color: colors.onSavings),
         title: Text('Savings goals', style: TextStyle(color: colors.onSavings)),
         subtitle: Text(
           goals == null
@@ -37,7 +38,7 @@ class SavingsCard extends StatelessWidget {
                     '${goals.length} ${goals.length == 1 ? 'goal' : 'goals'}',
           style: TextStyle(color: colors.onSavings),
         ),
-        trailing: Icon(Icons.chevron_right_rounded, color: colors.onSavings),
+        trailing: Icon(AppIcons.caretRight, color: colors.onSavings),
         onTap: onTap,
       ),
     );

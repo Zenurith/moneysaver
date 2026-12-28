@@ -82,6 +82,23 @@ void main() {
     expect(effects.single, isA<DataChanged>());
   });
 
+  test('keeps the mood, the day and the answer, which can change', () async {
+    repository.put('sofa', mood: WishMood.sad);
+    await presenter.reload();
+    await buy(presenter.state.find('sofa')!);
+    effects.clear();
+    expect(await presenter.review('sofa', WishWorth.no), isTrue);
+    expect(await presenter.review('sofa', WishWorth.yes), isTrue);
+    await pumpEventQueue();
+    final sofa = presenter.state.find('sofa')!;
+    expect((sofa.mood, sofa.worth), (WishMood.sad, WishWorth.yes));
+    expect((sofa.boughtOn, sofa.paid), (today, 8000));
+    expect(effects, isEmpty);
+    repository.changeError = const AppFailure('offline');
+    expect(await presenter.review('sofa', WishWorth.no), isFalse);
+    expect(presenter.state.error, 'offline');
+  });
+
   test('nothing can be decided before the wait is over', () async {
     repository.put('new', addedOn: DateTime(2026, 12, 18));
     await presenter.reload();

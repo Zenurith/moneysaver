@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -75,7 +76,7 @@ class DeletedTransactionsScreen extends StatelessWidget {
               IconButton(
                 tooltip: 'Delete all for good',
                 onPressed: state.saving ? null : () => _eraseAll(context),
-                icon: const Icon(Icons.delete_sweep_outlined),
+                icon: const Icon(AppIcons.trash),
               ),
           ],
         ),
@@ -130,7 +131,7 @@ class DeletedTransactionsScreen extends StatelessWidget {
       if (state.items case final items?)
         items.isEmpty
             ? const EmptyState(
-                icon: Icons.delete_outline_rounded,
+                icon: AppIcons.trash,
                 title: 'Nothing here',
                 message:
                     'A transaction you delete stays here for '

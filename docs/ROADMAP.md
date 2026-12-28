@@ -26,7 +26,9 @@ Ideas for after version 1.
 - [x] Savings goals: a target, an optional date, and money added or taken out. Separate from spending.
 - [x] Wishlist: wait 3, 7 or 30 days, then buy an item as a transaction or skip it, with a total of the money not spent.
 - [x] Wishlist reminders and facts: a reminder when a wait ends, and what an item means for this month's money and budgets.
-- [ ] Wishlist extras: mood when adding an item, "Was it worth it?" after buying, and funding goals from it
+- [ ] Wishlist extras, one at a time:
+  - [ ] Mood when adding an item, and "Was it worth it?" 14 days after buying. The app and the database are done. Remaining: try it on the phone.
+  - [ ] Saving for an item with its own goal: the target follows the price, money saved before this month counts for "Fits this month", and buying or skipping offers to delete the goal
 - [x] Bills and commitments: due dates that repeat, paying a bill as a transaction, and undo
 - [x] Money accounts: balances for bank, cash and e-wallet, an optional account on transactions, bills and wishlist purchases, and moving money between them
 - [x] Correcting the balance of a money account to match the real one, with an undo
@@ -47,13 +49,13 @@ Ideas for after version 1.
   - [x] A Supabase Edge Function that holds the Gemini key, checks who is signed in and limits requests per day
   - [x] Gemini's advice on the result, tried on the phone. It asks for consent, and is sent only percentages and the risk level, never amounts or names. Ready-made questions first, no free typing. Before real users, move to Gemini's paid tier, because Google may use and read what the free tier receives
 - [x] CSV import: transactions from a bank, a spreadsheet or the app's own export, checked before saving and undone as a whole.
-- [ ] Records, one at a time:
+- [x] Records, one at a time:
   - [x] A page for each money account with its history by month, like a bank statement. Tried on the phone.
-  - [ ] Getting back a deleted transaction: an Undo button, and a list of those deleted in the last 30 days. The app and the database are done. Remaining: try it on the phone.
+  - [x] Getting back a deleted transaction: an Undo button, and a list of those deleted in the last 30 days. Tried on the phone.
 - [x] Data export: saving transactions as a CSV file
-- [ ] Password reset (paused on 24 December 2026): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
+- [ ] Password reset (skipped for now on 28 December 2026, because only the owner uses the app): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
 - [x] Account deletion, confirmed with the password
 - [x] Dark mode: follows the phone, or set to light or dark in Settings
 - [x] Quicker entry: most used categories and recent days in one tap, and a celebration when a savings goal is reached
-- [ ] Email confirmation by code, instead of a link to `localhost:3000`
+- [ ] Email confirmation by code, instead of a link to `localhost:3000`. Skipped for now, to be done together with password reset. Suggested sender: a new Gmail account only for the app.
 - [ ] Offline sync, wishlist chat, reading transactions from typed text

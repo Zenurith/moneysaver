@@ -24,6 +24,27 @@ void main() {
     expect(wish(status: WishStatus.skipped).stage(today), WishStage.skipped);
   });
 
+  test('asks 14 days after buying, once, and only when the day is known', () {
+    Wish bought({DateTime? on, WishWorth? worth}) => Wish(
+      id: 'a',
+      name: 'Chair',
+      price: 100,
+      kind: WishKind.want,
+      addedOn: DateTime(2026, 12),
+      waitDays: 7,
+      status: WishStatus.bought,
+      boughtOn: on,
+      worth: worth,
+    );
+    final day = DateTime(2026, 12, 20), due = DateTime(2027, 1, 3);
+    expect(bought(on: day).reviewOn, due);
+    expect(bought(on: day).needsReview(DateTime(2027, 1, 2)), isFalse);
+    expect(bought(on: day).needsReview(due), isTrue);
+    expect(bought(on: day, worth: WishWorth.no).needsReview(due), isFalse);
+    expect(bought().needsReview(due), isFalse);
+    expect(wish().needsReview(due), isFalse);
+  });
+
   test('only skipped items count as unspent', () {
     expect(
       unspentTotal([

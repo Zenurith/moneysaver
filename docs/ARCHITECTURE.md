@@ -70,7 +70,7 @@ Tests mirror these paths under `test/`.
 ## Reminders
 
 - `DeviceReminderRepository` schedules notifications on the phone, on Android and iPhone only. There is no server.
-- `ReminderPresenter` follows the bills and the wishlist, under one switch and time. It waits for both to load, but a wishlist that fails to load does not hold back the bills. A wishlist item gets one reminder, on the day its wait is over. Any change schedules the current ones in place of the earlier ones, and signing out clears them.
+- `ReminderPresenter` follows the bills and the wishlist, under one switch and time. It waits for both to load, but a wishlist that fails to load does not hold back the bills. A wishlist item gets one reminder on the day its wait is over, and one 14 days after it is bought unless it has an answer. Any change schedules the current ones in place of the earlier ones, and signing out clears them.
 - Android may deliver up to an hour late, so a reminder can still be waiting after its time. The phone is asked what is waiting, and one from today that is still wanted is left alone. Cancelling it would lose it, because its time has passed.
 - Reminders that are still right are left alone, because Android's list of them is written again with every change. Once a day, and in another time zone, everything is scheduled again. This restores alarms that Android dropped when the app was forced to stop.
 - Overdue bills share one reminder a day, scheduled 30 days ahead and renewed whenever the app opens. At most 60 reminders wait at a time, because of an iPhone limit.
@@ -95,6 +95,8 @@ Tests mirror these paths under `test/`.
 - `MonthMoneyPresenter` loads the current month whichever month the tabs show, and only when the wishlist is opened.
 - What is left is income minus spending minus bills still due this month. A price above that, or one that breaks the budget for all spending, is "Better to wait". Without income recorded there is no verdict.
 - Items have no category until they are bought, so the category's budget is checked on the Buy form.
+- 14 days after buying, `Wish.needsReview()` puts the item at the top of the wishlist to ask if it was worth it. `buy_wishlist_item()` keeps the day on the item, so it outlasts the transaction.
+- `PurchaseReview` sums up the answers in the app, without AI. Regrets count what was paid, or the item's price when its transaction is gone. A mood is named only with 3 answers and 2 regrets.
 
 ## Cash forecast
 
@@ -154,6 +156,7 @@ Tests mirror these paths under `test/`.
 - **Material import:** `package:material_ui/material_ui.dart`.
 - **Look:** described in [`DESIGN.md`](../DESIGN.md): colours, type, spacing, shapes, components and motion. Read it before building or changing a screen, and update it when the look changes.
 - **Theme:** in `core/view/app_theme.dart`. Read colours with `context.colors`, never as fixed values, so they follow light and dark mode. Use `displayStyle()` for huge text, and `pagePadding()` on screens opened on top of home. Category icons and colours are in `core/view/category_style.dart`. The font files in `assets/fonts/` have small changes described there.
+- **Icons:** use `AppIcons`, not `Icons`. To add one, put its name in `tool/build_icons.py` and run it. It makes both the font in `assets/icons/` and `core/view/app_icons.dart`, so never edit those by hand.
 - **Light and dark:** `AppearancePresenter` holds the choice of System, Light or Dark, kept on the device and not per account. It loads before the first frame.
 - **Motion:** get durations from `motion()`, which is zero when the phone reduces motion.
 - **Choices:** use `ChoicePill` when a few options cover most uses. `CategoryChoice` puts the most used categories first, from `RecentChoicesPresenter`, which counts the latest 100 transactions.

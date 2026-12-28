@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -57,7 +58,7 @@ class BillScreen extends StatelessWidget {
               IconButton(
                 tooltip: 'Edit bill',
                 onPressed: () => _edit(context, bill),
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(AppIcons.pencilSimple),
               ),
           ],
         ),
@@ -83,7 +84,7 @@ class BillScreen extends StatelessWidget {
       const SizedBox(height: 16),
       FilledButton.icon(
         onPressed: () => showBillPaymentEditor(context, presenters, bill),
-        icon: const Icon(Icons.check_rounded),
+        icon: const Icon(AppIcons.check),
         label: const Text('Mark as paid'),
       ),
     ],
@@ -149,27 +150,27 @@ class BillScreen extends StatelessWidget {
     final (color, icon, message) = switch (bill.status(_presenter.today)) {
       BillStatus.overdue => (
         Theme.of(context).colorScheme.error,
-        Icons.error_outline_rounded,
+        AppIcons.warningCircle,
         'Overdue since ${dayLabel(date!)}',
       ),
       BillStatus.dueSoon => (
         context.colors.warning,
-        Icons.schedule_rounded,
+        AppIcons.clock,
         'Due ${dayLabel(date!)}',
       ),
       BillStatus.later => (
         context.colors.positive,
-        Icons.schedule_rounded,
+        AppIcons.clock,
         'Due ${dayLabel(date!)}',
       ),
       BillStatus.paid => (
         context.colors.positive,
-        Icons.check_circle_outline_rounded,
+        AppIcons.checkCircle,
         'Paid',
       ),
       BillStatus.ended => (
         context.colors.mutedInk,
-        Icons.event_busy_rounded,
+        AppIcons.calendarX,
         'Ended. To start it again, edit it and choose a due date.',
       ),
     };

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../features/overview/model/month_summary.dart';
 import '../models/finance.dart';
@@ -94,9 +95,9 @@ class MonthCover extends StatelessWidget {
   Widget _lines(BuildContext context) => Column(
     children: [
       Divider(color: context.colors.coverLine),
-      _line(context, 'Income', Icons.south_west_rounded, summary.income),
+      _line(context, 'Income', AppIcons.arrowDownLeft, summary.income),
       Divider(color: context.colors.coverLine),
-      _line(context, 'Spending', Icons.north_east_rounded, summary.spending),
+      _line(context, 'Spending', AppIcons.arrowUpRight, summary.spending),
     ],
   );
 

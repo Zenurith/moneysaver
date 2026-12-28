@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../features/wishlist/model/wish.dart';
 import '../features/wishlist/presenter/wishlist_presenter.dart';
 import '../models/finance.dart';
@@ -39,10 +40,10 @@ class WishlistCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     child: ListTile(
-      leading: const Icon(Icons.favorite_rounded),
+      leading: const Icon(AppIcons.heartFill),
       title: const Text('Wishlist'),
       subtitle: Text(_message),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(AppIcons.caretRight),
       onTap: onTap,
     ),
   );

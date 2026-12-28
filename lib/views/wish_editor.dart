@@ -42,6 +42,7 @@ class _WishEditorState extends State<WishEditor> {
   );
   late final _reason = TextEditingController(text: widget.wish?.reason);
   late var _kind = widget.wish?.kind ?? WishKind.want;
+  late var _mood = widget.wish?.mood;
   late var _waitDays = widget.wish?.waitDays ?? 7;
 
   @override
@@ -61,6 +62,7 @@ class _WishEditorState extends State<WishEditor> {
         reason: _reason.text,
         kind: _kind,
         waitDays: _waitDays,
+        mood: _mood,
       ),
       wish: widget.wish,
     );
@@ -129,6 +131,26 @@ class _WishEditorState extends State<WishEditor> {
                     label: kind.label,
                     selected: _kind == kind,
                     onTap: () => setState(() => _kind = kind),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              widget.wish == null
+                  ? 'How do you feel right now? (optional)'
+                  : 'How did you feel when you added it? (optional)',
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final mood in WishMood.values)
+                  ChoicePill(
+                    label: mood.label,
+                    selected: _mood == mood,
+                    // A second tap takes it back.
+                    onTap: () =>
+                        setState(() => _mood = _mood == mood ? null : mood),
                   ),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/motion.dart';
 import '../core/view/page_padding.dart';
@@ -66,7 +67,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
           ? null
           : FloatingActionButton.extended(
               onPressed: () => showDebtEditor(context, widget.presenters),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(AppIcons.plus),
               label: const Text('Add debt'),
             ),
       body: SafeArea(
@@ -104,7 +105,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
           ),
       ] else if (debts.isEmpty)
         const EmptyState(
-          icon: Icons.trending_down_rounded,
+          icon: AppIcons.trendDown,
           title: 'No debts yet',
           message:
               'Add a loan, a card or money you owe someone to see when you '
@@ -197,7 +198,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
   }
 
   Widget _endless(Debt debt, {required bool withExtra}) => StatusLine(
-    icon: Icons.warning_amber_rounded,
+    icon: AppIcons.warning,
     color: context.colors.warning,
     text: withExtra
         ? '${debt.name} still does not end within 50 years.'
@@ -336,17 +337,17 @@ class _DebtsScreenState extends State<DebtsScreen> {
         style: _muted,
       ),
       UsualMonthLeaves(:final amount) when amount <= 0 => StatusLine(
-        icon: Icons.warning_amber_rounded,
+        icon: AppIcons.warning,
         color: colors.warning,
         text: 'Your month usually leaves nothing to spare.',
       ),
       UsualMonthLeaves(:final amount) when state.extra > amount => StatusLine(
-        icon: Icons.warning_amber_rounded,
+        icon: AppIcons.warning,
         color: colors.warning,
         text: 'More than your month usually leaves, about ${_money(amount)}.',
       ),
       UsualMonthLeaves(:final amount) when state.extra > 0 => StatusLine(
-        icon: Icons.check_circle_outline_rounded,
+        icon: AppIcons.checkCircle,
         color: colors.positive,
         text: 'Within what your month usually leaves, about ${_money(amount)}.',
       ),
@@ -382,7 +383,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
                   ),
               ],
             ),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(AppIcons.caretRight),
             onTap: () => _open(debt),
           ),
       ],

@@ -78,6 +78,9 @@ flutter:
   # https://flutter.dev/to/asset-from-package
 
   fonts:
+    - family: AppIcons
+      fonts:
+        - asset: assets/icons/AppIcons.ttf
     - family: League Spartan
       fonts:
         - asset: assets/fonts/LeagueSpartan-Regular.ttf

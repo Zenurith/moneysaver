@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/appearance/model/appearance_repository.dart';
 import '../widgets/ruled_card.dart';
@@ -27,19 +28,19 @@ class SettingsTab extends StatelessWidget {
           RuledCard(
             children: [
               ListTile(
-                leading: const Icon(Icons.person_outline_rounded),
+                leading: const Icon(AppIcons.userCircleFill),
                 title: Text(account.name),
                 subtitle: Text(account.email),
               ),
               ListTile(
-                leading: const Icon(Icons.payments_outlined),
+                leading: const Icon(AppIcons.coinsFill),
                 title: const Text('Currency'),
                 subtitle: Text(account.currency),
               ),
               ListTile(
-                leading: const Icon(Icons.category_outlined),
+                leading: const Icon(AppIcons.shapesFill),
                 title: const Text('Categories'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(AppIcons.caretRight),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute<void>(
@@ -51,9 +52,9 @@ class SettingsTab extends StatelessWidget {
               _appearance(),
               if (presenters.reminders.supported) _reminders(),
               ListTile(
-                leading: const Icon(Icons.file_open_outlined),
+                leading: const Icon(AppIcons.fileArrowDownFill),
                 title: const Text('Import transactions'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(AppIcons.caretRight),
                 onTap: () {
                   presenters.csvImport.open();
                   Navigator.push(
@@ -68,9 +69,9 @@ class SettingsTab extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.ios_share_rounded),
+                leading: const Icon(AppIcons.exportFill),
                 title: const Text('Export transactions'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(AppIcons.caretRight),
                 onTap: () {
                   presenters.export.setMonth(null);
                   Navigator.push(
@@ -85,9 +86,9 @@ class SettingsTab extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.restore_from_trash_outlined),
+                leading: const Icon(AppIcons.trashFill),
                 title: const Text('Recently deleted'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(AppIcons.caretRight),
                 onTap: () {
                   presenters.deletedTransactions.reload();
                   Navigator.push(
@@ -114,7 +115,7 @@ class SettingsTab extends StatelessWidget {
           const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: state.busy ? null : presenters.auth.signOut,
-            icon: const Icon(Icons.logout_rounded),
+            icon: const Icon(AppIcons.signOut),
             label: const Text('Sign out'),
           ),
           const SizedBox(height: 8),
@@ -147,7 +148,7 @@ class SettingsTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const ListTile(
-          leading: Icon(Icons.contrast_rounded),
+          leading: Icon(AppIcons.circleHalfFill),
           title: Text('Appearance'),
         ),
         Padding(
@@ -179,7 +180,7 @@ class SettingsTab extends StatelessWidget {
   Widget _reminders() => PresenterBuilder(
     presenter: presenters.reminders,
     builder: (context, state) => ListTile(
-      leading: const Icon(Icons.notifications_outlined),
+      leading: const Icon(AppIcons.bellFill),
       title: const Text('Reminders'),
       subtitle: Text(switch (state.settings) {
         null => 'Loading…',
@@ -188,7 +189,7 @@ class SettingsTab extends StatelessWidget {
         final settings when !settings.anyTimed => 'On for budgets',
         final settings => 'On, ${reminderTime(context, settings.minuteOfDay)}',
       }),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(AppIcons.caretRight),
       onTap: () {
         presenters.reminders.checkPermission();
         Navigator.push(

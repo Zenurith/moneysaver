@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/budgets/presenter/budget_presenter.dart';
 import '../features/categories/model/category.dart';
@@ -37,7 +38,7 @@ class BudgetsTab extends StatelessWidget {
             : FloatingActionButton.extended(
                 heroTag: null,
                 onPressed: () => showBudgetEditor(context, presenters),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(AppIcons.plus),
                 label: const Text('Add budget'),
               ),
         body: RefreshIndicator(
@@ -78,7 +79,7 @@ class BudgetsTab extends StatelessWidget {
     if (state.budgets case final budgets?) ...[
       if (budgets.isEmpty) ...[
         EmptyState(
-          icon: Icons.donut_large_rounded,
+          icon: AppIcons.chartDonutFill,
           title: 'No budgets yet',
           message: 'Set a spending limit for ${monthLabel(state.month)}.',
         ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/categories/model/category.dart';
@@ -32,7 +33,7 @@ class CategoriesScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Categories')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: state.loading ? null : () => _edit(context),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(AppIcons.plus),
         label: const Text('Add category'),
       ),
       body: SafeArea(child: _body(context, state)),
@@ -46,7 +47,7 @@ class CategoriesScreen extends StatelessWidget {
       }
       if (state.loadError == null) {
         return const EmptyState(
-          icon: Icons.category_outlined,
+          icon: AppIcons.shapesFill,
           title: 'No categories yet',
           message: 'Add one to start organising your money.',
         );
@@ -87,7 +88,7 @@ class CategoriesScreen extends StatelessWidget {
                     ListTile(
                       leading: CategoryBadge(category),
                       title: Text(category.name),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: const Icon(AppIcons.caretRight),
                       onTap: () => _edit(context, category),
                     ),
                 ],

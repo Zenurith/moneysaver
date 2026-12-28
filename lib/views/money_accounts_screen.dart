@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -33,7 +34,7 @@ class MoneyAccountsScreen extends StatelessWidget {
           ? null
           : FloatingActionButton.extended(
               onPressed: () => showMoneyAccountEditor(context, presenters),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(AppIcons.plus),
               label: const Text('Add account'),
             ),
       body: SafeArea(
@@ -64,7 +65,7 @@ class MoneyAccountsScreen extends StatelessWidget {
     if (state.accounts case final accounts?)
       if (accounts.isEmpty)
         const EmptyState(
-          icon: Icons.account_balance_wallet_rounded,
+          icon: AppIcons.walletFill,
           title: 'No money accounts yet',
           message:
               'Add your bank, cash or e-wallet to see how much you have in '
@@ -86,7 +87,7 @@ class MoneyAccountsScreen extends StatelessWidget {
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () => showMoneyTransferEditor(context, presenters),
-            icon: const Icon(Icons.swap_horiz_rounded),
+            icon: const Icon(AppIcons.arrowsLeftRight),
             label: const Text('Move money'),
           ),
         ],
@@ -103,10 +104,10 @@ class MoneyAccountsScreen extends StatelessWidget {
   Widget _forecast(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     child: ListTile(
-      leading: const Icon(Icons.insights_rounded),
+      leading: const Icon(AppIcons.chartLineUpFill),
       title: const Text('Cash forecast'),
       subtitle: const Text('What you may have left next month'),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(AppIcons.caretRight),
       onTap: () {
         presenters.forecast.reload();
         Navigator.push(

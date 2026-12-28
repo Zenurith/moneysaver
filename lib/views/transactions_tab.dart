@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/categories/model/category.dart';
@@ -26,7 +27,7 @@ class TransactionsTab extends StatelessWidget {
     floatingActionButton: FloatingActionButton.extended(
       heroTag: null,
       onPressed: () => showTransactionEditor(context, presenters),
-      icon: const Icon(Icons.add_rounded),
+      icon: const Icon(AppIcons.plus),
       label: const Text('Add transaction'),
     ),
     body: PresenterBuilder(
@@ -129,12 +130,12 @@ class TransactionsTab extends StatelessWidget {
       final month = state.filter.month;
       return state.filter.narrowed
           ? const EmptyState(
-              icon: Icons.search_off_rounded,
+              icon: AppIcons.magnifyingGlass,
               title: 'No matches',
               message: 'Try changing the search or filters.',
             )
           : EmptyState(
-              icon: Icons.swap_horiz_rounded,
+              icon: AppIcons.arrowsLeftRight,
               title: 'No transactions yet',
               message: month == null
                   ? 'Add your first income or expense.'

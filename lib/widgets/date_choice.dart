@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../models/finance.dart';
 import 'choice_pill.dart';
 
@@ -42,7 +43,7 @@ class DateChoice extends StatelessWidget {
             ),
             ChoicePill(
               label: other ? dayLabel(date) : 'Other day',
-              icon: Icons.calendar_today_rounded,
+              icon: AppIcons.calendarBlank,
               selected: other,
               onTap: onPickOther,
             ),

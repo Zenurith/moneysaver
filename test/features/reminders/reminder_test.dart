@@ -128,6 +128,17 @@ void main() {
       waitDays: 3,
       status: status ?? WishStatus.waiting,
     );
+    Wish bought(String name, DateTime on, [WishWorth? worth]) => Wish(
+      id: name,
+      name: name,
+      price: 100,
+      kind: WishKind.want,
+      addedOn: on,
+      waitDays: 3,
+      status: WishStatus.bought,
+      boughtOn: on,
+      worth: worth,
+    );
     expect(
       upcomingReminders(
         const [],
@@ -136,11 +147,16 @@ void main() {
           // Ready today, at a time that has just passed.
           wish('Lamp', DateTime(2026, 12, 28)),
           wish('Phone', DateTime(2026, 12, 30), WishStatus.skipped),
+          bought('Sofa', DateTime(2026, 12, 18)),
+          // Its day is over, and this one has an answer.
+          bought('Rug', DateTime(2026, 12, 16)),
+          bought('Bed', DateTime(2026, 12, 18), WishWorth.yes),
         ],
         on,
         now,
       ),
       [
+        Reminder.review(DateTime(2027, 1, 1, 9, 30), 'Was Sofa worth it?'),
         Reminder.wish(
           DateTime(2027, 1, 2, 9, 30),
           'Your wait for Chair is over',

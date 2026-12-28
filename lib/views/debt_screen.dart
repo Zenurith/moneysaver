@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
@@ -22,10 +23,10 @@ import 'debt_editor.dart';
 import 'debt_payment_editor.dart';
 
 IconData debtIcon(DebtKind kind) => switch (kind) {
-  DebtKind.loan => Icons.account_balance_rounded,
-  DebtKind.card => Icons.credit_card_rounded,
-  DebtKind.instalments => Icons.shopping_bag_rounded,
-  DebtKind.person => Icons.person_rounded,
+  DebtKind.loan => AppIcons.bankFill,
+  DebtKind.card => AppIcons.creditCardFill,
+  DebtKind.instalments => AppIcons.shoppingBagFill,
+  DebtKind.person => AppIcons.userFill,
 };
 
 /// Why [debt] does not end, and the payment it needs.
@@ -116,7 +117,7 @@ class DebtScreen extends StatelessWidget {
                 IconButton(
                   tooltip: 'Edit debt',
                   onPressed: () => _edit(context, debt),
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(AppIcons.pencilSimple),
                 ),
             ],
           ),
@@ -179,7 +180,7 @@ class DebtScreen extends StatelessWidget {
         Card(
           clipBehavior: Clip.antiAlias,
           child: ListTile(
-            leading: const Icon(Icons.receipt_long_rounded),
+            leading: const Icon(AppIcons.receiptFill),
             title: Text(
               bill.name,
               maxLines: 1,
@@ -192,7 +193,7 @@ class DebtScreen extends StatelessWidget {
                 if (bill.ended) 'Ended',
               ].join('\n'),
             ),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(AppIcons.caretRight),
             onTap: () => _openBill(context, bill),
           ),
         ),
@@ -363,7 +364,7 @@ class DebtScreen extends StatelessWidget {
             if (!debt.paidOff) ..._progress(debt, muted),
             if (debt.paidOff) ...[
               StatusLine(
-                icon: Icons.check_circle_outline_rounded,
+                icon: AppIcons.checkCircle,
                 color: colors.positive,
                 text: bill?.dueDate == null
                     ? 'Paid off'
@@ -379,13 +380,13 @@ class DebtScreen extends StatelessWidget {
               const Text('Add a monthly payment to see when this ends.')
             else if (months == null)
               StatusLine(
-                icon: Icons.warning_amber_rounded,
+                icon: AppIcons.warning,
                 color: colors.warning,
                 text: endlessMessage(debt, _currency),
               )
             else
               StatusLine(
-                icon: Icons.event_available_rounded,
+                icon: AppIcons.calendarCheck,
                 color: colors.positive,
                 text: 'Ends ${monthLabel(_presenter.monthAfter(months))}',
               ),

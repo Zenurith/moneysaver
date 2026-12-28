@@ -75,7 +75,8 @@ class RemindersScreen extends StatelessWidget {
                           subtitle: const Text(
                             'The day before a bill is due, on the day, and every '
                             'day while it is overdue. Also when a wishlist wait '
-                            'is over.',
+                            'is over, and 14 days after you buy an item, to '
+                            'ask if it was worth it.',
                           ),
                           value: settings.enabled,
                           onChanged: state.busy ? null : presenter.setEnabled,

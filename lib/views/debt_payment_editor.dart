@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
+import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/bills/model/bill.dart';
@@ -276,7 +277,7 @@ class _DebtPaymentEditorState extends State<DebtPaymentEditor> {
       Semantics(
         liveRegion: true,
         child: StatusLine(
-          icon: Icons.info_outline_rounded,
+          icon: AppIcons.info,
           color: context.colors.mutedInk,
           text: text,
         ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/view/app_icons.dart';
 import '../features/categories/model/category.dart';
 import '../features/money_accounts/model/money_account.dart';
 import '../features/transactions/model/transaction.dart';
@@ -91,7 +92,7 @@ class _TransactionFiltersState extends State<TransactionFilters> {
           textInputAction: TextInputAction.search,
           decoration: const InputDecoration(
             labelText: 'Search notes',
-            prefixIcon: Icon(Icons.search_rounded),
+            prefixIcon: Icon(AppIcons.magnifyingGlass),
           ),
           onChanged: (_) {
             _typing?.cancel();

@@ -42,6 +42,7 @@ void main() {
     reason: 'Sore back',
     kind: WishKind.need,
     waitDays: 7,
+    mood: WishMood.bored,
   );
   const row = {
     'name': 'Chair',
@@ -49,6 +50,7 @@ void main() {
     'reason': 'Sore back',
     'kind': 'need',
     'wait_days': 7,
+    'mood': 'bored',
   };
   final day = DateTime(2026, 12, 24);
   Future<void> buy() => repository.buy(
@@ -66,8 +68,24 @@ void main() {
   test('reads items', () async {
     reply = [
       {'id': 'w1', ...row, 'added_on': '2026-12-24', 'status': 'skipped'},
+      {
+        'id': 'w2',
+        ...row,
+        'mood': null,
+        'added_on': '2026-12-01',
+        'status': 'bought',
+        'bought_on': '2026-12-10',
+        'worth': 'unsure',
+        'transactions': {'amount': 8000},
+      },
     ];
-    final wish = (await repository.load()).single;
+    final [wish, bought] = await repository.load();
+    expect(sent.single.url.queryParameters['select'], contains('bought_on'));
+    expect(bought.boughtOn, DateTime(2026, 12, 10));
+    expect((bought.mood, bought.worth), (null, WishWorth.unsure));
+    expect(bought.paid, 8000);
+    expect((wish.mood, wish.worth), (WishMood.bored, null));
+    expect((wish.paid, wish.boughtOn), (null, null));
     expect(wish.reason, 'Sore back');
     expect(wish.kind, WishKind.need);
     expect(wish.status, WishStatus.skipped);
@@ -97,6 +115,20 @@ void main() {
     await repository.skip('w1');
     expect(jsonDecode(sent.single.body), {'status': 'skipped'});
     expect(sent.single.url.queryParameters['status'], 'neq.bought');
+  });
+
+  test('reviews only what was bought', () async {
+    reply = {'id': 'w1'};
+    await repository.review('w1', WishWorth.no);
+    expect(jsonDecode(sent.single.body), {'worth': 'no'});
+    expect(sent.single.url.queryParameters['id'], 'eq.w1');
+    expect(sent.single.url.queryParameters['status'], 'eq.bought');
+    status = 406;
+    reply = {'code': 'PGRST116', 'message': 'raw'};
+    await expectLater(
+      repository.review('w1', WishWorth.no),
+      fails('no longer exists'),
+    );
   });
 
   test('buys through the database function', () async {
