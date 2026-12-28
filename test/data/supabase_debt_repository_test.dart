@@ -57,58 +57,93 @@ void main() {
         'monthly_payment': null,
         'bill_id': null,
         'interest': 20,
+        'entered_on': '2026-12-24',
       },
     ];
     final debt = (await repository.loadDebts()).single;
     expect(sent.single.url.path, endsWith('/rpc/debt_balances'));
     expect((debt.owed, debt.enteredOwed, debt.billId), (500, 700, null));
     expect((debt.kind, debt.monthlyPayment), (DebtKind.person, null));
-    expect(debt.interest, 20);
+    expect((debt.interest, debt.enteredOn), (20, DateTime(2026, 12, 24)));
   });
 
-  test('asks only for payments since the amount was entered', () async {
+  test('reads the payments of a debt', () async {
     reply = [
       {
-        'transactions': {'amount': 200, 'date': '2026-12-25'},
+        'id': 'p',
+        'from_bill': true,
+        'created_at': '2026-12-25T01:02:03.123456+00:00',
+        'transactions': {
+          'amount': 200,
+          'date': '2026-12-25',
+          'category_id': 'c',
+        },
+        'bill_payments': {'bill_id': 'b'},
+      },
+      {
+        'id': 'q',
+        'from_bill': false,
+        'created_at': '2026-12-24T01:02:03+00:00',
+        'transactions': {
+          'amount': 100,
+          'date': '2026-12-24',
+          'category_id': 'c',
+        },
+        'bill_payments': null,
       },
     ];
-    final payment = (await repository.loadPayments(
-      Debt(
-        id: 'd',
-        name: 'Car',
-        kind: DebtKind.loan,
-        owed: 500,
-        enteredOwed: 700,
-        enteredAt: DateTime.parse('2026-12-24T01:02:03.123456+00:00'),
-        rate: 0,
-        monthlyPayment: 100,
-        billId: 'b',
-      ),
-    )).single;
-    expect((payment.amount, payment.paidOn), (200, DateTime(2026, 12, 25)));
-    final query = sent.single.url.queryParameters;
-    expect(query['bill_id'], 'eq.b');
-    expect(query['created_at'], 'gt.2026-12-24T01:02:03.123456Z');
+    final [bill, extra] = await repository.loadPayments('d');
+    expect((bill.amount, bill.paidOn), (200, DateTime(2026, 12, 25)));
+    expect((bill.fromBill, bill.billId, bill.categoryId), (true, 'b', 'c'));
+    expect(bill.recordedAt, DateTime.utc(2026, 12, 25, 1, 2, 3, 123, 456));
+    expect((extra.fromBill, extra.billId), (false, null));
+    expect(sent.single.url.path, endsWith('/debt_payments'));
+    expect(sent.single.url.queryParameters['debt_id'], 'eq.d');
   });
 
   test('sends the amount only when it is meant to change', () async {
     reply = {'id': 'd'};
-    await repository.update('d', draft, setOwed: false);
-    await repository.update('d', draft, setOwed: true);
-    final [first, second] = [
+    await repository.update('d', draft);
+    await repository.setOwed('d', 400, today: DateTime(2026, 12, 25));
+    await repository.add('d', draft, today: DateTime(2026, 12, 26));
+    final [edit, balance, added] = [
       for (final request in sent) jsonDecode(request.body) as Map,
     ];
-    expect(first.containsKey('owed_amount'), isFalse);
-    expect(first.containsKey('bill_id'), isTrue, reason: 'null unlinks it');
-    expect(second['owed_amount'], 500);
-    expect(second['kind'], 'loan');
+    expect(edit.containsKey('owed_amount'), isFalse);
+    expect(edit.containsKey('entered_on'), isFalse);
+    expect(edit.containsKey('bill_id'), isTrue, reason: 'null unlinks it');
+    expect(balance, {'owed_amount': 400, 'entered_on': '2026-12-25'});
+    expect((added['owed_amount'], added['entered_on']), (500, '2026-12-26'));
+    expect(added['kind'], 'loan');
+  });
+
+  test('records and undoes a payment', () async {
+    await repository.pay(
+      'p',
+      'd',
+      amount: 5,
+      paidOn: DateTime(2026, 12, 25),
+      categoryId: 'c',
+    );
+    await repository.undoPayment('p');
+    expect(sent.first.url.path, endsWith('/rpc/pay_debt'));
+    expect(jsonDecode(sent.first.body), {
+      'p_payment_id': 'p',
+      'p_debt_id': 'd',
+      'p_category_id': 'c',
+      'p_amount': 5,
+      'p_paid_on': '2026-12-25',
+      'p_money_account_id': null,
+    });
+    expect(sent.last.url.path, endsWith('/rpc/undo_debt_payment'));
+    expect(jsonDecode(sent.last.body), {'p_payment_id': 'p'});
   });
 
   test('explains a bill that already pays another debt', () async {
     status = 409;
     reply = {'code': '23505', 'message': 'duplicate'};
     await expectLater(
-      repository.add('d', draft),
+      repository.add('d', draft, today: DateTime(2026)),
       throwsA(
         isA<AppFailure>().having(
           (e) => e.message,

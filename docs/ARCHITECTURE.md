@@ -103,11 +103,13 @@ Tests mirror these paths under `test/`.
 
 ## Debt planner
 
-- A debt can be linked to the monthly bill that pays it. `debt_balances()` takes the bill's payments since the amount was last entered off what is owed, so paying, undoing and editing a payment all count and nothing stored can drift. Deleting the bill keeps what is owed at that moment.
+- `debt_payments` holds the payments of a debt. A trigger adds one whenever the linked bill is paid, and `pay_debt()` records an extra payment outside the bill. Each belongs to one transaction and is deleted with it. They stay when the bill is changed or deleted.
+- `debt_balances()` works out what is owed on reading, so paying, undoing and editing a payment all count and nothing stored can drift. A payment counts if it was recorded after the amount was entered (`owed_set_at`) and made on that day or later (`entered_on`, the user's own day). Anything earlier is already part of the amount.
+- `undo_debt_payment()` undoes any extra payment, but only the latest of a bill, because that also brings the bill's due date back.
 - There are four types: loan, credit card, buy now pay later, and money owed to a person. Only loans and cards have a rate. A loan with a rate of zero has its interest already included in the instalments, so paying extra may not save any. Only money owed to a person may have no monthly payment, and it is then left out of the dates.
 - `DebtPlan` works in the app, month by month. The extra goes to the debt with the highest rate, or the one the user chooses, and then to the next. The instalment of a finished debt stays with the user, so the comparison is only about the extra. Interest is a twelfth of the yearly rate.
 - The extra is compared with what a usual month leaves: average income minus spending over the same months as Reports. It is a "what if", so it and the chosen debt are never saved.
-- `debt_balances()` also adds estimated interest to loans and cards with a rate: a twelfth of the yearly rate for every full month since the amount was entered, after the payments made before that day. It is worked out on reading and never stored. Lenders work it out differently, so the app says "about", and "Update balance" matches it to the statement. Changing the rate or the bill saves what is owed at that moment first, and starts a new month.
+- It also adds estimated interest to loans and cards with a rate: a twelfth of the yearly rate for every full month since the amount was entered, after the payments made before that day. It is worked out on reading and never stored. Lenders work it out differently, so the app says "about", and "Update balance" matches it to the statement. Changing the rate keeps the interest so far in `interest_before`, so earlier months and payments stay as they were.
 - The debts load with the account, for the card on the Overview. The usual month loads only when the planner opens.
 
 ## Financial helper

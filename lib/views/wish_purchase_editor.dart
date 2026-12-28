@@ -5,8 +5,8 @@ import '../core/view/app_theme.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/wishlist/model/wish.dart';
 import '../models/finance.dart';
-import '../widgets/category_choice.dart';
 import '../widgets/date_choice.dart';
+import 'category_field.dart';
 import 'money_account_field.dart';
 
 /// Asks for the price paid, category and date, then marks [wish] as bought.
@@ -114,7 +114,13 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
               validator: WishInputRules.price,
             ),
             const SizedBox(height: 16),
-            _categoryField(),
+            CategoryField(
+              presenters: widget.presenters,
+              type: EntryType.expense,
+              selected: _categoryId,
+              onChanged: (value) => setState(() => _categoryId = value),
+              validator: WishInputRules.categoryId,
+            ),
             _budgetNote(),
             MoneyAccountField(
               presenters: widget.presenters,
@@ -191,40 +197,6 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
             ],
           ),
         ),
-      );
-    },
-  );
-
-  Widget _categoryField() => PresenterBuilder(
-    presenter: widget.presenters.categories,
-    builder: (context, state) {
-      final categories = state.ofType(EntryType.expense);
-      if (categories.isEmpty) {
-        if (state.loading) return const LinearProgressIndicator();
-        return Row(
-          children: [
-            Expanded(
-              child: Text(
-                state.loadError ?? 'Add an expense category in Settings first.',
-              ),
-            ),
-            if (state.loadError != null)
-              TextButton(
-                onPressed: widget.presenters.categories.reload,
-                child: const Text('Try again'),
-              ),
-          ],
-        );
-      }
-      final ids = [for (final category in categories) category.id];
-      return CategoryChoice(
-        // Rebuilt from scratch whenever the choices change.
-        key: ValueKey('category ${ids.join()}'),
-        categories: categories,
-        frequent: widget.presenters.recentChoices.state.categoryIds,
-        initialValue: ids.contains(_categoryId) ? _categoryId : null,
-        onChanged: (value) => setState(() => _categoryId = value),
-        validator: WishInputRules.categoryId,
       );
     },
   );

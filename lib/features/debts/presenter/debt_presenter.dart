@@ -114,6 +114,7 @@ class DebtState {
   );
 }
 
+/// Sends [DataChanged] when a payment adds or removes a transaction.
 class DebtPresenter extends Presenter<DebtState> {
   /// The same period as Reports starts with, so the averages match.
   static const _usualMonths = 6;
@@ -129,6 +130,11 @@ class DebtPresenter extends Presenter<DebtState> {
   DebtPresenter(this._repository, this._reports, {DateTime Function()? now})
     : _now = now ?? DateTime.now,
       super(DebtState());
+
+  DateTime get today {
+    final now = _now();
+    return DateTime(now.year, now.month, now.day);
+  }
 
   /// The month that is [count] months from now.
   DateTime monthAfter(int count) {
@@ -184,9 +190,7 @@ class DebtPresenter extends Presenter<DebtState> {
       final open = debts.where((debt) => debt.id == openId).firstOrNull;
       final payments = open == null
           ? null
-          : open.billId == null
-          ? const <DebtPayment>[]
-          : await _repository.loadPayments(open);
+          : await _repository.loadPayments(open.id);
       if (request != _request) return;
       emit(
         state.copyWith(debts: debts, payments: () => payments, loading: false),
@@ -248,40 +252,53 @@ class DebtPresenter extends Presenter<DebtState> {
     );
     return _change(
       () => debt == null
-          ? _repository.add(_newId, clean)
-          : _repository.update(
-              debt.id,
-              clean,
-              // Payments of another bill, or another rate, must not change
-              // what was owed so far.
-              setOwed: clean.billId != debt.billId || clean.rate != debt.rate,
-            ),
+          ? _repository.add(_newId, clean, today: today)
+          : _repository.update(debt.id, clean),
       invalid: DebtInputRules.draft(draft),
     );
   }
 
   /// Makes what is owed for [debt] match the user's statement.
   Future<bool> updateBalance(Debt debt, int owed) => _change(
-    () => _repository.update(
-      debt.id,
-      DebtDraft(
-        name: debt.name,
-        kind: debt.kind,
-        owed: owed,
-        rate: debt.rate,
-        monthlyPayment: debt.monthlyPayment,
-        billId: debt.billId,
-      ),
-      setOwed: true,
-    ),
+    () => _repository.setOwed(debt.id, owed, today: today),
     invalid: DebtInputRules.amountOwed(owed),
   );
+
+  /// Records an extra payment of [debt], outside its bill.
+  Future<bool> pay(
+    Debt debt, {
+    required int amount,
+    required DateTime paidOn,
+    required String categoryId,
+    String? moneyAccountId,
+  }) => _change(
+    () => _repository.pay(
+      _newId,
+      debt.id,
+      amount: amount,
+      paidOn: paidOn,
+      categoryId: categoryId,
+      moneyAccountId: moneyAccountId,
+    ),
+    invalid:
+        (amount == 0
+            ? 'Enter an amount above zero, like 500'
+            : DebtInputRules.amountOwed(amount)) ??
+        DebtInputRules.categoryId(categoryId) ??
+        (paidOn.isAfter(today) ? 'Choose today or an earlier date' : null) ??
+        DebtInputRules.extraPaidOn(debt, paidOn),
+    transactionsChanged: true,
+  );
+
+  Future<bool> undoPayment(String id) =>
+      _change(() => _repository.undoPayment(id), transactionsChanged: true);
 
   Future<bool> delete(String id) => _change(() => _repository.delete(id));
 
   Future<bool> _change(
     Future<void> Function() action, {
     String? invalid,
+    bool transactionsChanged = false,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
     if (invalid != null) {
@@ -295,6 +312,7 @@ class DebtPresenter extends Presenter<DebtState> {
       if (generation != _generation || disposed) return false;
       _newId = newUuid();
       emit(state.copyWith(saving: false));
+      if (transactionsChanged) effect(const DataChanged());
       unawaited(reload());
       return true;
     } catch (error) {

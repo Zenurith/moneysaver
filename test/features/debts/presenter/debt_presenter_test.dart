@@ -134,32 +134,70 @@ void main() {
     expect(repository.debts.values.single.name, 'Car');
   });
 
-  test('an edit leaves the balance alone unless the bill changed', () async {
-    repository.put('Car');
-    await presenter.setAccount('a');
-    final car = presenter.state.debts!.single;
-    await presenter.save(draft(owed: 5), debt: car);
-    expect(repository.debts['Car']!.owed, 100000);
-    await presenter.save(draft(billId: 'b'), debt: car);
-    await presenter.updateBalance(car, 5);
-    expect(await presenter.updateBalance(car, -1), isFalse);
-    expect(repository.changes, ['update', 'update and set', 'update and set']);
-    expect(repository.debts['Car']!.owed, 5);
-  });
-
-  test('a new rate keeps the interest added so far', () async {
-    repository.put('Card', rate: 1800);
+  test('an edit leaves the balance and payments alone', () async {
+    repository
+      ..put('Car')
+      ..put('Card', rate: 1800);
     repository.interest['Card'] = 1500;
     await presenter.setAccount('a');
-    final card = presenter.state.debts!.single;
+    final [car, card] = presenter.state.debts!;
     expect((card.owed, presenter.state.estimated), (101500, true));
-    await presenter.save(draft(kind: DebtKind.card, rate: 1800), debt: card);
+    await presenter.save(draft(owed: 5, billId: 'b'), debt: car);
     await presenter.save(draft(kind: DebtKind.card, rate: 900), debt: card);
-    expect(repository.changes, ['update', 'update and set']);
-    expect(repository.debts['Card']!.owed, 101500);
+    expect(repository.changes, ['update', 'update']);
+    expect(repository.debts['Car']!.owed, 100000);
+    await presenter.updateBalance(car, 5);
+    expect(await presenter.updateBalance(car, -1), isFalse);
+    expect(repository.debts['Car']!.owed, 5);
+    await presenter.reload();
+    expect(presenter.state.debts!.first.enteredOn, DateTime(2026, 12, 31));
   });
 
-  test('shows the payments since the balance was entered', () async {
+  test('records an extra payment once and undoes it', () async {
+    repository.put('Car');
+    await presenter.setAccount('a');
+    await presenter.openDebt('Car');
+    final effects = <Object>[];
+    final listening = presenter.effects.listen(effects.add);
+    final car = presenter.state.openDebt!;
+    Future<bool> pay({int amount = 300, int day = 25, String to = 'food'}) =>
+        presenter.pay(
+          car,
+          amount: amount,
+          paidOn: DateTime(2026, 12, day),
+          categoryId: to,
+          moneyAccountId: 'bank',
+        );
+    expect(await pay(amount: 0), isFalse);
+    expect(await pay(to: ''), isFalse);
+    expect(await pay(day: 32), isFalse, reason: 'in the future');
+    expect(await pay(day: 23), isFalse, reason: 'before the balance');
+    expect(presenter.state.error, contains('already part of it'));
+    expect(repository.changes, isEmpty);
+
+    repository
+      ..loseReply = true
+      ..changeError = const AppFailure('offline');
+    expect(await pay(), isFalse);
+    repository.changeError = null;
+    expect(await pay(amount: 400), isTrue);
+    await presenter.reload();
+    final transaction = transactions.stored.values.single;
+    expect((transaction.amount, transaction.note), (400, 'Car'));
+    expect(transaction.moneyAccountId, 'bank');
+    expect(presenter.state.openDebt!.owed, 99600);
+
+    final payment = presenter.state.payments!.single;
+    expect(payment.fromBill, isFalse);
+    expect(await presenter.undoPayment(payment.id), isTrue);
+    await presenter.reload();
+    expect(presenter.state.openDebt!.owed, 100000);
+    expect(transactions.stored, isEmpty);
+    expect(effects, hasLength(2), reason: 'only when transactions changed');
+    await listening.cancel();
+  });
+
+  test('payments through the bill lower the debt', () async {
     bills.put('loan');
     Future<void> pay(String id, int amount) => bills.pay(
       id,

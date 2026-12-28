@@ -5,8 +5,8 @@ import '../core/view/presenter_builder.dart';
 import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
-import '../widgets/category_choice.dart';
 import '../widgets/date_choice.dart';
+import 'category_field.dart';
 import 'money_account_field.dart';
 
 /// Opens the editor.
@@ -157,7 +157,13 @@ class _TransactionEditorState extends State<TransactionEditor> {
                 validator: TransactionInputRules.amount,
               ),
               const SizedBox(height: 16),
-              _categoryField(),
+              CategoryField(
+                presenters: widget.presenters,
+                type: _type,
+                selected: _categoryId,
+                onChanged: (value) => _categoryId = value,
+                validator: TransactionInputRules.categoryId,
+              ),
               MoneyAccountField(
                 presenters: widget.presenters,
                 selected: _moneyAccountId,
@@ -200,40 +206,6 @@ class _TransactionEditorState extends State<TransactionEditor> {
             ],
           ),
         ),
-      );
-    },
-  );
-
-  Widget _categoryField() => PresenterBuilder(
-    presenter: widget.presenters.categories,
-    builder: (context, state) {
-      final categories = state.ofType(_type);
-      if (categories.isEmpty) {
-        if (state.loading) return const LinearProgressIndicator();
-        return Row(
-          children: [
-            Expanded(
-              child: Text(
-                state.loadError ?? 'Add a category in Settings first.',
-              ),
-            ),
-            if (state.loadError != null)
-              TextButton(
-                onPressed: widget.presenters.categories.reload,
-                child: const Text('Try again'),
-              ),
-          ],
-        );
-      }
-      final ids = [for (final category in categories) category.id];
-      return CategoryChoice(
-        // Rebuilt from scratch whenever the choices change.
-        key: ValueKey('category ${ids.join()}'),
-        categories: categories,
-        frequent: widget.presenters.recentChoices.state.categoryIds,
-        initialValue: ids.contains(_categoryId) ? _categoryId : null,
-        onChanged: (value) => _categoryId = value,
-        validator: TransactionInputRules.categoryId,
       );
     },
   );

@@ -88,7 +88,7 @@ void main() {
     await tapOn(tester, find.text('Confirm payment'));
     await back(tester);
     expect(find.text('RM 1,000.00'), findsOneWidget);
-    expect(find.text('Paid Thu, 24 Dec 2026'), findsOneWidget);
+    expect(find.text('Bill · Paid Thu, 24 Dec 2026'), findsOneWidget);
     expect(find.text('Ends February 2027'), findsOneWidget);
 
     await tapOn(tester, find.widgetWithText(ListTile, 'Car loan').last);
@@ -97,6 +97,125 @@ void main() {
     await back(tester);
     expect(find.text('No payments yet.'), findsOneWidget);
     expect(find.text('RM 1,500.00'), findsOneWidget);
+  });
+
+  testWidgets('records an extra payment without a bill, and undoes it', (
+    tester,
+  ) async {
+    debts.put('Ali', owed: 5000, payment: null, kind: DebtKind.person);
+    await open(tester);
+    await tapOn(tester, find.text('Ali'));
+    await tapOn(tester, find.text('Record payment'));
+    expect(find.text('This month’s bill'), findsNothing);
+    await enter(tester, 'paid amount', '20');
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('Choose a category'), findsOneWidget);
+    await tapOn(tester, find.text('Food'));
+    await tapOn(tester, find.text('Yesterday'));
+    expect(find.textContaining('already part of it'), findsOneWidget);
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(debts.changes, isEmpty, reason: 'the button is off');
+    await tapOn(tester, find.text('Today'));
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('RM 30.00'), findsOneWidget);
+    expect(find.text('Extra · Paid Thu, 24 Dec 2026'), findsOneWidget);
+    expect(transactions.stored.values.single.note, 'Ali');
+
+    // The category is remembered, and too much still ends the debt.
+    await tapOn(tester, find.text('Record payment'));
+    await enter(tester, 'paid amount', '31');
+    expect(find.textContaining('more than the RM 30.00 left'), findsOneWidget);
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(transactions.stored.values.last.categoryId, 'food');
+    expect(find.text('Paid off'), findsOneWidget);
+    expect(find.text('Record payment'), findsNothing);
+    expect(find.text('Update balance'), findsOneWidget);
+
+    await tapOn(tester, find.text('Undo').last);
+    expect(find.textContaining('goes up again'), findsOneWidget);
+    await tapOn(tester, find.text('Undo payment'));
+    expect(find.text('RM 19.00'), findsOneWidget);
+    expect(transactions.stored, hasLength(1));
+  });
+
+  testWidgets('pays the bill when it is due, or an extra on top', (
+    tester,
+  ) async {
+    bills.put('Card bill', amount: 5000);
+    debts.put('Card', billId: 'Card bill');
+    await open(tester);
+    await tapOn(tester, find.text('Card'));
+    await tapOn(tester, find.text('Record payment'));
+    String amount() =>
+        tester.widget<TextFormField>(field('paid amount')).controller!.text;
+    expect(amount(), '50.00');
+    await tapOn(tester, find.text('Extra payment'));
+    expect(amount(), '');
+    await tapOn(tester, find.text('This month’s bill'));
+    expect(amount(), '50.00');
+    expect(find.textContaining('Marks Card bill, due Mon'), findsOneWidget);
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(bills.bills['Card bill']!.dueDate, DateTime(2027, 1, 28));
+    expect(find.text('RM 950.00'), findsOneWidget);
+
+    // Next month's bill is far away, so an extra is suggested.
+    await tapOn(tester, find.text('Record payment'));
+    expect(amount(), '');
+    expect(find.textContaining('On top of Card bill'), findsOneWidget);
+    await enter(tester, 'paid amount', '10');
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(transactions.stored.values.last.categoryId, 'bills');
+    expect(find.text('RM 940.00'), findsOneWidget);
+    expect(bills.bills['Card bill']!.dueDate, DateTime(2027, 1, 28));
+
+    // The payment of the bill is undone here too, and makes it due again.
+    await tapOn(tester, find.text('Undo').last);
+    expect(find.textContaining('Its bill is due again'), findsOneWidget);
+    await tapOn(tester, find.text('Undo payment'));
+    expect(find.text('RM 990.00'), findsOneWidget);
+    expect(find.textContaining('Due Mon, 28 Dec 2026'), findsOneWidget);
+  });
+
+  testWidgets('a bill paid before the balance leaves the debt alone', (
+    tester,
+  ) async {
+    bills.put('Card bill', amount: 5000);
+    debts.put('Card', billId: 'Card bill');
+    await open(tester);
+    await tapOn(tester, find.text('Card'));
+    await tapOn(tester, find.text('Record payment'));
+    await tapOn(tester, find.text('Yesterday'));
+    expect(find.textContaining('what you owe stays the same'), findsOneWidget);
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('RM 1,000.00'), findsOneWidget);
+    expect(find.textContaining('so not taken off'), findsOneWidget);
+    expect(bills.bills['Card bill']!.dueDate, DateTime(2027, 1, 28));
+  });
+
+  testWidgets('keeps payments from before a new balance, and without the '
+      'bill', (tester) async {
+    bills.put('Card bill', amount: 5000);
+    debts.put('Card', billId: 'Card bill');
+    await open(tester);
+    await tapOn(tester, find.text('Card'));
+    await tapOn(tester, find.text('Record payment'));
+    await tapOn(tester, find.text('Confirm payment'));
+    await tapOn(tester, find.text('Update balance'));
+    await enter(tester, 'debt balance', '800');
+    await tapOn(tester, find.text('Save balance'));
+    expect(find.text('No payments yet.'), findsOneWidget);
+    expect(find.textContaining('Balance updated on Thu'), findsOneWidget);
+    expect(find.text('RM 50.00'), findsNWidgets(1));
+    bills.bills.clear();
+    bills.payments.clear();
+    await back(tester);
+    await tapOn(tester, find.text('Card'));
+    expect(find.text('Bill · Paid Thu, 24 Dec 2026'), findsOneWidget);
+    await tapOn(tester, find.text('Undo'));
+    expect(find.textContaining('stays the same, because'), findsOneWidget);
+    await tapOn(tester, find.text('Undo payment'));
+    expect(find.text('RM 800.00'), findsOneWidget);
+    expect(find.textContaining('Balance updated on'), findsNothing);
   });
 
   testWidgets('each type asks only for what it needs', (tester) async {
@@ -267,6 +386,16 @@ void main() {
     await scrollTo(tester, field('extra payment'));
     await enter(tester, 'extra payment', '1000000000');
     await scrollTo(tester, find.textContaining('This is an estimate'));
+    expect(tester.takeException(), isNull);
+    // Back up to the list.
+    await tester.scrollUntilVisible(
+      find.widgetWithText(ListTile, 'Card'),
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, find.widgetWithText(ListTile, 'Card'));
+    await scrollTo(tester, find.text('Record payment'));
+    await tapOn(tester, find.text('Record payment'));
     expect(tester.takeException(), isNull);
   });
 }

@@ -9,11 +9,14 @@ import '../features/debts/model/debt.dart';
 import '../features/debts/model/debt_repository.dart';
 import '../features/debts/presenter/debt_presenter.dart';
 import '../models/finance.dart';
+import '../widgets/confirm_delete.dart';
 import '../widgets/ruled_card.dart';
+import '../widgets/show_problem.dart';
 import '../widgets/status_line.dart';
 import 'bill_screen.dart';
 import 'debt_balance_editor.dart';
 import 'debt_editor.dart';
+import 'debt_payment_editor.dart';
 
 IconData debtIcon(DebtKind kind) => switch (kind) {
   DebtKind.loan => Icons.account_balance_rounded,
@@ -38,7 +41,7 @@ Bill? activeBillOf(Debt debt, List<Bill>? bills) => bills
     ?.where((bill) => bill.id == debt.billId && bill.dueDate != null)
     .firstOrNull;
 
-/// The debt opened in the presenter, with its bill and recent payments.
+/// The debt opened in the presenter, with its bill and payments.
 class DebtScreen extends StatelessWidget {
   final AppPresenters presenters;
   const DebtScreen({super.key, required this.presenters});
@@ -59,6 +62,32 @@ class DebtScreen extends StatelessWidget {
         builder: (_) => BillScreen(presenters: presenters),
       ),
     );
+  }
+
+  Future<void> _undo(
+    BuildContext context,
+    Debt debt,
+    DebtPayment payment,
+  ) async {
+    final confirmed = await confirmDelete(
+      context,
+      'Undo this payment?',
+      message: [
+        'Its transaction is deleted.',
+        debt.counts(payment)
+            ? 'What you owe goes up again.'
+            : 'What you owe stays the same, because the balance you entered '
+                  'already includes this payment.',
+        if (payment.billId != null) 'Its bill is due again.',
+      ].join(' '),
+      action: 'Undo payment',
+    );
+    if (!confirmed) return;
+    final undone = await _presenter.undoPayment(payment.id);
+    final error = _presenter.state.error;
+    if (!undone && error != null && context.mounted) {
+      await showProblem(context, error);
+    }
   }
 
   @override
@@ -115,7 +144,14 @@ class DebtScreen extends StatelessWidget {
     return [
       _summary(context, state, debt, bill),
       const SizedBox(height: 16),
-      FilledButton(
+      if (!debt.paidOff) ...[
+        FilledButton(
+          onPressed: () => showDebtPaymentEditor(context, presenters, debt),
+          child: const Text('Record payment'),
+        ),
+        const SizedBox(height: 8),
+      ],
+      TextButton(
         onPressed: () => showDebtBalanceEditor(context, presenters, debt),
         child: const Text('Update balance'),
       ),
@@ -125,7 +161,7 @@ class DebtScreen extends StatelessWidget {
       if (bill == null)
         Text(
           'No bill is linked. Edit this debt to link one, so that paying the '
-          'bill lowers what you owe.',
+          'bill also lowers what you owe.',
           style: muted,
         )
       else
@@ -149,11 +185,11 @@ class DebtScreen extends StatelessWidget {
           ),
         ),
       const SizedBox(height: 24),
-      Text('Recent payments', style: titles),
+      Text('Payments', style: titles),
       const SizedBox(height: 4),
       Text(
         'Since you entered ${money(debt.enteredOwed, _currency)} on '
-        '${dayLabel(debt.enteredAt.toLocal())}',
+        '${dayLabel(debt.enteredOn)}',
         style: muted,
       ),
       const SizedBox(height: 8),
@@ -168,18 +204,7 @@ class DebtScreen extends StatelessWidget {
           ],
         ),
       if (state.payments case final payments?) ...[
-        if (payments.isEmpty)
-          const Text('No payments yet.')
-        else
-          RuledCard(
-            children: [
-              for (final payment in payments)
-                ListTile(
-                  title: Text(money(payment.amount, _currency)),
-                  subtitle: Text('Paid ${dayLabel(payment.paidOn)}'),
-                ),
-            ],
-          ),
+        ..._payments(context, state, debt, payments),
         if (payments.length == DebtRepository.maxPayments)
           const Padding(
             padding: EdgeInsets.only(top: 8),
@@ -190,6 +215,54 @@ class DebtScreen extends StatelessWidget {
           padding: EdgeInsets.all(32),
           child: Center(child: CircularProgressIndicator()),
         ),
+    ];
+  }
+
+  /// The payments since the balance was entered, then the ones before it.
+  List<Widget> _payments(
+    BuildContext context,
+    DebtState state,
+    Debt debt,
+    List<DebtPayment> payments,
+  ) {
+    final earlier = payments.where(debt.isEarlier).toList();
+    final recent = payments.where((p) => !debt.isEarlier(p)).toList();
+    Widget list(List<DebtPayment> some) => RuledCard(
+      children: [
+        for (final payment in some)
+          ListTile(
+            title: Text(money(payment.amount, _currency)),
+            subtitle: Text(
+              [
+                '${payment.fromBill ? 'Bill' : 'Extra'} · '
+                    'Paid ${dayLabel(payment.paidOn)}',
+                if (!debt.isEarlier(payment) && !debt.counts(payment))
+                  'Made before the balance, so not taken off',
+              ].join('\n'),
+            ),
+            trailing: payment.canUndo(payments)
+                ? TextButton(
+                    onPressed: state.saving
+                        ? null
+                        : () => _undo(context, debt, payment),
+                    child: const Text('Undo'),
+                  )
+                : null,
+          ),
+      ],
+    );
+    return [
+      if (recent.isEmpty) const Text('No payments yet.') else list(recent),
+      if (earlier.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Text(
+          'Balance updated on ${dayLabel(debt.enteredOn)}. It already includes '
+          'these payments:',
+          style: TextStyle(color: context.colors.mutedInk),
+        ),
+        const SizedBox(height: 8),
+        list(earlier),
+      ],
     ];
   }
 

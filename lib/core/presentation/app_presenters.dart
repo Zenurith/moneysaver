@@ -183,6 +183,11 @@ class AppPresenters {
         _transactionsChanged(effect);
         if (effect is DataChanged) debts.reload();
       }),
+      debts.effects.listen((effect) {
+        _transactionsChanged(effect);
+        // Undoing the payment of a bill makes it due again.
+        if (effect is DataChanged) bills.reload();
+      }),
       moneyAccounts.states.listen((_) => _dropDeletedAccountFilter()),
       moneyAccounts.effects.listen((effect) {
         if (effect is! DataChanged) return;
@@ -205,7 +210,8 @@ class AppPresenters {
     ]);
   }
 
-  /// Paying a bill or buying a wishlist item changes the transactions.
+  /// Paying a bill or a debt, or buying a wishlist item, changes the
+  /// transactions.
   void _transactionsChanged(PresentationEffect effect) {
     if (effect is! DataChanged) return;
     transactions.reload();

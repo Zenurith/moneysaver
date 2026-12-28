@@ -38,7 +38,7 @@ Ideas for after version 1.
 - [x] Debt planner: loans, cards, buy now pay later and money owed to people, lowered by paying their bills. Shows the debt-free month, what paying extra each month would change, and whether a usual month leaves enough for it. Tried on the phone.
 - [ ] Debt planner improvements, one at a time:
   - [ ] Estimated interest added to what is owed. The app and the database are done. Remaining: try it on the phone.
-  - [ ] Recording a payment on the debt itself, for the month's bill or as an extra, with older payments kept on show
+  - [ ] Recording a payment on the debt itself, for the month's bill or as an extra, with older payments kept on show. The app and the database are done. Remaining: try it on the phone.
   - [ ] Easier setup: a new debt can create its monthly bill, and a linked bill sets the monthly amount
   - [ ] Progress since the debt was added, and ending its bill once it is paid off
   - [ ] A switch to move the payment of a finished debt to the next one

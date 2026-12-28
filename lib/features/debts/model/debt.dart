@@ -32,6 +32,10 @@ class Debt {
   final int enteredOwed;
   final DateTime enteredAt;
 
+  /// The user's day when they entered it. Payments made before that day are
+  /// already part of [enteredOwed].
+  final DateTime enteredOn;
+
   /// Interest per year on what is left, in hundredths of a percent: 450 is
   /// 4.5%. Zero for a loan means the instalments already include it.
   final int rate;
@@ -49,6 +53,7 @@ class Debt {
     this.interest = 0,
     required this.enteredOwed,
     required this.enteredAt,
+    required this.enteredOn,
     required this.rate,
     required this.monthlyPayment,
     this.billId,
@@ -57,7 +62,7 @@ class Debt {
   bool get paidOff => owed == 0;
 
   /// Whether [owed] is an estimate, because interest is added to it.
-  bool get estimated => rate > 0 && !paidOff;
+  bool get estimated => (rate > 0 || interest > 0) && !paidOff;
   bool get interestIncluded => kind == DebtKind.loan && rate == 0;
 
   /// Whether the monthly payment does not even cover the interest.
@@ -65,6 +70,13 @@ class Debt {
     final payment? => !paidOff && payment <= monthlyInterest(owed, rate),
     null => false,
   };
+
+  /// Whether [payment] was recorded before the user entered what is owed.
+  bool isEarlier(DebtPayment payment) => !payment.recordedAt.isAfter(enteredAt);
+
+  /// Whether [payment] lowers what is owed.
+  bool counts(DebtPayment payment) =>
+      !isEarlier(payment) && !payment.paidOn.isBefore(enteredOn);
 }
 
 class DebtDraft {
@@ -83,11 +95,31 @@ class DebtDraft {
   });
 }
 
-/// A payment of the linked bill that lowered the debt.
 class DebtPayment {
+  final String id, categoryId;
   final int amount;
-  final DateTime paidOn;
-  const DebtPayment({required this.amount, required this.paidOn});
+  final DateTime paidOn, recordedAt;
+
+  /// Whether it was made by paying a bill.
+  final bool fromBill;
+
+  /// That bill, until it is deleted. Null for an extra payment.
+  final String? billId;
+  const DebtPayment({
+    required this.id,
+    required this.categoryId,
+    required this.amount,
+    required this.paidOn,
+    required this.recordedAt,
+    this.fromBill = false,
+    this.billId,
+  });
+
+  /// Whether it can be undone. Of [all] payments, newest first, only the latest
+  /// of each bill can, so the bill's due dates go back in order.
+  bool canUndo(Iterable<DebtPayment> all) =>
+      billId == null ||
+      all.firstWhere((payment) => payment.billId == billId).id == id;
 }
 
 /// A twelfth of the yearly interest, rounded to the nearest unit.
@@ -238,6 +270,16 @@ abstract final class DebtInputRules {
       (value ?? '').trim().isEmpty || minorUnits(value!) != null
       ? null
       : 'Enter an amount, or leave this empty';
+
+  static String? categoryId(String? value) =>
+      (value ?? '').isEmpty ? 'Choose a category' : null;
+
+  /// An extra payment must not be older than the amount owed.
+  static String? extraPaidOn(Debt debt, DateTime paidOn) =>
+      paidOn.isBefore(debt.enteredOn)
+      ? 'You entered the balance on ${dayLabel(debt.enteredOn)}, so an earlier '
+            'payment is already part of it. Choose that day or later.'
+      : null;
 
   /// Empty means nothing extra.
   static String? extra(String value) =>

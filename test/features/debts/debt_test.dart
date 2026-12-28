@@ -15,6 +15,7 @@ void main() {
     owed: owed,
     enteredOwed: owed,
     enteredAt: DateTime(2026, 12, 24),
+    enteredOn: DateTime(2026, 12, 24),
     rate: rate,
     monthlyPayment: payment,
   );
@@ -115,6 +116,49 @@ void main() {
     expect(DebtInputRules.optionalPayment('0'), isNotNull);
     expect(DebtInputRules.extra(' '), isNull);
     expect(DebtInputRules.extra('x'), isNotNull);
+  });
+
+  DebtPayment paid(String id, int day, {int recorded = 25, String? bill}) =>
+      DebtPayment(
+        id: id,
+        categoryId: 'bills',
+        amount: 1,
+        paidOn: DateTime(2026, 12, day),
+        recordedAt: DateTime(2026, 12, recorded),
+        fromBill: bill != null,
+        billId: bill,
+      );
+
+  test('counts payments from the day the balance was entered', () {
+    final car = debt('car', 100);
+    expect(car.counts(paid('same day', 24)), isTrue);
+    expect(car.counts(paid('day before', 23)), isFalse);
+    expect(car.isEarlier(paid('day before', 23)), isFalse);
+    // Recorded before the balance was entered, even if dated the same day.
+    expect(car.counts(paid('older', 24, recorded: 24)), isFalse);
+    expect(car.isEarlier(paid('older', 24, recorded: 24)), isTrue);
+    expect(DebtInputRules.extraPaidOn(car, DateTime(2026, 12, 24)), isNull);
+    expect(
+      DebtInputRules.extraPaidOn(car, DateTime(2026, 12, 23)),
+      contains('Thu, 24 Dec 2026'),
+    );
+  });
+
+  test('undoes any extra payment, but only the latest of each bill', () {
+    final all = [
+      paid('extra', 24),
+      paid('b2', 24, bill: 'b'),
+      paid('b1', 24, bill: 'b'),
+      paid('old bill', 24, bill: 'a'),
+      paid('older extra', 24),
+    ];
+    expect(
+      [
+        for (final payment in all)
+          if (payment.canUndo(all)) payment.id,
+      ],
+      ['extra', 'b2', 'old bill', 'older extra'],
+    );
   });
 
   test('only money owed to a person may have no payment', () {
