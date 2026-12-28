@@ -5,13 +5,16 @@ import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
+import '../features/savings/model/savings_goal.dart';
 import '../features/wishlist/model/wish.dart';
 import '../features/wishlist/presenter/wishlist_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/show_problem.dart';
+import '../widgets/wish_goal.dart';
 import '../widgets/wish_impact_card.dart';
 import '../widgets/worth_choice.dart';
+import 'goal_screen.dart';
 import 'reminders_screen.dart';
 import 'wish_editor.dart';
 import 'wish_purchase_editor.dart';
@@ -26,24 +29,91 @@ class WishScreen extends StatelessWidget {
   String get _currency => presenters.auth.state.account?.currency ?? '';
 
   Future<void> _skip(BuildContext context, Wish wish) async {
-    final confirmed = await confirmDelete(
-      context,
-      'Skip ${wish.name}?',
-      message:
-          '${money(wish.price, _currency)} is added to the money you '
-          'didn’t spend.',
-      action: 'Skip',
-    );
-    if (!confirmed) return;
-    final skipped = await _presenter.skip(wish);
+    final title = 'Skip ${wish.name}?';
+    final message =
+        '${money(wish.price, _currency)} is added to the money you '
+        'didn’t spend.';
+    final goal = presenters.savings.state.goalFor(wish.id);
+    final bool? deleteGoal;
+    if (goal != null) {
+      deleteGoal = await _askAboutGoal(context, title, message, goal);
+    } else {
+      final confirmed = await confirmDelete(
+        context,
+        title,
+        message: message,
+        action: 'Skip',
+      );
+      deleteGoal = confirmed ? false : null;
+    }
+    if (deleteGoal == null) return;
+    final skipped = await _presenter.skip(wish, deleteGoal: deleteGoal);
     if (!skipped && context.mounted) await _showError(context);
   }
 
+  /// Whether to delete the goal, or null when the user changes their mind.
+  Future<bool?> _askAboutGoal(
+    BuildContext context,
+    String title,
+    String message,
+    SavingsGoal goal,
+  ) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(
+        '$message\n\nYou saved ${money(goal.saved, _currency)} in its savings '
+        'goal. Keep the goal for something else, or delete it?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Delete the goal'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Keep the goal'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _startGoal(BuildContext context, Wish wish) async {
+    final started = await presenters.savings.saveForWish(
+      wish.id,
+      name: wish.name,
+      price: wish.price,
+    );
+    if (!context.mounted) return;
+    if (started) {
+      _openGoal(context, wish.id);
+    } else if (presenters.savings.state.error case final error?) {
+      await showProblem(context, error);
+    }
+  }
+
+  void _openGoal(BuildContext context, String id) {
+    presenters.savings.openGoal(id);
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => GoalScreen(presenters: presenters),
+      ),
+    );
+  }
+
   Future<void> _delete(BuildContext context, Wish wish) async {
+    final hasGoal = presenters.savings.state.goalFor(wish.id) != null;
     final confirmed = await confirmDelete(
       context,
       'Delete this item?',
       message: switch (wish.status) {
+        WishStatus.waiting when hasGoal =>
+          'Its savings goal stays as an ordinary goal. This cannot be undone.',
         WishStatus.waiting => 'This cannot be undone.',
         WishStatus.bought => 'Its transaction stays in your transactions.',
         WishStatus.skipped =>
@@ -92,6 +162,7 @@ class WishScreen extends StatelessWidget {
             onRefresh: () => Future.wait([
               _presenter.reload(),
               presenters.monthMoney.reload(),
+              presenters.savings.reload(),
             ]),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -131,9 +202,23 @@ class WishScreen extends StatelessWidget {
         presenter: presenters.monthMoney,
         builder: (context, month) => WishImpactCard(
           state: month,
+          wishId: wish.id,
           price: wish.price,
           currency: _currency,
           onRetry: presenters.monthMoney.reload,
+        ),
+      ),
+      const SizedBox(height: 12),
+      PresenterBuilder(
+        presenter: presenters.savings,
+        builder: (context, savings) => WishGoal(
+          state: savings,
+          wishId: wish.id,
+          currency: _currency,
+          today: _presenter.today,
+          onStart: () => _startGoal(context, wish),
+          onOpen: (goal) => _openGoal(context, goal.id),
+          onRetry: presenters.savings.reload,
         ),
       ),
     ],

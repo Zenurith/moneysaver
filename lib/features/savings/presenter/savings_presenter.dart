@@ -30,6 +30,10 @@ class SavingsState {
   SavingsGoal? get openGoal =>
       goals?.where((goal) => goal.id == openGoalId).firstOrNull;
 
+  /// The goal of a wishlist item.
+  SavingsGoal? goalFor(String wishId) =>
+      goals?.where((goal) => goal.wishId == wishId).firstOrNull;
+
   int get totalSaved => (goals ?? const []).fold(0, (sum, g) => sum + g.saved);
 
   SavingsState copyWith({
@@ -155,6 +159,15 @@ class SavingsPresenter extends Presenter<SavingsState> {
       invalid: SavingsInputRules.name(draft.name) ?? _amount(draft.target),
     );
   }
+
+  /// Starts a goal for a wishlist item. It gets the id of the item.
+  Future<bool> saveForWish(
+    String wishId, {
+    required String name,
+    required int price,
+  }) => _change(
+    () => _repository.addGoalForWish(wishId, name: name, target: price),
+  );
 
   Future<bool> deleteGoal(String id) =>
       _change(() => _repository.deleteGoal(id));

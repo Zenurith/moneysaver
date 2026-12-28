@@ -125,11 +125,16 @@ class _GoalEditorState extends State<GoalEditor> {
               TextFormField(
                 key: const ValueKey('target'),
                 controller: _target,
+                // The database keeps it equal to the price.
+                enabled: goal?.wishId == null,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 decoration: InputDecoration(
                   labelText: 'Target amount',
+                  helperText: goal?.wishId == null
+                      ? null
+                      : 'Follows the price on your wishlist',
                   suffixText:
                       widget.presenters.auth.state.account?.currency ?? '',
                 ),

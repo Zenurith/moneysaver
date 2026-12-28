@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker command sheet</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+<h1>Docker command sheet</h1>
+<p class="lead">Grows with the course. So far: <a href="../lessons/0001-read-a-docker-run-command.html">lesson 1</a>.</p>
+<h2>Two words</h2>
+<table>
+<tr><td>Image</td><td>A package with everything a program needs to start. Never changes once built.</td></tr>
+<tr><td>Container</td><td>A process started from an image, kept apart from the rest of the computer. Has its own layer for changes.</td></tr>
+</table>
+<h2>Start a container</h2>
+<pre><code>docker run -d -p 8080:80 --name web nginx:alpine</code></pre>
+<table>
+<tr><td><code>-d</code></td><td>Run in the background</td></tr>
+<tr><td><code>-p 8080:80</code></td><td>Port on your computer, then port in the container</td></tr>
+<tr><td><code>--name web</code></td><td>Name the container</td></tr>
+<tr><td><code>--rm</code></td><td>Remove the container when it stops</td></tr>
+<tr><td><code>nginx:alpine</code></td><td>Image and tag. Always after the options.</td></tr>
+</table>
+<h2>Look after it</h2>
+<table>
+<tr><td><code>docker ps</code></td><td>List running containers. Add <code>-a</code> to include stopped ones.</td></tr>
+<tr><td><code>docker stop web</code></td><td>Stop it</td></tr>
+<tr><td><code>docker rm web</code></td><td>Remove it once stopped, with the changes in its layer</td></tr>
+</table>
+<p class="note">Source: <a href="https://docs.docker.com/reference/cli/docker/container/run/">docker container run reference</a>.</p>
+</main>
+</body>
+</html>

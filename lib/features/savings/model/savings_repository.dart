@@ -13,6 +13,18 @@ abstract interface class SavingsRepository {
   /// Saves a new goal under [id]. Repeating it with the same id replaces the
   /// first attempt, so a retry is safe. The same goes for [addEntry].
   Future<void> addGoal(String id, SavingsGoalDraft draft);
+
+  /// Starts a goal for a wishlist item, under the item's own id. Repeating it
+  /// changes nothing. Fails when the item was already bought or skipped.
+  Future<void> addGoalForWish(
+    String wishId, {
+    required String name,
+    required int target,
+  });
+
+  /// What was saved for each wishlist item before [day] and is still there, by
+  /// the id of the item.
+  Future<Map<String, int>> savedForWishes({required DateTime before});
   Future<void> updateGoal(String id, SavingsGoalDraft draft);
 
   /// Also deletes the goal's entries.

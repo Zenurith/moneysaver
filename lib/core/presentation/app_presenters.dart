@@ -40,6 +40,7 @@ import '../../features/transactions/model/transaction_repository.dart';
 import '../../features/transactions/presenter/deleted_transaction_presenter.dart';
 import '../../features/transactions/presenter/recent_choices_presenter.dart';
 import '../../features/transactions/presenter/transaction_presenter.dart';
+import '../../features/wishlist/model/wish.dart';
 import '../../features/wishlist/model/wishlist_repository.dart';
 import '../../features/wishlist/presenter/month_money_presenter.dart';
 import '../../features/wishlist/presenter/wishlist_presenter.dart';
@@ -120,6 +121,7 @@ class AppPresenters {
          overviewRepository,
          budgetRepository,
          billRepository,
+         savingsRepository,
          now: now,
        ),
        forecast = CashForecastPresenter(
@@ -178,11 +180,18 @@ class AppPresenters {
         reminders.setBills(state.bills);
         _checkDebtsOfBills();
       }),
-      wishlist.states.listen(
-        (state) => reminders.setWishes(
+      wishlist.states.listen((state) {
+        reminders.setWishes(
           state.wishes ?? (state.loadError == null ? null : const []),
-        ),
-      ),
+        );
+        _checkGoalsOfWishes();
+      }),
+      savings.effects.listen((effect) {
+        // Only once the wishlist has been opened.
+        if (effect is DataChanged && monthMoney.state.money != null) {
+          monthMoney.reload();
+        }
+      }),
       reminders.states.listen(
         (state) => budgetAlerts.setEnabled(state.settings?.budgets ?? false),
       ),
@@ -285,6 +294,22 @@ class AppPresenters {
               bill.amount != debt.monthlyPayment);
     });
     if (outdated ?? false) debts.reload();
+  }
+
+  /// The database gives a goal the price of its wishlist item, and unlinks it
+  /// when the item is bought, skipped or deleted.
+  void _checkGoalsOfWishes() {
+    final WishlistState(:wishes, :loading) = wishlist.state;
+    if (wishes == null || loading) return;
+    final outdated = savings.state.goals?.any((goal) {
+      final id = goal.wishId;
+      if (id == null) return false;
+      final wish = wishlist.state.find(id);
+      return wish == null ||
+          wish.status != WishStatus.waiting ||
+          wish.price != goal.target;
+    });
+    if (outdated ?? false) savings.reload();
   }
 
   void _dropDeletedCategoryFilter() {

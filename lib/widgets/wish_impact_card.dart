@@ -6,15 +6,17 @@ import '../features/wishlist/model/month_money.dart';
 import '../features/wishlist/presenter/month_money_presenter.dart';
 import '../models/finance.dart';
 
-/// What paying [price] now would mean for this month.
+/// What paying [price] for a wishlist item now would mean for this month.
 class WishImpactCard extends StatelessWidget {
   final MonthMoneyState state;
+  final String wishId;
   final int price;
   final String currency;
   final VoidCallback onRetry;
   const WishImpactCard({
     super.key,
     required this.state,
+    required this.wishId,
     required this.price,
     required this.currency,
     required this.onRetry,
@@ -49,7 +51,7 @@ class WishImpactCard extends StatelessWidget {
     final colors = context.colors;
     String text(int amount) => money(amount, currency);
     // Colour always comes with an icon and words.
-    final (color, icon, title) = switch (month.verdict(price)) {
+    final (color, icon, title) = switch (month.verdict(price, wishId)) {
       WishVerdict.fits => (
         colors.positive,
         AppIcons.checkCircle,
@@ -63,7 +65,10 @@ class WishImpactCard extends StatelessWidget {
       ),
     };
     final over = month.overBudget(null, price);
-    final share = month.share(price);
+    final rest = month.toPay(price, wishId);
+    // Nothing left to pay is not compared, so the month may be empty.
+    final share = rest == 0 ? null : month.share(rest);
+    final subject = rest < price ? 'The other ${text(rest)}' : 'This';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -81,24 +86,34 @@ class WishImpactCard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          month.income == 0
+          rest == 0
+              ? 'You saved enough for it before this month.'
+              : month.income == 0
               ? 'No income is recorded this month yet, so there is nothing to '
                     'compare the price with.'
               : month.left <= 0
               ? 'You have nothing left this month.'
               : share == null
-              ? 'This is ${text(price - month.left)} more than the '
+              ? '$subject is ${text(rest - month.left)} more than the '
                     '${text(month.left)} you have left this month.'
-              : 'This is $share% of the ${text(month.left)} you have left this '
-                    'month.',
+              : '$subject is $share% of the ${text(month.left)} you have left '
+                    'this month.',
         ),
+        if (rest > 0 && rest < price) ...[
+          const SizedBox(height: 8),
+          Text(
+            'The ${text(price - rest)} you saved before this month is already '
+            'taken off.',
+            style: TextStyle(color: colors.mutedInk),
+          ),
+        ],
         if (over > 0) ...[
           const SizedBox(height: 8),
           Text(
             'It would put you ${text(over)} over your budget for all spending.',
           ),
         ],
-        if (month.income > 0 && month.billsDue > 0) ...[
+        if (rest > 0 && month.income > 0 && month.billsDue > 0) ...[
           const SizedBox(height: 8),
           Text(
             'Bills of ${text(month.billsDue)} still due this month are already '

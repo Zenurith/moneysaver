@@ -4,12 +4,16 @@ class SavingsGoal {
   final String id, name;
   final int target, saved;
   final DateTime? targetDate;
+
+  /// The wishlist item it is for, whose price is the target.
+  final String? wishId;
   const SavingsGoal({
     required this.id,
     required this.name,
     required this.target,
     this.saved = 0,
     this.targetDate,
+    this.wishId,
   });
 
   bool get reached => saved >= target;

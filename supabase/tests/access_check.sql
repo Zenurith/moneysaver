@@ -54,6 +54,7 @@ begin
     values (gen_random_uuid(), b, b_bill, '2026-11-30');
   insert into public.wishlist_items (id, user_id, name, price, kind, added_on, wait_days)
     values (b_wish, b, 'Camera', 100, 'want', '2026-12-24', 7);
+  update public.savings_goals set wishlist_item_id = b_wish where id = b_goal;
   insert into public.money_accounts (id, user_id, name, kind, opening_balance) values
     (b_bank, b, 'Bank', 'bank', 7000), (b_cash, b, 'Cash', 'cash', 0);
   insert into public.money_transfers (user_id, from_account_id, to_account_id, amount, date)
@@ -712,6 +713,86 @@ begin
   select count(*) into n from public.transactions where id = a_purchase;
   assert n = 1, 'the payment of a deleted debt cannot be restored';
 
+  -- Saving for an item: the goal follows the price until the item is decided.
+  a_wish := gen_random_uuid();
+  insert into public.wishlist_items (id, name, price, kind, added_on, wait_days)
+    values (a_wish, 'Bike', 9000, 'want', '2026-12-17', 7);
+  insert into public.savings_goals (id, name, target_amount, wishlist_item_id)
+    values (a_wish, 'Bike', 1, a_wish);
+  select target_amount into n from public.savings_goals where id = a_wish;
+  assert n = 9000, 'the target of a goal is not the price of its item';
+  update public.wishlist_items set price = 8000 where id = a_wish;
+  update public.savings_goals set name = 'New bike' where id = a_wish;
+  select target_amount into n from public.savings_goals where id = a_wish;
+  assert n = 8000, 'a new price does not change the goal';
+  update public.savings_goals set target_amount = 1 where id = a_wish;
+  select target_amount into n from public.savings_goals where id = a_wish;
+  assert n = 8000, 'the target can differ from the price';
+  insert into public.savings_entries (goal_id, type, amount, date) values
+    (a_wish, 'deposit', 500, '2026-11-30'), (a_wish, 'deposit', 300, '2026-12-01');
+  select sum(saved) into n from public.wish_savings_before('2026-12-01');
+  assert n = 500, 'savings of this month count, or B''s are included';
+  insert into public.savings_entries (goal_id, type, amount, date)
+    values (a_wish, 'withdrawal', 600, '2026-12-02');
+  select sum(saved) into n from public.wish_savings_before('2026-12-01');
+  assert n = 200, 'money that was taken out still counts as saved';
+  begin
+    insert into public.savings_goals (name, target_amount, wishlist_item_id)
+      values ('Second', 1, a_wish);
+    raise exception 'an item can have two goals';
+  exception when unique_violation then null;
+  end;
+  begin
+    insert into public.savings_goals (name, target_amount, wishlist_item_id)
+      values ('X', 1, b_wish);
+    raise exception 'A can save for B''s item';
+  exception when sqlstate 'MS003' or foreign_key_violation then null;
+  end;
+  begin
+    perform public.skip_wishlist_item(b_wish, true);
+    raise exception 'A can skip B''s item';
+  exception when sqlstate 'MS003' then null;
+  end;
+  perform public.skip_wishlist_item(a_wish, false);
+  perform public.skip_wishlist_item(a_wish, true);
+  select count(*) into n from public.savings_goals
+    where id = a_wish and wishlist_item_id is null and saved_amount = 200;
+  assert n = 1, 'a goal that is kept should become an ordinary one';
+  update public.savings_goals set target_amount = 1 where id = a_wish;
+  begin
+    update public.savings_goals set wishlist_item_id = a_wish where id = a_wish;
+    raise exception 'a skipped item can get a goal';
+  exception when sqlstate 'MS003' then null;
+  end;
+  begin
+    perform public.buy_wishlist_item(gen_random_uuid(), a_wish, a_food, 1, '2026-12-24');
+    raise exception 'a skipped item can be bought';
+  exception when sqlstate 'MS003' then null;
+  end;
+  -- Deleted with the decision, or kept when only the item is deleted.
+  foreach t in array array['buy', 'skip', 'delete', 'keep'] loop
+    a_wish := gen_random_uuid();
+    insert into public.wishlist_items (id, name, price, kind, added_on, wait_days)
+      values (a_wish, t, 100, 'want', '2026-12-17', 7);
+    insert into public.savings_goals (id, name, target_amount, wishlist_item_id)
+      values (a_wish, t, 100, a_wish);
+    insert into public.savings_entries (goal_id, type, amount, date)
+      values (a_wish, 'deposit', 100, '2026-12-24');
+    if t = 'buy' then
+      perform public.buy_wishlist_item(gen_random_uuid(), a_wish, a_food, 100, '2026-12-24',
+        p_delete_goal => true);
+    elsif t = 'skip' then
+      perform public.skip_wishlist_item(a_wish, true);
+    elsif t = 'delete' then
+      delete from public.wishlist_items where id = a_wish;
+    end if;
+    select count(*) into n from public.savings_goals where id = a_wish;
+    assert n = case when t in ('buy', 'skip') then 0 else 1 end, 'wrong goal deleted: ' || t;
+  end loop;
+  -- The last one stays linked, so that deleting A below also covers that.
+  select count(*) into n from public.savings_goals where wishlist_item_id is not null;
+  assert n = 1, 'a goal is linked to an item that is gone';
+
   -- After 30 days it is gone.
   perform public.delete_transaction(a_purchase);
   reset role;
@@ -857,6 +938,16 @@ begin
   begin
     perform public.buy_wishlist_item(gen_random_uuid(), b_wish, b_food, 100, '2026-12-24');
     raise exception 'visitors can buy wishlist items';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.skip_wishlist_item(b_wish, true);
+    raise exception 'visitors can skip wishlist items';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.wish_savings_before('2027-01-01');
+    raise exception 'visitors can read savings';
   exception when insufficient_privilege then null;
   end;
   begin

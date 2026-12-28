@@ -1,0 +1,62 @@
+/* Shared by every lesson and reference sheet. */
+:root {
+  color-scheme: light dark;
+  --paper: #fdfcf8; --ink: #24231f; --muted: #66635a; --line: #d9d5c9;
+  --accent: #1d5f8a; --code: #f1eee4; --good: #23683a; --bad: #a03325;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1b1b19; --ink: #e9e6dc; --muted: #aaa699; --line: #45433c;
+    --accent: #8cc4ea; --code: #2a2926; --good: #8ccf9e; --bad: #f0a093;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 3rem 1.25rem 5rem; background: var(--paper); color: var(--ink);
+  font: 1.125rem/1.6 Charter, "Sitka Text", Cambria, Georgia, serif;
+}
+main { max-width: 40rem; margin: auto; }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 .5rem; font-weight: 600; }
+h2 { font-size: 1.35rem; margin: 2.75rem 0 .5rem; font-weight: 600; }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); }
+.lead, figcaption, .note { color: var(--muted); }
+figcaption, .note { font-size: .95rem; }
+code, pre, input { font-family: "Cascadia Mono", Consolas, monospace; }
+code { font-size: .88em; background: var(--code); padding: .1em .3em; border-radius: 3px; }
+pre { background: var(--code); padding: .9rem 1rem; border-radius: 6px; overflow-x: auto; font-size: .95rem; }
+pre code { background: none; padding: 0; font-size: 1em; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--line); }
+td:first-child { white-space: nowrap; }
+figure { margin: 1.5rem 0; }
+svg { width: 100%; height: auto; }
+svg text { fill: var(--ink); font: 15px "Segoe UI", sans-serif; }
+svg .small { fill: var(--muted); font-size: 13px; }
+svg .box { fill: var(--code); stroke: var(--line); }
+svg .arrow { stroke: var(--muted); fill: none; stroke-width: 1.5; }
+fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 1.25rem 0; }
+legend { float: left; width: 100%; margin-bottom: .6rem; }
+legend + * { clear: both; }
+button {
+  font: inherit; color: var(--ink); background: transparent; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 6px; padding: .5rem .9rem; min-height: 44px;
+}
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choices { display: grid; gap: .5rem; }
+.choices button { text-align: left; }
+.choices .right { border-color: var(--good); }
+.choices .wrong { border-color: var(--bad); }
+.feedback { margin: .75rem 0 0; min-height: 1.6em; }
+.feedback.right { color: var(--good); }
+.feedback.wrong { color: var(--bad); }
+label { display: block; margin-bottom: .5rem; }
+input {
+  width: 100%; font-size: 1rem; padding: .7rem; margin-bottom: .6rem;
+  color: var(--ink); background: var(--code); border: 1px solid var(--line); border-radius: 6px;
+}
+@media print {
+  body { padding: 0; font-size: 11pt; }
+  .practice, nav { display: none; }
+}

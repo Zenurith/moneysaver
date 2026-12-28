@@ -115,8 +115,10 @@ class WishlistPresenter extends Presenter<WishlistState> {
 
   Future<bool> delete(String id) => _change(() => _repository.delete(id));
 
-  Future<bool> skip(Wish wish) =>
-      _change(() => _repository.skip(wish.id), invalid: _tooEarly(wish));
+  Future<bool> skip(Wish wish, {bool deleteGoal = false}) => _change(
+    () => _repository.skip(wish.id, deleteGoal: deleteGoal),
+    invalid: _tooEarly(wish),
+  );
 
   /// Answers "Was it worth it?", or changes the answer.
   Future<bool> review(String id, WishWorth worth) =>
@@ -128,6 +130,7 @@ class WishlistPresenter extends Presenter<WishlistState> {
     required int amount,
     required DateTime boughtOn,
     String? moneyAccountId,
+    bool deleteGoal = false,
   }) => _change(
     () => _repository.buy(
       _newId,
@@ -136,6 +139,7 @@ class WishlistPresenter extends Presenter<WishlistState> {
       amount: amount,
       boughtOn: boughtOn,
       moneyAccountId: moneyAccountId,
+      deleteGoal: deleteGoal,
     ),
     invalid:
         _tooEarly(wish) ??

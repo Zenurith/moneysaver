@@ -63,14 +63,11 @@ class SupabaseWishlistRepository implements WishlistRepository {
       guardSupabase(() async => await _items.delete().eq('id', id));
 
   @override
-  Future<void> skip(String id) => guardSupabase(
-    () async => await _items
-        .update({'status': WishStatus.skipped.name})
-        .eq('id', id)
-        // Also matches a skipped item, so a retry works.
-        .neq('status', WishStatus.bought.name)
-        .select('id')
-        .single(),
+  Future<void> skip(String id, {required bool deleteGoal}) => guardSupabase(
+    () async => await _client.rpc<void>(
+      'skip_wishlist_item',
+      params: {'p_item_id': id, 'p_delete_goal': deleteGoal},
+    ),
     messages: _messages,
   );
 
@@ -95,6 +92,7 @@ class SupabaseWishlistRepository implements WishlistRepository {
     required int amount,
     required DateTime boughtOn,
     String? moneyAccountId,
+    required bool deleteGoal,
   }) => guardSupabase(
     () async => await _client.rpc<void>(
       'buy_wishlist_item',
@@ -105,6 +103,7 @@ class SupabaseWishlistRepository implements WishlistRepository {
         'p_amount': amount,
         'p_bought_on': dateOf(boughtOn),
         'p_money_account_id': moneyAccountId,
+        'p_delete_goal': deleteGoal,
       },
     ),
     messages: _messages,

@@ -60,6 +60,7 @@ void main() {
     amount: 8000,
     boughtOn: day,
     moneyAccountId: 'm1',
+    deleteGoal: false,
   );
   Matcher fails(String text) => throwsA(
     isA<AppFailure>().having((e) => e.message, 'message', contains(text)),
@@ -110,11 +111,13 @@ void main() {
     expect(sent.last.url.queryParameters['status'], 'eq.waiting');
   });
 
-  test('skips unless bought', () async {
-    reply = {'id': 'w1'};
-    await repository.skip('w1');
-    expect(jsonDecode(sent.single.body), {'status': 'skipped'});
-    expect(sent.single.url.queryParameters['status'], 'neq.bought');
+  test('skips through the database function', () async {
+    await repository.skip('w1', deleteGoal: true);
+    expect(sent.single.url.path, endsWith('/rpc/skip_wishlist_item'));
+    expect(jsonDecode(sent.single.body), {
+      'p_item_id': 'w1',
+      'p_delete_goal': true,
+    });
   });
 
   test('reviews only what was bought', () async {
@@ -141,6 +144,7 @@ void main() {
       'p_amount': 8000,
       'p_bought_on': '2026-12-24',
       'p_money_account_id': 'm1',
+      'p_delete_goal': false,
     });
   });
 
@@ -152,6 +156,6 @@ void main() {
     await expectLater(buy(), fails('category'));
     status = 406;
     reply = {'code': 'PGRST116', 'message': 'raw'};
-    await expectLater(repository.skip('w1'), fails('already bought'));
+    await expectLater(repository.update('w1', draft), fails('already bought'));
   });
 }

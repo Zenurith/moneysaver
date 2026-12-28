@@ -143,7 +143,7 @@ class WishlistScreen extends StatelessWidget {
   /// Null unless the item is ready to decide and the month has loaded.
   WishVerdict? _verdict(Wish wish, MonthMoney? month) =>
       wish.stage(_presenter.today) == WishStage.ready
-      ? month?.verdict(wish.price)
+      ? month?.verdict(wish.price, wish.id)
       : null;
 
   void _open(BuildContext context, Wish wish) => Navigator.push(

@@ -17,7 +17,10 @@ class SupabaseSavingsRepository implements SavingsRepository {
   Future<List<SavingsGoal>> loadGoals() => guardSupabase(
     () async =>
         (await _goals
-                .select('id, name, target_amount, target_date, saved_amount')
+                .select(
+                  'id, name, target_amount, target_date, saved_amount, '
+                  'wishlist_item_id',
+                )
                 .order('created_at', ascending: true))
             .map(_goal)
             .toList(),
@@ -40,6 +43,37 @@ class SupabaseSavingsRepository implements SavingsRepository {
   Future<void> addGoal(String id, SavingsGoalDraft draft) => guardSupabase(
     () async => await _goals.upsert({'id': id, ..._row(draft)}),
   );
+
+  @override
+  Future<void> addGoalForWish(
+    String wishId, {
+    required String name,
+    required int target,
+  }) => guardSupabase(
+    () async => await _goals.upsert({
+      'id': wishId,
+      'name': name,
+      'target_amount': target,
+      'wishlist_item_id': wishId,
+    }, ignoreDuplicates: true),
+    messages: const {
+      // Raised by a database trigger.
+      'MS003': 'This item was already bought, skipped or deleted.',
+    },
+  );
+
+  @override
+  Future<Map<String, int>> savedForWishes({required DateTime before}) =>
+      guardSupabase(() async {
+        final rows = await _client.rpc<List<dynamic>>(
+          'wish_savings_before',
+          params: {'p_day': dateOf(before)},
+        );
+        return {
+          for (final row in rows.cast<Map<String, dynamic>>())
+            row['wishlist_item_id'] as String: row['saved'] as int,
+        };
+      });
 
   @override
   Future<void> updateGoal(String id, SavingsGoalDraft draft) => guardSupabase(
@@ -95,6 +129,7 @@ class SupabaseSavingsRepository implements SavingsRepository {
       final String date => DateTime.parse(date),
       _ => null,
     },
+    wishId: row['wishlist_item_id'] as String?,
   );
 
   static SavingsEntry _entry(Map<String, dynamic> row) => SavingsEntry(

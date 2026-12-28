@@ -1,15 +1,20 @@
 import 'dart:async';
 
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/savings/model/savings_goal.dart';
 import 'package:pratical/features/wishlist/model/wish.dart';
 import 'package:pratical/features/wishlist/model/wishlist_repository.dart';
 
+import 'fake_savings_repository.dart';
 import 'fake_transaction_repository.dart';
 
 /// Keeps wishlist items in memory. Buying adds to the fake transactions.
 class FakeWishlistRepository implements WishlistRepository {
   final FakeTransactionRepository transactions;
-  FakeWishlistRepository(this.transactions);
+
+  /// Give it to change the goals of items like the database does.
+  final FakeSavingsRepository? savings;
+  FakeWishlistRepository(this.transactions, [this.savings]);
   final wishes = <String, Wish>{};
   final purchases = <String, String>{};
   final changes = <String>[];
@@ -114,14 +119,27 @@ class FakeWishlistRepository implements WishlistRepository {
   Future<void> add(String id, WishDraft draft, {required DateTime addedOn}) =>
       _change('add', () => _store(id, draft, addedOn));
   @override
-  Future<void> update(String id, WishDraft draft) =>
-      _change('update $id', () => _store(id, draft, wishes[id]!.addedOn));
+  Future<void> update(String id, WishDraft draft) => _change('update $id', () {
+    _store(id, draft, wishes[id]!.addedOn);
+    final goal = savings?.goals[id];
+    if (goal == null || savings!.wishIds[id] == null) return;
+    savings!.goals[id] = SavingsGoalDraft(
+      name: goal.name,
+      target: draft.price,
+      targetDate: goal.targetDate,
+    );
+  });
   @override
-  Future<void> delete(String id) =>
-      _change('delete $id', () => wishes.remove(id));
+  Future<void> delete(String id) => _change('delete $id', () {
+    wishes.remove(id);
+    savings?.endWish(id);
+  });
   @override
-  Future<void> skip(String id) =>
-      _change('skip $id', () => _decide(id, WishStatus.skipped));
+  Future<void> skip(String id, {required bool deleteGoal}) =>
+      _change('skip $id', () {
+        _decide(id, WishStatus.skipped);
+        savings?.endWish(id, deleteGoal: deleteGoal);
+      });
 
   @override
   Future<void> review(String id, WishWorth worth) =>
@@ -135,6 +153,7 @@ class FakeWishlistRepository implements WishlistRepository {
     required int amount,
     required DateTime boughtOn,
     String? moneyAccountId,
+    required bool deleteGoal,
   }) => _change('buy $id', () {
     if (purchases[id] != transactionId &&
         wishes[id]?.status != WishStatus.waiting) {
@@ -152,5 +171,6 @@ class FakeWishlistRepository implements WishlistRepository {
       ),
     );
     _decide(id, WishStatus.bought, boughtOn: boughtOn, paid: amount);
+    savings?.endWish(id, deleteGoal: deleteGoal);
   });
 }

@@ -6,6 +6,7 @@ import 'package:pratical/core/presentation/presenter.dart';
 import 'package:pratical/features/wishlist/model/wish.dart';
 import 'package:pratical/features/wishlist/presenter/wishlist_presenter.dart';
 
+import '../../../support/fake_savings_repository.dart';
 import '../../../support/fake_transaction_repository.dart';
 import '../../../support/fake_wishlist_repository.dart';
 
@@ -97,6 +98,32 @@ void main() {
     repository.changeError = const AppFailure('offline');
     expect(await presenter.review('sofa', WishWorth.no), isFalse);
     expect(presenter.state.error, 'offline');
+  });
+
+  test('buying and skipping delete the goal only when asked', () async {
+    final savings = FakeSavingsRepository();
+    final linked = FakeWishlistRepository(transactions, savings);
+    for (final id in ['a', 'b', 'c', 'd']) {
+      linked.put(id);
+      await savings.addGoalForWish(id, name: id, target: 9000);
+    }
+    final presenter = WishlistPresenter(linked, now: () => today);
+    addTearDown(presenter.dispose);
+    await presenter.setAccount('a');
+    Wish wish(String id) => presenter.state.find(id)!;
+    Future<bool> buy(String id, {bool deleteGoal = false}) => presenter.buy(
+      wish(id),
+      categoryId: 'food',
+      amount: 1,
+      boughtOn: today,
+      deleteGoal: deleteGoal,
+    );
+    expect(await presenter.skip(wish('a'), deleteGoal: true), isTrue);
+    expect(await presenter.skip(wish('b')), isTrue);
+    expect(await buy('c', deleteGoal: true), isTrue);
+    expect(await buy('d'), isTrue);
+    expect(savings.goals.keys, ['b', 'd']);
+    expect(savings.wishIds, isEmpty, reason: 'they are ordinary goals now');
   });
 
   test('nothing can be decided before the wait is over', () async {

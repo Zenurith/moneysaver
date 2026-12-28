@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/features/reminders/model/reminder.dart';
+import 'package:pratical/features/savings/model/savings_goal.dart';
 import 'package:pratical/features/wishlist/model/wish.dart';
 import 'package:pratical/models/finance.dart';
 
@@ -9,6 +10,7 @@ import '../support/fake_bill_repository.dart';
 import '../support/fake_budget_repository.dart';
 import '../support/fake_overview_repository.dart';
 import '../support/fake_reminder_repository.dart';
+import '../support/fake_savings_repository.dart';
 import '../support/fake_transaction_repository.dart';
 import '../support/fake_wishlist_repository.dart';
 import '../support/test_app.dart';
@@ -20,9 +22,11 @@ void main() {
   late FakeBudgetRepository budgets;
   late FakeBillRepository bills;
   late FakeReminderRepository reminders;
+  late FakeSavingsRepository savings;
   setUp(() {
     transactions = FakeTransactionRepository();
-    wishlist = FakeWishlistRepository(transactions);
+    savings = FakeSavingsRepository();
+    wishlist = FakeWishlistRepository(transactions, savings);
     overview = FakeOverviewRepository(transactions);
     budgets = FakeBudgetRepository(transactions);
     bills = FakeBillRepository(transactions);
@@ -41,6 +45,7 @@ void main() {
     budgets: budgets,
     bills: bills,
     reminders: reminders,
+    savings: savings,
   );
   Future<void> open(WidgetTester tester) async {
     await start(tester);
@@ -215,6 +220,121 @@ void main() {
     expect(find.textContaining('Bills of RM 600.00'), findsOneWidget);
   });
 
+  /// An item with a goal, of which [saved] was put in last month.
+  void putWithGoal(String id, {required int price, int saved = 0}) {
+    wishlist.put(id, price: price);
+    savings
+      ..put(id, target: price)
+      ..wishIds[id] = id;
+    if (saved > 0) {
+      savings.entries[id] = SavingsEntryDraft(
+        goalId: id,
+        type: SavingsType.deposit,
+        amount: saved,
+        date: DateTime(2026, 11, 30),
+      );
+    }
+  }
+
+  testWidgets('starts a goal, whose target follows the price', (tester) async {
+    // Still waiting.
+    wishlist.put('Lamp', price: 9000, addedOn: DateTime(2026, 12, 24));
+    await open(tester);
+    await tapOn(tester, find.text('Lamp'));
+    savings.changeError = const AppFailure('No connection');
+    await tapOn(tester, find.text('Save for this'));
+    expect(find.text('No connection'), findsOneWidget);
+    await tapOn(tester, find.text('OK'));
+    savings.changeError = null;
+    await tapOn(tester, find.text('Save for this'));
+    expect(find.text('Add money'), findsOneWidget);
+    await tapOn(tester, find.byTooltip('Edit goal'));
+    expect(find.text('Follows the price on your wishlist'), findsOneWidget);
+    expect(tester.widget<TextFormField>(field('target')).enabled, isFalse);
+    await tapOn(tester, find.text('Save'));
+    await back(tester);
+    expect(find.text('RM 90.00 to go'), findsOneWidget);
+    await tapOn(tester, find.byTooltip('Edit item'));
+    await tester.enterText(field('wish price'), '70');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('RM 70.00 to go'), findsOneWidget);
+    await tapOn(tester, find.text('Saving for this'));
+    expect(find.text('Add money'), findsOneWidget);
+  });
+
+  testWidgets('money saved before this month comes off the price', (
+    tester,
+  ) async {
+    addSalary(20000);
+    putWithGoal('Sofa', price: 50000, saved: 40000);
+    putWithGoal('Desk', price: 90000, saved: 10000);
+    putWithGoal('Lamp', price: 30000, saved: 30000);
+    await open(tester);
+    expect(find.text('RM 500.00 · Want · Fits this month'), findsOneWidget);
+    expect(find.text('RM 900.00 · Want · Better to wait'), findsOneWidget);
+    await tapOn(tester, find.text('Sofa'));
+    expect(
+      find.text(
+        'The other RM 100.00 is 50% of the RM 200.00 you have left this month.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('The RM 400.00 you saved'), findsOneWidget);
+    await back(tester);
+    await tapOn(tester, find.text('Desk'));
+    expect(
+      find.text(
+        'The other RM 800.00 is RM 600.00 more than the RM 200.00 you have '
+        'left this month.',
+      ),
+      findsOneWidget,
+    );
+    await back(tester);
+    await tapOn(tester, find.text('Lamp'));
+    expect(find.textContaining('You saved enough for it'), findsOneWidget);
+  });
+
+  testWidgets('buying deletes the goal unless it is kept', (tester) async {
+    putWithGoal('Lamp', price: 9000, saved: 4000);
+    putWithGoal('Sofa', price: 9000, saved: 5000);
+    await open(tester);
+    Future<void> buy(String name, {bool keep = false}) async {
+      await tapOn(tester, find.text(name));
+      await tapOn(tester, find.text('Buy it'));
+      await tapOn(tester, find.text('Food'));
+      if (keep) await tapOn(tester, find.text('Delete its savings goal'));
+      await tapOn(tester, find.text('Confirm purchase'));
+      expect(find.text('Saving for this'), findsNothing);
+      await back(tester);
+    }
+
+    await buy('Lamp');
+    expect(savings.goals.keys, ['Sofa']);
+    await buy('Sofa', keep: true);
+    expect(savings.goals.keys, ['Sofa']);
+    expect(savings.wishIds, isEmpty);
+  });
+
+  testWidgets('skipping asks what to do with the goal', (tester) async {
+    putWithGoal('Lamp', price: 9000, saved: 4000);
+    putWithGoal('Sofa', price: 9000, saved: 5000);
+    await open(tester);
+    await tapOn(tester, find.text('Lamp'));
+    await tapOn(tester, find.text('Skip it'));
+    expect(find.textContaining('You saved RM 40.00'), findsOneWidget);
+    await tapOn(tester, find.text('Cancel'));
+    expect(wishlist.changes, isEmpty);
+    await tapOn(tester, find.text('Skip it'));
+    await tapOn(tester, find.text('Delete the goal'));
+    expect(savings.goals.keys, ['Sofa']);
+    await back(tester);
+    await tapOn(tester, find.text('Sofa'));
+    await tapOn(tester, find.text('Skip it'));
+    await tapOn(tester, find.text('Keep the goal'));
+    expect(savings.goals.keys, ['Sofa']);
+    expect(savings.wishIds, isEmpty);
+  });
+
   testWidgets('warns about budgets, for all spending and the category', (
     tester,
   ) async {
@@ -303,6 +423,9 @@ void main() {
   testWidgets('fits a small phone with large amounts', (tester) async {
     const name = 'A very long item name that does not fit on one line at all';
     wishlist.put(name, price: 100000000000, reason: 'long words ' * 18);
+    savings
+      ..put(name, target: 100000000000, saved: 99999999999)
+      ..wishIds[name] = name;
     await start(tester, size: const Size(320, 568));
     await scrollTo(tester, find.text('Wishlist'));
     await tapOn(tester, find.text('Wishlist'));

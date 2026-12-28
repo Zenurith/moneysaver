@@ -37,6 +37,27 @@ void main() {
     expect(presenter.state.goals!.single.name, 'Phone');
   });
 
+  test(
+    'starts one goal for a wishlist item, also after a lost reply',
+    () async {
+      Future<bool> start() =>
+          presenter.saveForWish('bike', name: 'Bike', price: 9000);
+      repository
+        ..loseReply = true
+        ..changeError = const AppFailure('offline');
+      expect(await start(), isFalse);
+      repository
+        ..loseReply = false
+        ..changeError = null;
+      expect(await start(), isTrue);
+      await pumpEventQueue();
+      expect(presenter.state.goals, hasLength(2));
+      final goal = presenter.state.goalFor('bike')!;
+      expect((goal.name, goal.target), ('Bike', 9000));
+      expect(presenter.state.goalFor('trip'), isNull);
+    },
+  );
+
   test('money in and out changes the total and history', () async {
     await presenter.openGoal('trip');
     expect(presenter.state.entries, hasLength(1));

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: Read a docker run command</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+<h1>Read a <code>docker run</code> command</h1>
+<p class="lead">Lesson 1, about 10 minutes. Nothing to install. By the end you can read this command and write it yourself:</p>
+<pre><code>docker run -d -p 8080:80 --name web nginx:alpine</code></pre>
+
+<h2>Why this helps Money Saver</h2>
+<p>New migrations currently go straight from a file to the live database. Supabase can also <a href="https://supabase.com/docs/guides/local-development/cli/getting-started">run on your own computer, inside Docker containers</a>. Then you can try a migration on a copy first, where a mistake costs nothing. To use that, you need two ideas: images and containers.</p>
+
+<h2>An image is the package, a container is it running</h2>
+<p>An <strong>image</strong> holds everything a program needs to start: its files, its dependencies and its settings. Once built, <a href="https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/">it never changes</a>. A <strong>container</strong> is a process started from an image, kept apart from the rest of your computer.</p>
+<figure>
+<svg viewBox="0 0 600 190" role="img" aria-label="One image, nginx:alpine, starts two containers. Each container has its own layer for changes.">
+  <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="arrow" d="M1 1 7 4 1 7"/></marker></defs>
+  <rect class="box" x="1" y="55" width="190" height="80" rx="6"/>
+  <text x="20" y="90">Image: nginx:alpine</text><text class="small" x="20" y="113">Never changes</text>
+  <path class="arrow" d="M191 85 L338 45" marker-end="url(#tip)"/><path class="arrow" d="M191 105 L338 145" marker-end="url(#tip)"/>
+  <text class="small" x="222" y="100">docker run</text>
+  <rect class="box" x="342" y="5" width="256" height="75" rx="6"/>
+  <text x="361" y="37">Container: web</text><text class="small" x="361" y="60">Its own layer for changes</text>
+  <rect class="box" x="342" y="110" width="256" height="75" rx="6"/>
+  <text x="361" y="142">Container: web2</text><text class="small" x="361" y="165">Its own layer for changes</text>
+</svg>
+<figcaption>One image can start many containers. What a container writes stays in its own layer, not in the image.</figcaption>
+</figure>
+<p>If you know classes and objects in Dart, the image is like the class and each container is like an object made from it.</p>
+
+<h2>The command, piece by piece</h2>
+<table>
+<tr><th>Piece</th><th>Meaning</th></tr>
+<tr><td><code>docker run</code></td><td>Create a container and start it. Docker downloads the image first if you do not have it.</td></tr>
+<tr><td><code>-d</code></td><td>Run in the background, so you get your terminal back.</td></tr>
+<tr><td><code>-p 8080:80</code></td><td>Connect port 8080 on your computer to port 80 in the container.</td></tr>
+<tr><td><code>--name web</code></td><td>Call the container <code>web</code>, so you can write <code>docker stop web</code> later.</td></tr>
+<tr><td><code>nginx:alpine</code></td><td>The image: nginx, a web server. The part after the colon is the tag, which picks a version.</td></tr>
+</table>
+<p>The ports are the part people mix up. The order is <a href="https://docs.docker.com/reference/cli/docker/container/run/">your computer first, then the container</a>. Here you would open <code>localhost:8080</code>, and nginx would answer on its port 80.</p>
+
+<section class="practice">
+<h2>Check yourself</h2>
+<p>Answer from memory, without scrolling up. It is harder, and that is what makes it stick.</p>
+
+<fieldset data-answer="1" data-why="The image is shared. Each run makes a new container." data-hint="Running an image does not copy it. What does each run create?">
+<legend>You run the same image twice, with different names. What do you have?</legend>
+<div class="choices"><button>Two containers, two images</button><button>Two containers, one image</button><button>One container, two images</button></div>
+</fieldset>
+
+<fieldset data-answer="0" data-why="The image stays as it was, so the next container starts clean." data-hint="Remember that an image never changes, and that containers are kept apart.">
+<legend>A running container saves a file. Where does it go?</legend>
+<div class="choices"><button>Into the container's layer</button><button>Into the original image</button><button>Into every running container</button></div>
+</fieldset>
+
+<fieldset data-answer="2" data-why="The first number is the port on your computer." data-hint="Your browser is on your computer, not in the container. Which number is yours?">
+<legend>A container was started with <code>-p 9000:80</code>. What do you open in your browser?</legend>
+<div class="choices"><button>localhost:9080</button><button>localhost:80</button><button>localhost:9000</button></div>
+</fieldset>
+
+<h2>Write it yourself</h2>
+<form id="write">
+<label for="command">Start <code>nginx:alpine</code> in the background, named <code>shop</code>, so that it opens at <code>localhost:3000</code>. nginx listens on port 80.</label>
+<input id="command" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button>Check</button>
+</form>
+</section>
+
+<h2>Read next</h2>
+<p><a href="https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/">What is a container?</a> in the Docker docs is the best source for this lesson. It also explains how containers differ from virtual machines.</p>
+<p>Keep the <a href="../reference/docker-commands.html">Docker command sheet</a> for later. In lesson 2 you install Docker and run this command for real.</p>
+<p>Something unclear? Ask me in the chat. I am your teacher for this course, and small questions are welcome.</p>
+</main>
+<script src="../assets/practice.js"></script>
+<script>
+commandCheck(document.getElementById('write'), (text) => {
+  const words = text.split(/\s+/);
+  const problems = [];
+  if (words[0] !== 'docker' || words[1] !== 'run') return ['Start with docker run.'];
+  const image = words.indexOf('nginx:alpine');
+  if (image < 0) return ['Which image should it start? Add its name and tag.'];
+  if (image !== words.length - 1) {
+    return ['Put the image last. Anything after it is passed to the container, not to Docker.'];
+  }
+  const options = [];
+  let rest = words.slice(2, image).join(' ');
+  rest = rest.replace(/(^|\s)(-p|--publish|--name)[ =](\S+)/g, (_, space, flag, value) => {
+    options.push([flag === '--name' ? 'name' : 'port', value]);
+    return ' ';
+  });
+  const value = (key) => (options.find((option) => option[0] === key) || [])[1];
+  const flags = rest.split(/\s+/).filter(Boolean);
+  if (!flags.some((flag) => flag === '-d' || flag === '--detach')) problems.push('It would take over your terminal. Which option runs it in the background?');
+  if (value('port') === '80:3000') problems.push('The ports are the wrong way round. Your computer comes first.');
+  else if (value('port') !== '3000:80') problems.push('Check the ports: -p, then your computer, a colon, and the container.');
+  if (value('name') !== 'shop') problems.push('The container should be named shop.');
+  const unknown = flags.find((flag) => flag !== '-d' && flag !== '--detach');
+  if (unknown) problems.push('This part is not needed here: ' + unknown);
+  return problems;
+});
+</script>
+</body>
+</html>

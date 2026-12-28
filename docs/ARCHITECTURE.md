@@ -95,6 +95,8 @@ Tests mirror these paths under `test/`.
 - `MonthMoneyPresenter` loads the current month whichever month the tabs show, and only when the wishlist is opened.
 - What is left is income minus spending minus bills still due this month. A price above that, or one that breaks the budget for all spending, is "Better to wait". Without income recorded there is no verdict.
 - Items have no category until they are bought, so the category's budget is checked on the Buy form.
+- An item can have one savings goal, linked by `SavingsGoal.wishId` and saved under the item's own id, so a retry never adds a second. Triggers keep its target equal to the price, and make it an ordinary goal once the item is bought, skipped or deleted. `buy_wishlist_item()` and `skip_wishlist_item()` delete it in the same step when asked.
+- Money saved for an item before this month comes off its price in the verdict. Savings made this month come from the same income, so they do not. Budgets always count the whole price.
 - 14 days after buying, `Wish.needsReview()` puts the item at the top of the wishlist to ask if it was worth it. `buy_wishlist_item()` keeps the day on the item, so it outlasts the transaction.
 - `PurchaseReview` sums up the answers in the app, without AI. Regrets count what was paid, or the item's price when its transaction is gone. A mood is named only with 3 answers and 2 regrets.
 

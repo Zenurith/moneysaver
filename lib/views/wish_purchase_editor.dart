@@ -4,6 +4,7 @@ import '../core/presentation/app_presenters.dart';
 import '../core/view/app_icons.dart';
 import '../core/view/app_theme.dart';
 import '../core/view/presenter_builder.dart';
+import '../features/savings/model/savings_goal.dart';
 import '../features/wishlist/model/wish.dart';
 import '../models/finance.dart';
 import '../widgets/date_choice.dart';
@@ -46,6 +47,7 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
   );
   late var _date = widget.presenters.wishlist.today;
   String? _categoryId;
+  bool _deleteGoal = true;
   late var _moneyAccountId = suggestedAccount(widget.presenters);
 
   @override
@@ -53,6 +55,9 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
     _amount.dispose();
     super.dispose();
   }
+
+  SavingsGoal? get _goal =>
+      widget.presenters.savings.state.goalFor(widget.wish.id);
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -73,6 +78,7 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
       amount: minorUnits(_amount.text)!,
       boughtOn: _date,
       moneyAccountId: _moneyAccountId,
+      deleteGoal: _deleteGoal && _goal != null,
     );
     if (bought && mounted) Navigator.pop(context);
   }
@@ -135,6 +141,7 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
               onChanged: (date) => setState(() => _date = date),
               onPickOther: _pickDate,
             ),
+            _goalSwitch(),
             if (state.error case final message?)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
@@ -157,6 +164,28 @@ class _WishPurchaseEditorState extends State<WishPurchaseEditor> {
         ),
       ),
     ),
+  );
+
+  Widget _goalSwitch() => PresenterBuilder(
+    presenter: widget.presenters.savings,
+    builder: (context, _) {
+      final goal = _goal;
+      if (goal == null) return const SizedBox.shrink();
+      final currency = widget.presenters.auth.state.account?.currency ?? '';
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Delete its savings goal'),
+          subtitle: Text(
+            'You saved ${money(goal.saved, currency)} in it. Turn this off to '
+            'keep it as an ordinary goal.',
+          ),
+          value: _deleteGoal,
+          onChanged: (value) => setState(() => _deleteGoal = value),
+        ),
+      );
+    },
   );
 
   /// Warns when the purchase would break this month's budget for the category.

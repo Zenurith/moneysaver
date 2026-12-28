@@ -54,6 +54,7 @@ void main() {
         'target_amount': 10000,
         'target_date': '2027-06-01',
         'saved_amount': 2500,
+        'wishlist_item_id': 'w1',
       },
       {
         'id': 'g2',
@@ -67,6 +68,8 @@ void main() {
     expect(goals.first.saved, 2500);
     expect(goals.first.targetDate, DateTime(2027, 6));
     expect(goals.last.targetDate, isNull);
+    expect(goals.first.wishId, 'w1');
+    expect(goals.last.wishId, isNull);
   });
 
   test("reads one goal's latest entries", () async {
@@ -111,6 +114,36 @@ void main() {
       'amount': 500,
       'date': '2026-12-24',
     });
+  });
+
+  test('starts a goal for a wishlist item once', () async {
+    await repository.addGoalForWish('w1', name: 'Bike', target: 9000);
+    expect(
+      sent.single.headers['Prefer'],
+      contains('resolution=ignore-duplicates'),
+    );
+    expect(jsonDecode(sent.single.body), {
+      'id': 'w1',
+      'name': 'Bike',
+      'target_amount': 9000,
+      'wishlist_item_id': 'w1',
+    });
+    status = 400;
+    reply = {'code': 'MS003', 'message': 'raw'};
+    await expectLater(
+      repository.addGoalForWish('w1', name: 'Bike', target: 9000),
+      fails('already bought'),
+    );
+  });
+
+  test('reads what was saved for wishlist items before a day', () async {
+    reply = [
+      {'wishlist_item_id': 'w1', 'saved': 400},
+    ];
+    final saved = await repository.savedForWishes(before: DateTime(2026, 12));
+    expect(saved, {'w1': 400});
+    expect(sent.single.url.path, endsWith('/rpc/wish_savings_before'));
+    expect(jsonDecode(sent.single.body), {'p_day': '2026-12-01'});
   });
 
   test('explains when there is not enough saved', () async {

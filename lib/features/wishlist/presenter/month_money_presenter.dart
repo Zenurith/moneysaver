@@ -3,6 +3,7 @@ import '../../bills/model/bill.dart';
 import '../../bills/model/bill_repository.dart';
 import '../../budgets/model/budget_repository.dart';
 import '../../overview/model/overview_repository.dart';
+import '../../savings/model/savings_repository.dart';
 import '../model/month_money.dart';
 
 class MonthMoneyState {
@@ -18,6 +19,7 @@ class MonthMoneyPresenter extends Presenter<MonthMoneyState> {
   final OverviewRepository _overview;
   final BudgetRepository _budgets;
   final BillRepository _bills;
+  final SavingsRepository _savings;
   final DateTime Function() _now;
   String? _owner;
   int _request = 0;
@@ -25,7 +27,8 @@ class MonthMoneyPresenter extends Presenter<MonthMoneyState> {
   MonthMoneyPresenter(
     this._overview,
     this._budgets,
-    this._bills, {
+    this._bills,
+    this._savings, {
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        super(const MonthMoneyState());
@@ -48,8 +51,9 @@ class MonthMoneyPresenter extends Presenter<MonthMoneyState> {
       final summary = _overview.load(month);
       final budgets = _budgets.load(month);
       final bills = _bills.loadBills();
-      // Waits for all three, so no failure goes unhandled.
-      await Future.wait([summary, budgets, bills]);
+      final saved = _savings.savedForWishes(before: month);
+      // Waits for all of them, so no failure goes unhandled.
+      await Future.wait([summary, budgets, bills, saved]);
       final money = MonthMoney(
         income: (await summary).income,
         spending: (await summary).spending,
@@ -58,6 +62,7 @@ class MonthMoneyPresenter extends Presenter<MonthMoneyState> {
           DateTime(now.year, now.month + 1),
         ),
         budgets: await budgets,
+        savedForWishes: await saved,
       );
       if (request == _request) emit(MonthMoneyState(money: money));
     } catch (error) {

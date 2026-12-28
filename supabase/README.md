@@ -27,6 +27,7 @@ These build the database. Run each one **once**, in this order. They contain no 
 | `migrations/20270101000000_account_history.sql` | The history of a money account, with its balance after each record | Yes, December 2026 |
 | `migrations/20270102000000_deleted_transactions.sql` | Restoring deleted transactions for 30 days | Yes, December 2026 |
 | `migrations/20270103000000_wishlist_reflection.sql` | The mood when adding a wishlist item, the day it was bought, and if it was worth it | Yes, December 2026 |
+| `migrations/20270104000000_wishlist_goals.sql` | Saving for a wishlist item with its own goal | Yes, December 2026 |
 
 - Never edit a file that has been run. Add a new one, so this folder always matches the live database.
 - To set up a new Supabase project, run them all from top to bottom, then run the access check.

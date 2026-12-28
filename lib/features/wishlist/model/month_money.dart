@@ -11,12 +11,18 @@ class MonthMoney {
   /// Unpaid bills due by the end of the month, overdue ones included.
   final int billsDue;
   final List<BudgetProgress> budgets;
+
+  /// What was saved for each wishlist item before this month, by its id.
+  /// Savings made this month come from the same income as [left].
+  final Map<String, int> savedForWishes;
   MonthMoney({
     required this.income,
     required this.spending,
     required this.billsDue,
     required List<BudgetProgress> budgets,
-  }) : budgets = List.unmodifiable(budgets);
+    Map<String, int> savedForWishes = const {},
+  }) : budgets = List.unmodifiable(budgets),
+       savedForWishes = Map.unmodifiable(savedForWishes);
 
   /// Negative when spending and bills come to more than the income.
   int get left => income - spending - billsDue;
@@ -36,10 +42,19 @@ class MonthMoney {
     return 0;
   }
 
-  WishVerdict verdict(int price) {
+  /// What [price] still takes from this month, after the savings for [wishId].
+  int toPay(int price, String wishId) {
+    final saved = savedForWishes[wishId] ?? 0;
+    return saved >= price ? 0 : price - saved;
+  }
+
+  /// Budgets count the whole price, because buying it adds that to the spending.
+  WishVerdict verdict(int price, String wishId) {
     if (overBudget(null, price) > 0) return WishVerdict.wait;
+    final rest = toPay(price, wishId);
+    if (rest == 0) return WishVerdict.fits;
     // Before payday there is nothing fair to compare with.
     if (income == 0) return WishVerdict.unknown;
-    return price > left ? WishVerdict.wait : WishVerdict.fits;
+    return rest > left ? WishVerdict.wait : WishVerdict.fits;
   }
 }

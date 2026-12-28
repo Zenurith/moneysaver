@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/features/savings/model/savings_goal.dart';
@@ -8,6 +9,9 @@ import 'package:pratical/features/savings/model/savings_repository.dart';
 class FakeSavingsRepository implements SavingsRepository {
   final goals = <String, SavingsGoalDraft>{};
   final entries = <String, SavingsEntryDraft>{};
+
+  /// The wishlist item of each goal that has one.
+  final wishIds = <String, String>{};
   final changes = <String>[];
   Object? loadError, changeError;
 
@@ -51,6 +55,7 @@ class FakeSavingsRepository implements SavingsRepository {
         target: draft.target,
         targetDate: draft.targetDate,
         saved: saved(id),
+        wishId: wishIds[id],
       ),
   ]);
 
@@ -90,13 +95,55 @@ class FakeSavingsRepository implements SavingsRepository {
   Future<void> addGoal(String id, SavingsGoalDraft draft) =>
       _change('addGoal', () => goals[id] = draft);
   @override
+  Future<void> addGoalForWish(
+    String wishId, {
+    required String name,
+    required int target,
+  }) => _change('addGoalForWish $wishId', () {
+    goals.putIfAbsent(
+      wishId,
+      () => SavingsGoalDraft(name: name, target: target),
+    );
+    wishIds[wishId] = wishId;
+  });
+  @override
+  Future<Map<String, int>> savedForWishes({required DateTime before}) => _load({
+    for (final MapEntry(key: goalId, value: wishId) in wishIds.entries)
+      wishId: min(
+        saved(goalId),
+        entries.values
+            .where((e) => e.goalId == goalId && e.date.isBefore(before))
+            .fold(
+              0,
+              (sum, e) =>
+                  sum + (e.type == SavingsType.deposit ? e.amount : -e.amount),
+            ),
+      ),
+  });
+
+  /// What the database does when a wishlist item is bought, skipped or deleted.
+  void endWish(String wishId, {bool deleteGoal = false}) {
+    final goalId = wishIds.entries
+        .where((entry) => entry.value == wishId)
+        .firstOrNull
+        ?.key;
+    if (goalId == null) return;
+    wishIds.remove(goalId);
+    if (deleteGoal) _remove(goalId);
+  }
+
+  void _remove(String id) {
+    goals.remove(id);
+    wishIds.remove(id);
+    entries.removeWhere((_, entry) => entry.goalId == id);
+  }
+
+  @override
   Future<void> updateGoal(String id, SavingsGoalDraft draft) =>
       _change('updateGoal $id', () => goals[id] = draft);
   @override
-  Future<void> deleteGoal(String id) => _change('deleteGoal $id', () {
-    goals.remove(id);
-    entries.removeWhere((_, entry) => entry.goalId == id);
-  });
+  Future<void> deleteGoal(String id) =>
+      _change('deleteGoal $id', () => _remove(id));
   @override
   Future<void> addEntry(String id, SavingsEntryDraft draft) => _change(
     'addEntry',
