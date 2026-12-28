@@ -30,6 +30,7 @@ class MoneySaverApp extends StatefulWidget {
 
 class _MoneySaverAppState extends State<MoneySaverApp> {
   final _navigator = GlobalKey<NavigatorState>();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
   late final StreamSubscription<Object?> _authStates;
   late final AppLifecycleListener _lifecycle;
   bool _signedIn = false;
@@ -42,6 +43,8 @@ class _MoneySaverAppState extends State<MoneySaverApp> {
       final ended = _signedIn && state.account == null;
       _signedIn = state.account != null;
       if (ended) {
+        // Such as the offer to bring back a deleted transaction.
+        _messenger.currentState?.clearSnackBars();
         _navigator.currentState?.popUntil((route) => route.isFirst);
       }
     });
@@ -62,6 +65,7 @@ class _MoneySaverAppState extends State<MoneySaverApp> {
     presenter: widget.presenters.appearance,
     builder: (context, state) => MaterialApp(
       navigatorKey: _navigator,
+      scaffoldMessengerKey: _messenger,
       title: appName,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(Brightness.light),

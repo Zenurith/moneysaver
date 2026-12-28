@@ -14,6 +14,8 @@ abstract interface class TransactionRepository {
   /// replaces the first attempt, so a retry never creates a duplicate.
   Future<void> add(String id, TransactionDraft draft);
   Future<void> update(String id, TransactionDraft draft);
+
+  /// Keeps it for a while, so it can be restored.
   Future<void> delete(String id);
 }
 

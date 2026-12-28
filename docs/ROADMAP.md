@@ -48,8 +48,8 @@ Ideas for after version 1.
   - [x] Gemini's advice on the result, tried on the phone. It asks for consent, and is sent only percentages and the risk level, never amounts or names. Ready-made questions first, no free typing. Before real users, move to Gemini's paid tier, because Google may use and read what the free tier receives
 - [x] CSV import: transactions from a bank, a spreadsheet or the app's own export, checked before saving and undone as a whole.
 - [ ] Records, one at a time:
-  - [ ] A page for each money account with its history by month, like a bank statement. The app and the database are done. Remaining: try it on the phone.
-  - [ ] Getting back a deleted transaction: an Undo button, and a list of those deleted in the last 30 days
+  - [x] A page for each money account with its history by month, like a bank statement. Tried on the phone.
+  - [ ] Getting back a deleted transaction: an Undo button, and a list of those deleted in the last 30 days. The app and the database are done. Remaining: try it on the phone.
 - [x] Data export: saving transactions as a CSV file
 - [ ] Password reset (paused on 24 December 2026): the app is done, but "Forgot password?" shows an error until email is set up. Needed before real users. Remaining: connect an email sender (SMTP) in Supabase and set the template, as described in `supabase/README.md`, then test with a real email.
 - [x] Account deletion, confirmed with the password

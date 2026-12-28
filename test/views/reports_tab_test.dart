@@ -91,7 +91,6 @@ void main() {
     await tapOn(tester, find.text('Overview'));
     await tapOn(tester, find.text('-RM 99.00'));
     await tapOn(tester, find.text('Delete transaction'));
-    await tapOn(tester, find.widgetWithText(TextButton, 'Delete'));
     await tapOn(tester, find.text('Reports'));
     expect(find.text('RM 420.00'), findsOneWidget);
   });

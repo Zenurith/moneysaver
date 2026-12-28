@@ -121,8 +121,8 @@ void main() {
     body = null;
     status = 204;
     await repository.delete('t1');
-    expect(sent.method, 'DELETE');
-    expect(sent.url.queryParameters['id'], 'eq.t1');
+    expect(sent.url.path, endsWith('/rpc/delete_transaction'));
+    expect(jsonDecode(sent.body), {'p_transaction_id': 't1'});
   });
 
   test('explains database errors', () async {

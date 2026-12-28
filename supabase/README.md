@@ -25,6 +25,7 @@ These build the database. Run each one **once**, in this order. They contain no 
 | `migrations/20261231000000_debt_progress.sql` | What a debt started with, for its progress, and bills that have ended | Yes, December 2026 |
 | `migrations/20261231100000_transaction_imports.sql` | Importing transactions from a file, and undoing an import | Yes, December 2026 |
 | `migrations/20270101000000_account_history.sql` | The history of a money account, with its balance after each record | Yes, December 2026 |
+| `migrations/20270102000000_deleted_transactions.sql` | Restoring deleted transactions for 30 days | Yes, December 2026 |
 
 - Never edit a file that has been run. Add a new one, so this folder always matches the live database.
 - To set up a new Supabase project, run them all from top to bottom, then run the access check.

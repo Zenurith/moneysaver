@@ -7,6 +7,7 @@ import '../widgets/ruled_card.dart';
 import 'categories_screen.dart';
 import 'csv_import_screen.dart';
 import 'delete_account_screen.dart';
+import 'deleted_transactions_screen.dart';
 import 'export_screen.dart';
 import 'reminders_screen.dart';
 
@@ -77,6 +78,23 @@ class SettingsTab extends StatelessWidget {
                     MaterialPageRoute<void>(
                       builder: (_) => ExportScreen(
                         presenter: presenters.export,
+                        currency: account.currency,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.restore_from_trash_outlined),
+                title: const Text('Recently deleted'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  presenters.deletedTransactions.reload();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => DeletedTransactionsScreen(
+                        presenter: presenters.deletedTransactions,
                         currency: account.currency,
                       ),
                     ),

@@ -10,6 +10,7 @@ import 'fake_bill_repository.dart';
 import 'fake_budget_repository.dart';
 import 'fake_category_repository.dart';
 import 'fake_debt_repository.dart';
+import 'fake_deleted_transaction_repository.dart';
 import 'fake_file_opener.dart';
 import 'fake_file_sharer.dart';
 import 'fake_import_repository.dart';
@@ -28,6 +29,7 @@ Future<void> openTestApp(
   FakeAuthRepository? auth,
   FakeCategoryRepository? categories,
   FakeTransactionRepository? transactions,
+  FakeDeletedTransactionRepository? deleted,
   FakeMoneyAccountRepository? moneyAccounts,
   FakeOverviewRepository? overview,
   FakeBudgetRepository? budgets,
@@ -56,6 +58,8 @@ Future<void> openTestApp(
         authRepository: auth ?? (FakeAuthRepository()..saved = testAccount),
         categoryRepository: storedCategories,
         transactionRepository: stored,
+        deletedTransactionRepository:
+            deleted ?? FakeDeletedTransactionRepository(stored),
         moneyAccountRepository:
             moneyAccounts ?? FakeMoneyAccountRepository(stored),
         overviewRepository: overview ?? FakeOverviewRepository(stored),

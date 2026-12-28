@@ -25,6 +25,9 @@ Transaction testTransaction(
 /// Keeps transactions in memory and filters them like the database does.
 class FakeTransactionRepository implements TransactionRepository {
   final stored = <String, Transaction>{};
+
+  /// Those that can be restored, the latest last.
+  final deleted = <String, Transaction>{};
   final loads = <({TransactionFilter filter, int offset, int limit})>[];
   final changes = <String>[];
   Object? loadError, changeError;
@@ -89,6 +92,8 @@ class FakeTransactionRepository implements TransactionRepository {
   Future<void> update(String id, TransactionDraft draft) =>
       _change('update $id', () => _store(id, draft));
   @override
-  Future<void> delete(String id) =>
-      _change('delete $id', () => stored.remove(id));
+  Future<void> delete(String id) => _change('delete $id', () {
+    final transaction = stored.remove(id);
+    if (transaction != null) deleted[id] = transaction;
+  });
 }

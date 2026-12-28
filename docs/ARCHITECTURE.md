@@ -117,6 +117,13 @@ Tests mirror these paths under `test/`.
 - It also adds estimated interest to loans and cards with a rate: a twelfth of the yearly rate for every full month since the amount was entered, after the payments made before that day. It is worked out on reading and never stored. Lenders work it out differently, so the app says "about", and "Update balance" matches it to the statement. Changing the rate keeps the interest so far in `interest_before`, so earlier months and payments stay as they were.
 - The debts load with the account, for the card on the Overview. The usual month loads only when the planner opens.
 
+## Deleted transactions
+
+- Deleting a transaction calls `delete_transaction()`, which moves it to `deleted_transactions` with its category and links. It counts nowhere from then on. Undoing a payment or an import deletes the rows directly, so those cannot be restored.
+- `restore_transaction()` brings it back under the same id and links it again to its account, import, wishlist item, bill payment and debt, where they still exist. A deleted category is added again. A debt payment keeps its original time, so a balance entered since then is not lowered twice.
+- Nothing runs on a schedule. `recently_deleted_transactions()` erases what is older than 30 days, and the app calls it when it opens, when it returns to the front, and for the list in Settings.
+- Because of the Undo button, this is the only delete that does not ask first.
+
 ## CSV import
 
 - The steps are start, columns and review, all in `CsvImportState` and on one screen. `ImportFile` holds a chosen file and how its columns are read, and `ImportReview` what will be imported. Both work without any UI, and nothing is saved until the user confirms.

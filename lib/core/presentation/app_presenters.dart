@@ -35,7 +35,9 @@ import '../../features/reports/model/report_repository.dart';
 import '../../features/reports/presenter/report_presenter.dart';
 import '../../features/savings/model/savings_repository.dart';
 import '../../features/savings/presenter/savings_presenter.dart';
+import '../../features/transactions/model/deleted_transaction.dart';
 import '../../features/transactions/model/transaction_repository.dart';
+import '../../features/transactions/presenter/deleted_transaction_presenter.dart';
 import '../../features/transactions/presenter/recent_choices_presenter.dart';
 import '../../features/transactions/presenter/transaction_presenter.dart';
 import '../../features/wishlist/model/wishlist_repository.dart';
@@ -49,6 +51,7 @@ class AppPresenters {
   final AuthPresenter auth;
   final CategoryPresenter categories;
   final TransactionPresenter transactions;
+  final DeletedTransactionPresenter deletedTransactions;
   final RecentChoicesPresenter recentChoices;
   final MoneyAccountPresenter moneyAccounts;
   final AccountHistoryPresenter accountHistory;
@@ -73,6 +76,7 @@ class AppPresenters {
     required AuthRepository authRepository,
     required CategoryRepository categoryRepository,
     required TransactionRepository transactionRepository,
+    required DeletedTransactionRepository deletedTransactionRepository,
     required MoneyAccountRepository moneyAccountRepository,
     required OverviewRepository overviewRepository,
     required BudgetRepository budgetRepository,
@@ -94,6 +98,9 @@ class AppPresenters {
        auth = AuthPresenter(authRepository),
        categories = CategoryPresenter(categoryRepository),
        transactions = TransactionPresenter(transactionRepository, now: now),
+       deletedTransactions = DeletedTransactionPresenter(
+         deletedTransactionRepository,
+       ),
        recentChoices = RecentChoicesPresenter(transactionRepository),
        moneyAccounts = MoneyAccountPresenter(moneyAccountRepository, now: now),
        accountHistory = AccountHistoryPresenter(moneyAccountRepository),
@@ -143,6 +150,7 @@ class AppPresenters {
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
         transactions.setAccount(state.account?.id);
+        deletedTransactions.setAccount(state.account?.id);
         recentChoices.setAccount(state.account?.id);
         moneyAccounts.setAccount(state.account?.id);
         accountHistory.setAccount(state.account?.id);
@@ -197,6 +205,16 @@ class AppPresenters {
         // It may have been the payment of a debt.
         debts.reload();
       }),
+      deletedTransactions.effects.listen((effect) {
+        if (effect is! DataChanged) return;
+        // Its category may be back too, and it may have paid a bill or a debt
+        // or bought a wishlist item.
+        categories.reload();
+        _transactionsChanged(effect);
+        bills.reload();
+        debts.reload();
+        wishlist.reload();
+      }),
       csvImport.effects.listen((effect) {
         if (effect is! DataChanged) return;
         // It may have added categories.
@@ -238,8 +256,8 @@ class AppPresenters {
     ]);
   }
 
-  /// Paying a bill or a debt, buying a wishlist item, or an import changes the
-  /// transactions.
+  /// Paying a bill or a debt, buying a wishlist item, an import, or restoring a
+  /// deleted transaction changes the transactions.
   void _transactionsChanged(PresentationEffect effect) {
     if (effect is! DataChanged) return;
     transactions.reload();
@@ -299,6 +317,7 @@ class AppPresenters {
     wishlist.reload();
     moneyAccounts.reload();
     accountHistory.reload();
+    deletedTransactions.reload();
     // Only once the wishlist has been opened.
     if (monthMoney.state.money != null) monthMoney.reload();
     // Only once the forecast has been opened.
@@ -315,6 +334,7 @@ class AppPresenters {
     auth.dispose();
     categories.dispose();
     transactions.dispose();
+    deletedTransactions.dispose();
     recentChoices.dispose();
     moneyAccounts.dispose();
     accountHistory.dispose();

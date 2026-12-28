@@ -16,6 +16,7 @@ import '../data/supabase_bill_repository.dart';
 import '../data/supabase_budget_repository.dart';
 import '../data/supabase_category_repository.dart';
 import '../data/supabase_debt_repository.dart';
+import '../data/supabase_deleted_transaction_repository.dart';
 import '../data/supabase_import_repository.dart';
 import '../data/supabase_money_account_repository.dart';
 import '../data/supabase_overview_repository.dart';
@@ -62,6 +63,9 @@ Future<AppPresenters> createPresenters() async {
     appearanceRepository: const DeviceAppearanceRepository(storage),
     fileSharer: const DeviceFileSharer(),
     fileOpener: const DeviceFileOpener(),
+    deletedTransactionRepository: SupabaseDeletedTransactionRepository(
+      supabase.client,
+    ),
     importRepository: SupabaseImportRepository(supabase.client),
     adviceRepository: SupabaseAdviceRepository(supabase.client),
     adviceConsentRepository: const DeviceAdviceConsentRepository(storage),

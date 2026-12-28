@@ -71,8 +71,13 @@ class SupabaseTransactionRepository implements TransactionRepository {
   );
 
   @override
-  Future<void> delete(String id) =>
-      guardSupabase(() async => await _table.delete().eq('id', id));
+  Future<void> delete(String id) => guardSupabase(
+    // Deleting the row itself would leave nothing to restore.
+    () async => await _client.rpc<void>(
+      'delete_transaction',
+      params: {'p_transaction_id': id},
+    ),
+  );
 
   static Map<String, Object?> _values(TransactionDraft draft) => {
     'type': draft.type.name,

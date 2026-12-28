@@ -26,6 +26,7 @@ declare
   b_paid uuid := gen_random_uuid();
   a_import uuid := gen_random_uuid();
   b_import uuid := gen_random_uuid();
+  b_deleted uuid := gen_random_uuid();
   rows jsonb;
   sign_ins json;
   t text;
@@ -68,6 +69,9 @@ begin
   insert into public.advice_usage (user_id, day, requests) values (b, '2026-12-24', 3);
   insert into public.transaction_imports (id, user_id, file_name) values (b_import, b, 'b.csv');
   update public.transactions set import_id = b_import where user_id = b and amount = 1550;
+  insert into public.deleted_transactions (id, user_id, type, amount, date, note, created_at,
+      category_id, category_name, category_icon, category_color)
+    values (b_deleted, b, 'expense', 1, '2026-12-24', '', now(), b_food, 'Food', 'x', 'x');
 
   -- Act as user A.
   perform set_config('request.jwt.claims',
@@ -79,7 +83,8 @@ begin
   assert n = 1, 'A should see only their own profile';
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
-    'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'transaction_imports'] loop
+    'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'transaction_imports',
+    'deleted_transactions'] loop
     execute format('select count(*) from public.%I where user_id <> $1', t) into n using a;
     assert n = 0, 'A can read B''s ' || t;
     execute format('delete from public.%I where user_id = $1', t) using b;
@@ -599,6 +604,114 @@ begin
   -- So that deleting A below also covers imports.
   perform public.import_transactions(a_import, 'a.csv', rows);
 
+  -- Deleted transactions: restored once, with the links that still exist.
+  perform public.delete_transaction(id) from public.transactions where import_id = a_import;
+  perform public.delete_transaction(id) from public.transactions where import_id = b_import;
+  select count(*) into n from public.recently_deleted_transactions() where days_left = 30;
+  assert n = 4, 'deleted transactions are not kept, or B''s are included';
+  delete from public.categories where name = 'Pets';
+  delete from public.money_accounts where id = a_cash;
+  perform public.restore_transaction(d.id) from public.recently_deleted_transactions() d;
+  select count(*) into n from public.transactions x join public.categories c on c.id = x.category_id
+    where x.import_id = a_import and x.money_account_id is null
+      and lower(c.name) = case x.amount when 100 then 'food' when 400 then 'salary' else 'pets' end;
+  assert n = 4, 'transactions are not restored to the right category and import';
+  select id into a_purchase from public.transactions where import_id = a_import limit 1;
+  perform public.restore_transaction(a_purchase);
+  begin
+    perform public.restore_transaction(b_deleted);
+    raise exception 'A can restore B''s transaction';
+  exception when sqlstate 'MS009' then null;
+  end;
+  begin
+    perform public.restore_transaction(gen_random_uuid());
+    raise exception 'something that was never deleted can be restored';
+  exception when sqlstate 'MS009' then null;
+  end;
+
+  -- A wishlist item is linked again.
+  a_purchase := gen_random_uuid();
+  update public.wishlist_items set status = 'waiting', transaction_id = null where id = a_wish;
+  perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 70, '2026-12-24');
+  perform public.delete_transaction(a_purchase);
+  perform public.restore_transaction(a_purchase);
+  select count(*) into n from public.wishlist_items where id = a_wish and transaction_id = a_purchase;
+  assert n = 1, 'restoring does not link the wishlist item';
+
+  -- A bill that pays a debt is linked to both again.
+  a_debt := gen_random_uuid();
+  a_bill := gen_random_uuid();
+  perform public.save_debt_with_bill(a_debt, a_bill, 'Phone plan', 'instalments', 0, 100,
+    a_food, '2027-01-31', 1000, current_date);
+  a_payment := gen_random_uuid();
+  perform public.pay_bill(a_payment, a_bill, '2027-01-31', 100, current_date);
+  select transaction_id into a_purchase from public.bill_payments where id = a_payment;
+  perform public.delete_transaction(a_purchase);
+  select owed into n from public.debt_balances() where id = a_debt;
+  assert n = 1000, 'deleting a payment does not raise the debt';
+  perform public.restore_transaction(a_purchase);
+  select owed into n from public.debt_balances() where id = a_debt;
+  assert n = 900, 'restoring a payment does not lower the debt';
+  select count(*) into n from public.bill_payments where id = a_payment and transaction_id = a_purchase;
+  assert n = 1, 'restoring does not link the payment of the bill';
+  -- A balance entered meanwhile already includes the payment.
+  perform public.delete_transaction(a_purchase);
+  update public.debts set owed_amount = 850 where id = a_debt;
+  perform public.restore_transaction(a_purchase);
+  select owed into n from public.debt_balances() where id = a_debt;
+  assert n = 850, 'a restored payment lowers a newer balance';
+  -- Undone meanwhile, it comes back as an ordinary transaction.
+  perform public.undo_bill_payment(a_payment);
+  select count(*) into n from public.recently_deleted_transactions();
+  assert n = 0, 'an undone payment can be restored';
+  a_payment := gen_random_uuid();
+  perform public.pay_bill(a_payment, a_bill, '2027-01-31', 100, current_date);
+  select transaction_id into a_purchase from public.bill_payments where id = a_payment;
+  perform public.delete_transaction(a_purchase);
+  perform public.undo_bill_payment(a_payment);
+  perform public.restore_transaction(a_purchase);
+  select owed into n from public.debt_balances() where id = a_debt;
+  assert n = 850, 'a payment that was undone still lowers the debt';
+  -- A deleted bill keeps what it paid.
+  a_payment := gen_random_uuid();
+  perform public.pay_bill(a_payment, a_bill, '2027-01-31', 100, current_date);
+  select transaction_id into a_purchase from public.bill_payments where id = a_payment;
+  perform public.delete_transaction(a_purchase);
+  delete from public.bills where id = a_bill;
+  perform public.restore_transaction(a_purchase);
+  select owed into n from public.debt_balances() where id = a_debt;
+  assert n = 750, 'a payment of a deleted bill does not lower the debt again';
+  -- An extra payment, and one of a debt that is gone.
+  a_payment := gen_random_uuid();
+  perform public.pay_debt(a_payment, a_debt, a_food, 50, current_date);
+  select transaction_id into a_purchase from public.debt_payments where id = a_payment;
+  perform public.delete_transaction(a_purchase);
+  perform public.restore_transaction(a_purchase);
+  select owed into n from public.debt_balances() where id = a_debt;
+  assert n = 700, 'an extra payment is not restored';
+  perform public.delete_transaction(a_purchase);
+  delete from public.debts where id = a_debt;
+  perform public.restore_transaction(a_purchase);
+  select count(*) into n from public.transactions where id = a_purchase;
+  assert n = 1, 'the payment of a deleted debt cannot be restored';
+
+  -- After 30 days it is gone.
+  perform public.delete_transaction(a_purchase);
+  reset role;
+  update public.deleted_transactions set deleted_at = now() - interval '30 days'
+    where id = a_purchase;
+  set local role authenticated;
+  begin
+    perform public.restore_transaction(a_purchase);
+    raise exception 'a transaction can be restored after 30 days';
+  exception when sqlstate 'MS009' then null;
+  end;
+  perform public.recently_deleted_transactions();
+  select count(*) into n from public.deleted_transactions;
+  assert n = 0, 'old deleted transactions are not erased';
+  -- So that deleting A below also covers this table.
+  perform public.delete_transaction(id) from public.transactions where import_id = a_import;
+
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
     assert public.count_advice_request(), 'advice is refused too early';
@@ -631,7 +744,7 @@ begin
   foreach t in array array['profiles', 'categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
     'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'transaction_imports',
-    'advice_usage'] loop
+    'deleted_transactions', 'advice_usage'] loop
     begin
       execute format('select 1 from public.%I', t);
       raise exception 'visitors can read %', t;
@@ -687,6 +800,21 @@ begin
   begin
     perform public.import_transactions(gen_random_uuid(), 'a.csv', rows);
     raise exception 'visitors can import transactions';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.delete_transaction(b_paid);
+    raise exception 'visitors can delete transactions';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.restore_transaction(b_deleted);
+    raise exception 'visitors can restore transactions';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.recently_deleted_transactions();
+    raise exception 'visitors can read deleted transactions';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -755,7 +883,7 @@ begin
   foreach t in array array['categories', 'transactions', 'budgets', 'savings_goals',
     'savings_entries', 'bills', 'bill_payments', 'wishlist_items', 'money_accounts',
     'money_transfers', 'money_corrections', 'debts', 'debt_payments', 'transaction_imports',
-    'advice_usage'] loop
+    'deleted_transactions', 'advice_usage'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using a;
     assert n = 0, 'deleted account left data behind in ' || t;
     execute format('select count(*) from public.%I where user_id = $1', t) into n using b;

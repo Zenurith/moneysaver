@@ -4,9 +4,9 @@ import '../core/presentation/app_presenters.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
-import '../widgets/confirm_delete.dart';
 import '../widgets/date_choice.dart';
 import 'category_field.dart';
+import 'deleted_transactions_screen.dart';
 import 'money_account_field.dart';
 
 /// Opens the editor.
@@ -97,10 +97,15 @@ class _TransactionEditorState extends State<TransactionEditor> {
   }
 
   Future<void> _delete(Transaction transaction) async {
-    if (!await confirmDelete(context, 'Delete this transaction?')) return;
-    if (!mounted) return;
-    final deleted = await widget.presenters.transactions.delete(transaction.id);
-    if (deleted && mounted) Navigator.pop(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final presenters = widget.presenters;
+    if (!await presenters.transactions.delete(transaction.id)) return;
+    if (mounted) Navigator.pop(context);
+    showTransactionDeleted(
+      messenger,
+      presenters.deletedTransactions,
+      transaction.id,
+    );
   }
 
   @override

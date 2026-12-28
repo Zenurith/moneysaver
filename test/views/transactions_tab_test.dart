@@ -94,14 +94,27 @@ void main() {
     expect(repository.changes, isEmpty);
   });
 
-  testWidgets('deletes after confirmation', (tester) async {
+  testWidgets('deletes at once, and offers to undo it', (tester) async {
     repository.put(testTransaction('t'));
     await open(tester);
     await tapOn(tester, find.text('-RM 15.50'));
     await tapOn(tester, find.text('Delete transaction'));
-    expect(repository.changes, isEmpty);
-    await tapOn(tester, find.widgetWithText(TextButton, 'Delete'));
     expect(find.text('No transactions yet'), findsOneWidget);
+    expect(find.text('Transaction deleted'), findsOneWidget);
+    await tapOn(tester, find.text('Undo'));
+    expect(find.text('-RM 15.50'), findsOneWidget);
+    expect(find.text('Transaction deleted'), findsNothing);
+  });
+
+  testWidgets('a failed delete offers no undo', (tester) async {
+    repository
+      ..put(testTransaction('t'))
+      ..changeError = const AppFailure('No connection');
+    await open(tester);
+    await tapOn(tester, find.text('-RM 15.50'));
+    await tapOn(tester, find.text('Delete transaction'));
+    expect(find.text('No connection'), findsOneWidget);
+    expect(find.text('Transaction deleted'), findsNothing);
   });
 
   testWidgets('a failed save keeps what was typed', (tester) async {
