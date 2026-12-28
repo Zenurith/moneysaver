@@ -214,7 +214,7 @@ class DebtScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    debt.rate > 0 ? 'About this much left' : 'Left to pay',
+                    debt.estimated ? 'About this much left' : 'Left to pay',
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   FittedBox(
@@ -261,11 +261,15 @@ class DebtScreen extends StatelessWidget {
                 color: colors.positive,
                 text: 'Ends ${monthLabel(_presenter.monthAfter(months))}',
               ),
-            if (debt.rate > 0 && !debt.paidOff) ...[
+            if (debt.estimated) ...[
               const SizedBox(height: 12),
               Text(
-                'New interest is not added here. Update the balance from your '
-                'statement now and then.',
+                debt.interest > 0
+                    ? 'Includes about ${money(debt.interest, _currency)} of '
+                          'estimated interest. Update the balance from your '
+                          'statement now and then.'
+                    : 'Estimated interest is added each month. Update the '
+                          'balance from your statement now and then.',
                 style: muted,
               ),
             ],

@@ -35,7 +35,13 @@ Ideas for after version 1.
 - [x] Budget alerts: a notification at a budget's warning level and when it is over, tried on the phone
 - [x] Cash review: a weekly reminder, on a chosen day, to check that the money accounts match the real money
 - [x] Cash forecast: the money left at the end of this month and the next, from account balances, bills due, and the usual income and spending of the last 3 months
-- [ ] Debt planner: loans, cards, buy now pay later and money owed to people, lowered by paying their bills. Shows the debt-free month, what paying extra each month would change, and whether a usual month leaves enough for it. The app and the database are done. Remaining: try it on the phone.
+- [x] Debt planner: loans, cards, buy now pay later and money owed to people, lowered by paying their bills. Shows the debt-free month, what paying extra each month would change, and whether a usual month leaves enough for it. Tried on the phone.
+- [ ] Debt planner improvements, one at a time:
+  - [ ] Estimated interest added to what is owed. The app and the database are done. Remaining: try it on the phone.
+  - [ ] Recording a payment on the debt itself, for the month's bill or as an extra, with older payments kept on show
+  - [ ] Easier setup: a new debt can create its monthly bill, and a linked bill sets the monthly amount
+  - [ ] Progress since the debt was added, and ending its bill once it is paid off
+  - [ ] A switch to move the payment of a finished debt to the next one
 - [x] Financial helper, in three parts:
   - [x] "Can I afford it?": the risk of a new instalment, worked out in the app without AI
   - [x] A Supabase Edge Function that holds the Gemini key, checks who is signed in and limits requests per day

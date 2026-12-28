@@ -320,6 +320,23 @@ begin
   perform public.pay_bill(gen_random_uuid(), a_bill, '2026-12-31', 5000, '2026-12-24');
   update public.debts set bill_id = a_bill where id = a_debt;
 
+  -- Interest: 1% a month for two months, after payments made before it.
+  update public.debts set owed_amount = 100000, interest_rate = 1200 where id = a_debt;
+  update public.transactions set date = current_date - 40 where note = 'Phone' and amount = 5000;
+  reset role;
+  update public.debts set owed_set_at = now() - interval '2 months 3 days' where id = a_debt;
+  set local role authenticated;
+  select owed into n from public.debt_balances();
+  assert n = 96910, 'the estimated interest is wrong';
+  select interest into n from public.debt_balances();
+  assert n = 1910, 'the interest does not match what is owed';
+  update public.transactions set date = current_date where note = 'Phone' and amount = 5000;
+  select owed into n from public.debt_balances();
+  assert n = 97010, 'the day of a payment does not count for interest';
+  update public.debts set interest_rate = 0 where id = a_debt;
+  select owed into n from public.debt_balances();
+  assert n = 95000, 'a debt without a rate gets interest';
+
   -- Advice: ten requests a day, and only the function can reach the count.
   for i in 1..10 loop
     assert public.count_advice_request(), 'advice is refused too early';

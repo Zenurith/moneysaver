@@ -186,7 +186,7 @@ void main() {
     debts.put('Card', rate: 1800, billId: 'Card bill');
     await open(tester);
     await tapOn(tester, find.text('Card'));
-    expect(find.textContaining('New interest is not added'), findsOneWidget);
+    expect(find.textContaining('interest is added each month'), findsOneWidget);
     await tapOn(tester, find.text('Update balance'));
     debts.changeError = const AppFailure('No connection');
     await enter(tester, 'debt balance', '0');
@@ -198,6 +198,24 @@ void main() {
     await back(tester);
     expect(find.text('You are debt-free'), findsOneWidget);
     expect(find.text('Its bill Card bill is still active'), findsOneWidget);
+  });
+
+  testWidgets('says that a balance with interest is an estimate', (
+    tester,
+  ) async {
+    debts
+      ..put('Card', rate: 1800)
+      ..put('Phone');
+    debts.interest['Card'] = 1500;
+    await start(tester);
+    expect(find.textContaining('About RM 2,015.00 owed'), findsOneWidget);
+    await tapOn(tester, find.text('Debts'));
+    expect(find.text('About RM 2,015.00 owed in total'), findsOneWidget);
+    expect(find.textContaining('About RM 1,015.00 left'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^RM 1,000.00 left')), findsOneWidget);
+    await tapOn(tester, find.text('Card'));
+    expect(find.text('About this much left'), findsOneWidget);
+    expect(find.textContaining('Includes about RM 15.00'), findsOneWidget);
   });
 
   testWidgets('deleting the bill unlinks the debt', (tester) async {

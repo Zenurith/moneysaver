@@ -81,6 +81,7 @@ class SupabaseDebtRepository implements DebtRepository {
     name: row['name'] as String,
     kind: DebtKind.values.byName(row['kind'] as String),
     owed: row['owed'] as int,
+    interest: row['interest'] as int,
     enteredOwed: row['owed_amount'] as int,
     enteredAt: DateTime.parse(row['owed_set_at'] as String),
     rate: row['interest_rate'] as int,

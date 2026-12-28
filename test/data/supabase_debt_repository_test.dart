@@ -56,12 +56,14 @@ void main() {
         'interest_rate': 0,
         'monthly_payment': null,
         'bill_id': null,
+        'interest': 20,
       },
     ];
     final debt = (await repository.loadDebts()).single;
     expect(sent.single.url.path, endsWith('/rpc/debt_balances'));
     expect((debt.owed, debt.enteredOwed, debt.billId), (500, 700, null));
     expect((debt.kind, debt.monthlyPayment), (DebtKind.person, null));
+    expect(debt.interest, 20);
   });
 
   test('asks only for payments since the amount was entered', () async {

@@ -11,6 +11,9 @@ class FakeDebtRepository implements DebtRepository {
   final FakeBillRepository bills;
   FakeDebtRepository(this.bills);
   final debts = <String, DebtDraft>{};
+
+  /// Estimated interest by debt, which the database works out.
+  final interest = <String, int>{};
   final _counted = <String, Set<String>>{};
   final changes = <String>[];
   Object? loadError, changeError;
@@ -41,6 +44,7 @@ class FakeDebtRepository implements DebtRepository {
 
   void _save(String id, DebtDraft draft) {
     debts[id] = draft;
+    interest.remove(id);
     _counted[id] = {...bills.payments.keys};
   }
 
@@ -57,7 +61,8 @@ class FakeDebtRepository implements DebtRepository {
       0,
       (sum, payment) => sum + bills.transactions.stored[payment]!.amount,
     );
-    return paid > debt.owed ? 0 : debt.owed - paid;
+    final before = debt.owed + (interest[id] ?? 0);
+    return paid > before ? 0 : before - paid;
   }
 
   @override
@@ -82,6 +87,7 @@ class FakeDebtRepository implements DebtRepository {
           enteredOwed: debt.owed,
           enteredAt: DateTime(2026, 12, 24),
           owed: _owed(id, debt),
+          interest: interest[id] ?? 0,
           rate: debt.rate,
           monthlyPayment: debt.monthlyPayment,
           // The database unlinks a deleted bill.

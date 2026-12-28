@@ -26,7 +26,9 @@ class DebtsCard extends StatelessWidget {
     }
     if (debts.isEmpty) return 'See when you could be debt-free';
     if (state.unpaid.isEmpty) return 'You are debt-free';
-    final owed = '${money(state.totalOwed, currency)} owed';
+    final owed =
+        '${state.estimated ? 'About ' : ''}'
+        '${money(state.totalOwed, currency)} owed';
     final months = state.plan.months;
     // A date that leaves out some debts would be misleading here.
     return months == null || state.hasUnplanned

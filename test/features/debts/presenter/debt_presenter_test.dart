@@ -147,6 +147,18 @@ void main() {
     expect(repository.debts['Car']!.owed, 5);
   });
 
+  test('a new rate keeps the interest added so far', () async {
+    repository.put('Card', rate: 1800);
+    repository.interest['Card'] = 1500;
+    await presenter.setAccount('a');
+    final card = presenter.state.debts!.single;
+    expect((card.owed, presenter.state.estimated), (101500, true));
+    await presenter.save(draft(kind: DebtKind.card, rate: 1800), debt: card);
+    await presenter.save(draft(kind: DebtKind.card, rate: 900), debt: card);
+    expect(repository.changes, ['update', 'update and set']);
+    expect(repository.debts['Card']!.owed, 101500);
+  });
+
   test('shows the payments since the balance was entered', () async {
     bills.put('loan');
     Future<void> pay(String id, int amount) => bills.pay(

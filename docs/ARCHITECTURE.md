@@ -107,7 +107,7 @@ Tests mirror these paths under `test/`.
 - There are four types: loan, credit card, buy now pay later, and money owed to a person. Only loans and cards have a rate. A loan with a rate of zero has its interest already included in the instalments, so paying extra may not save any. Only money owed to a person may have no monthly payment, and it is then left out of the dates.
 - `DebtPlan` works in the app, month by month. The extra goes to the debt with the highest rate, or the one the user chooses, and then to the next. The instalment of a finished debt stays with the user, so the comparison is only about the extra. Interest is a twelfth of the yearly rate.
 - The extra is compared with what a usual month leaves: average income minus spending over the same months as Reports. It is a "what if", so it and the chosen debt are never saved.
-- Interest is not added to what is owed between updates, because lenders work it out differently. "Update balance" matches it to the statement instead.
+- `debt_balances()` also adds estimated interest to loans and cards with a rate: a twelfth of the yearly rate for every full month since the amount was entered, after the payments made before that day. It is worked out on reading and never stored. Lenders work it out differently, so the app says "about", and "Update balance" matches it to the statement. Changing the rate or the bill saves what is owed at that moment first, and starts a new month.
 - The debts load with the account, for the card on the Overview. The usual month loads only when the planner opens.
 
 ## Financial helper

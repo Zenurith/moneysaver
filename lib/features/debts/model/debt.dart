@@ -23,8 +23,12 @@ class Debt {
   /// Minor units. Zero once it is paid off.
   final int owed;
 
+  /// The estimated interest added since the amount was entered, in minor units.
+  /// It is part of [owed].
+  final int interest;
+
   /// What was owed when the user last entered it, and when that was. Payments
-  /// recorded since then have lowered it to [owed].
+  /// and interest since then have changed it to [owed].
   final int enteredOwed;
   final DateTime enteredAt;
 
@@ -42,6 +46,7 @@ class Debt {
     required this.name,
     required this.kind,
     required this.owed,
+    this.interest = 0,
     required this.enteredOwed,
     required this.enteredAt,
     required this.rate,
@@ -50,6 +55,9 @@ class Debt {
   });
 
   bool get paidOff => owed == 0;
+
+  /// Whether [owed] is an estimate, because interest is added to it.
+  bool get estimated => rate > 0 && !paidOff;
   bool get interestIncluded => kind == DebtKind.loan && rate == 0;
 
   /// Whether the monthly payment does not even cover the interest.

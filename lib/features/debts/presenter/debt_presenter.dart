@@ -76,6 +76,9 @@ class DebtState {
   ];
   int get totalOwed => unpaid.fold(0, (sum, debt) => sum + debt.owed);
 
+  /// Whether [totalOwed] includes a debt with estimated interest.
+  bool get estimated => unpaid.any((debt) => debt.estimated);
+
   /// The debts with a monthly payment, in the order they get the extra.
   late final List<Debt> planned = DebtPlan.order(unpaid, first: firstId);
 
@@ -249,8 +252,9 @@ class DebtPresenter extends Presenter<DebtState> {
           : _repository.update(
               debt.id,
               clean,
-              // Payments of another bill must not change what was owed so far.
-              setOwed: draft.billId != debt.billId,
+              // Payments of another bill, or another rate, must not change
+              // what was owed so far.
+              setOwed: clean.billId != debt.billId || clean.rate != debt.rate,
             ),
       invalid: DebtInputRules.draft(draft),
     );

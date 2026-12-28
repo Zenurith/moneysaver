@@ -5,7 +5,7 @@ abstract interface class DebtRepository {
   static const maxPayments = 100;
 
   /// Every debt, oldest first, with what is still owed after the payments of
-  /// its bill.
+  /// its bill and the estimated interest.
   Future<List<Debt>> loadDebts();
 
   /// The payments that lowered [debt] since its amount was entered, newest

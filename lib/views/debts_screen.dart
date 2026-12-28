@@ -134,7 +134,9 @@ class _DebtsScreenState extends State<DebtsScreen> {
 
   Widget _summary(DebtState state) {
     final styles = Theme.of(context).textTheme;
-    final owed = '${_money(state.totalOwed)} owed in total';
+    final owed =
+        '${state.estimated ? 'About ' : ''}${_money(state.totalOwed)} owed '
+        'in total';
     final endless = state.planWithExtra.endless;
     final months = state.planWithExtra.months;
     final (String? lead, String headline) = state.unpaid.isEmpty
@@ -386,7 +388,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
     final payment = debt.monthlyPayment;
     final months = state.planWithExtra.endsAfter[debt.id];
     return [
-      '${_money(debt.owed)} left',
+      '${debt.estimated ? 'About ' : ''}${_money(debt.owed)} left',
       payment == null
           ? 'No monthly payment'
           : months == null
