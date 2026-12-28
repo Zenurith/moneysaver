@@ -5,51 +5,24 @@ import '../core/view/app_theme.dart';
 import '../core/view/page_padding.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/money_accounts/model/money_account.dart';
-import '../features/money_accounts/model/money_account_repository.dart';
 import '../features/money_accounts/presenter/money_account_presenter.dart';
-import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
-import '../widgets/confirm_delete.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_account_choice.dart';
 import '../widgets/ruled_card.dart';
-import '../widgets/show_problem.dart';
 import 'cash_forecast_screen.dart';
 import 'money_account_editor.dart';
+import 'money_account_screen.dart';
 import 'money_transfer_editor.dart';
 
 /// Every money account with its balance, opened from the Overview.
 class MoneyAccountsScreen extends StatelessWidget {
   final AppPresenters presenters;
 
-  /// Opens the Transactions tab.
-  final VoidCallback onShowTransactions;
-  const MoneyAccountsScreen({
-    super.key,
-    required this.presenters,
-    required this.onShowTransactions,
-  });
+  const MoneyAccountsScreen({super.key, required this.presenters});
 
   MoneyAccountPresenter get _presenter => presenters.moneyAccounts;
   String get _currency => presenters.auth.state.account?.currency ?? '';
-
-  Future<void> _delete(
-    BuildContext context,
-    String question,
-    Future<bool> Function() delete,
-  ) async {
-    final confirmed = await confirmDelete(
-      context,
-      question,
-      message: 'The balance will change back to match.',
-    );
-    if (!confirmed) return;
-    final deleted = await delete();
-    final error = _presenter.state.error;
-    if (!deleted && error != null && context.mounted) {
-      await showProblem(context, error);
-    }
-  }
 
   @override
   Widget build(BuildContext context) => PresenterBuilder(
@@ -119,8 +92,6 @@ class MoneyAccountsScreen extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         _forecast(context),
-        ..._transfers(context, state, accounts),
-        ..._corrections(context, state, accounts),
       ]
     else if (state.loading)
       const Padding(
@@ -167,107 +138,6 @@ class MoneyAccountsScreen extends StatelessWidget {
         ),
       ),
     ),
-    onTap: () => showMoneyAccountEditor(context, presenters, account, () {
-      // Of all time, because they all count towards the balance.
-      presenters.transactions.setFilter(
-        TransactionFilter(moneyAccountId: account.id),
-      );
-      Navigator.pop(context);
-      onShowTransactions();
-    }),
+    onTap: () => openMoneyAccount(context, presenters, account.id),
   );
-
-  List<Widget> _transfers(
-    BuildContext context,
-    MoneyAccountState state,
-    List<MoneyAccount> accounts,
-  ) {
-    final transfers = state.transfers ?? const [];
-    if (transfers.isEmpty) return const [];
-    final names = {for (final account in accounts) account.id: account.name};
-    return [
-      const SizedBox(height: 24),
-      Text('Transfers', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 8),
-      RuledCard(
-        children: [
-          for (final transfer in transfers)
-            ListTile(
-              title: Text(
-                '${names[transfer.fromId] ?? 'Deleted account'} to '
-                '${names[transfer.toId] ?? 'Deleted account'}',
-              ),
-              subtitle: Text(
-                '${money(transfer.amount, _currency)} · '
-                '${dayLabel(transfer.date)}',
-              ),
-              trailing: IconButton(
-                tooltip: 'Delete transfer',
-                onPressed: state.saving
-                    ? null
-                    : () => _delete(
-                        context,
-                        'Delete this transfer?',
-                        () => _presenter.deleteTransfer(transfer.id),
-                      ),
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-            ),
-        ],
-      ),
-      if (transfers.length == MoneyAccountRepository.maxTransfers)
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: Text(
-            'Showing the latest ${MoneyAccountRepository.maxTransfers}.',
-          ),
-        ),
-    ];
-  }
-
-  List<Widget> _corrections(
-    BuildContext context,
-    MoneyAccountState state,
-    List<MoneyAccount> accounts,
-  ) {
-    final corrections = state.corrections ?? const [];
-    if (corrections.isEmpty) return const [];
-    final names = {for (final account in accounts) account.id: account.name};
-    return [
-      const SizedBox(height: 24),
-      Text('Corrections', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 8),
-      RuledCard(
-        children: [
-          for (final correction in corrections)
-            ListTile(
-              title: Text(names[correction.accountId] ?? 'Account'),
-              subtitle: Text(
-                '${correction.amount > 0 ? '+' : '-'}'
-                '${money(correction.amount.abs(), _currency)} · '
-                '${dayLabel(correction.date)}',
-              ),
-              trailing: IconButton(
-                tooltip: 'Delete correction',
-                onPressed: state.saving
-                    ? null
-                    : () => _delete(
-                        context,
-                        'Delete this correction?',
-                        () => _presenter.deleteCorrection(correction.id),
-                      ),
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-            ),
-        ],
-      ),
-      if (corrections.length == MoneyAccountRepository.maxCorrections)
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: Text(
-            'Showing the latest ${MoneyAccountRepository.maxCorrections}.',
-          ),
-        ),
-    ];
-  }
 }

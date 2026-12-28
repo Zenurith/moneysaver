@@ -8,40 +8,28 @@ import '../model/money_account_repository.dart';
 class MoneyAccountState {
   /// Null until loaded.
   final List<MoneyAccount>? accounts;
-  final List<MoneyTransfer>? transfers;
-  final List<MoneyCorrection>? corrections;
   final bool loading, saving;
 
   /// [loadError] is about loading; [error] is about the last change.
   final String? loadError, error;
   MoneyAccountState({
     List<MoneyAccount>? accounts,
-    List<MoneyTransfer>? transfers,
-    List<MoneyCorrection>? corrections,
     this.loading = false,
     this.saving = false,
     this.loadError,
     this.error,
-  }) : accounts = accounts == null ? null : List.unmodifiable(accounts),
-       transfers = transfers == null ? null : List.unmodifiable(transfers),
-       corrections = corrections == null
-           ? null
-           : List.unmodifiable(corrections);
+  }) : accounts = accounts == null ? null : List.unmodifiable(accounts);
 
   int get total => (accounts ?? const []).fold(0, (sum, a) => sum + a.balance);
 
   MoneyAccountState copyWith({
     List<MoneyAccount>? accounts,
-    List<MoneyTransfer>? transfers,
-    List<MoneyCorrection>? corrections,
     bool? loading,
     bool? saving,
     String? Function()? loadError,
     String? Function()? error,
   }) => MoneyAccountState(
     accounts: accounts ?? this.accounts,
-    transfers: transfers ?? this.transfers,
-    corrections: corrections ?? this.corrections,
     loading: loading ?? this.loading,
     saving: saving ?? this.saving,
     loadError: loadError == null ? this.loadError : loadError(),
@@ -49,6 +37,8 @@ class MoneyAccountState {
   );
 }
 
+/// Sends [DataChanged] when its transactions changed too, and otherwise
+/// [BalancesChanged].
 class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
   final MoneyAccountRepository _repository;
   final DateTime Function() _now;
@@ -83,22 +73,9 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
     final request = ++_request;
     emit(state.copyWith(loading: true, loadError: () => null));
     try {
-      final accounts = _repository.loadAccounts();
-      final transfers = _repository.loadTransfers();
-      final corrections = _repository.loadCorrections();
-      // Waits for all three, so no failure goes unhandled.
-      await Future.wait([accounts, transfers, corrections]);
-      final loadedAccounts = await accounts, loadedTransfers = await transfers;
-      final loadedCorrections = await corrections;
+      final accounts = await _repository.loadAccounts();
       if (request == _request) {
-        emit(
-          state.copyWith(
-            accounts: loadedAccounts,
-            transfers: loadedTransfers,
-            corrections: loadedCorrections,
-            loading: false,
-          ),
-        );
+        emit(state.copyWith(accounts: accounts, loading: false));
       }
     } catch (error) {
       if (request == _request) {
@@ -186,7 +163,9 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
       if (generation != _generation || disposed) return false;
       _newId = newUuid();
       emit(state.copyWith(saving: false));
-      if (transactionsChanged) effect(const DataChanged());
+      effect(
+        transactionsChanged ? const DataChanged() : const BalancesChanged(),
+      );
       unawaited(reload());
       return true;
     } catch (error) {

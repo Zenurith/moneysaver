@@ -7,21 +7,15 @@ import '../models/finance.dart';
 import '../widgets/choice_pill.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/money_account_choice.dart';
-import 'money_correction_editor.dart';
 
-/// What the user chose to do instead of editing.
-enum _Next { correct, transactions }
-
-/// Opens the editor, and then what the user chose there. [onShowTransactions]
-/// is called to show the transactions of [account].
-Future<void> showMoneyAccountEditor(
+/// Returns whether [account] was deleted.
+Future<bool> showMoneyAccountEditor(
   BuildContext context,
   AppPresenters presenters, [
   MoneyAccount? account,
-  VoidCallback? onShowTransactions,
 ]) async {
   presenters.moneyAccounts.beginEditing();
-  final next = await showModalBottomSheet<_Next>(
+  final deleted = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -29,18 +23,10 @@ Future<void> showMoneyAccountEditor(
     builder: (_) =>
         MoneyAccountEditor(presenters: presenters, account: account),
   );
-  if (account == null || !context.mounted) return;
-  switch (next) {
-    case _Next.correct:
-      await showMoneyCorrectionEditor(context, presenters, account);
-    case _Next.transactions:
-      onShowTransactions?.call();
-    case null:
-  }
+  return deleted ?? false;
 }
 
 /// Bottom sheet for adding a money account, or editing and deleting [account].
-/// Closes with a [_Next] when the user wants to do something else instead.
 class MoneyAccountEditor extends StatefulWidget {
   final AppPresenters presenters;
   final MoneyAccount? account;
@@ -91,7 +77,7 @@ class _MoneyAccountEditorState extends State<MoneyAccountEditor> {
     );
     if (!confirmed || !mounted) return;
     final deleted = await widget.presenters.moneyAccounts.delete(account.id);
-    if (deleted && mounted) Navigator.pop(context);
+    if (deleted && mounted) Navigator.pop(context, true);
   }
 
   @override
@@ -182,19 +168,6 @@ class _MoneyAccountEditorState extends State<MoneyAccountEditor> {
               ),
               if (account != null) ...[
                 const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: state.saving
-                      ? null
-                      : () => Navigator.pop(context, _Next.transactions),
-                  child: const Text('See transactions'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: state.saving
-                      ? null
-                      : () => Navigator.pop(context, _Next.correct),
-                  child: const Text('Correct the balance'),
-                ),
                 TextButton(
                   onPressed: state.saving ? null : () => _delete(account),
                   style: TextButton.styleFrom(foregroundColor: error),

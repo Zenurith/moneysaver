@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
+import 'package:pratical/models/finance.dart';
 import 'package:pratical/widgets/choice_pill.dart';
 
 import '../support/fake_bill_repository.dart';
@@ -60,14 +61,18 @@ void main() {
     expect(accounts.accounts.values.single.kind, MoneyAccountKind.cash);
 
     await tapOn(tester, find.text('Wallet'));
+    await tapOn(tester, find.byTooltip('Edit account'));
     await tester.enterText(field('opening balance'), '25');
     await tapOn(tester, find.text('Save'));
     expect(find.text('RM 25.00'), findsNWidgets(2));
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.text('RM 25.00 in 1 account'), findsOneWidget);
     await tapOn(tester, find.text('Money accounts'));
     await tapOn(tester, find.text('Wallet'));
+    await tapOn(tester, find.byTooltip('Edit account'));
     await tapOn(tester, find.text('Delete money account'));
     await tapOn(tester, find.text('Delete'));
     expect(find.text('No money accounts yet'), findsOneWidget);
@@ -88,16 +93,28 @@ void main() {
     expect(choice('to', 'Bank'), findsNothing);
     await tapOn(tester, choice('to', 'Cash'));
     await tapOn(tester, find.text('Move money').last);
-    expect(find.text('Bank to Cash'), findsOneWidget);
     expect(find.text('RM 60.00'), findsOneWidget);
     expect(find.text('RM 40.00'), findsOneWidget);
     expect(find.text('RM 100.00'), findsOneWidget, reason: 'same total');
     expect(transactions.stored, isEmpty);
 
-    await tapOn(tester, find.byTooltip('Delete transfer'));
+    // It is in the history of both accounts, and can be deleted in either.
+    await tapOn(tester, find.text('Cash'));
+    expect(find.text('From Bank'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Bank'));
+    await tapOn(tester, find.text('To Cash'));
+    expect(find.text('RM 40.00 from Bank to Cash'), findsOneWidget);
+    accounts.changeError = const AppFailure('No connection');
+    await tapOn(tester, find.text('Delete transfer'));
     await tapOn(tester, find.text('Delete'));
-    expect(find.text('Bank to Cash'), findsNothing);
-    expect(find.text('RM 0.00'), findsOneWidget);
+    expect(find.text('No connection'), findsOneWidget);
+    accounts.changeError = null;
+    await tapOn(tester, find.text('Delete transfer'));
+    await tapOn(tester, find.text('Delete'));
+    expect(find.text('To Cash'), findsNothing);
+    expect(find.text('RM 100.00'), findsNWidgets(2));
   });
 
   testWidgets('corrects a balance, then undoes it', (tester) async {
@@ -122,14 +139,15 @@ void main() {
     expect(find.text('No connection'), findsOneWidget);
     accounts.changeError = null;
     await tapOn(tester, find.text('Correct balance'));
-    expect(find.text('RM 45.00'), findsNWidgets(2));
-    expect(find.text('-RM 5.00 · Thu, 24 Dec 2026'), findsOneWidget);
+    expect(find.text('Balance RM 45.00'), findsOneWidget);
     expect(transactions.stored, isEmpty);
 
-    await tapOn(tester, find.byTooltip('Delete correction'));
+    await tapOn(tester, find.text('Balance corrected'));
+    expect(find.textContaining('RM 5.00 less in Cash'), findsOneWidget);
+    await tapOn(tester, find.text('Delete correction'));
     await tapOn(tester, find.text('Delete'));
+    expect(find.text('Balance corrected'), findsNothing);
     expect(find.text('RM 50.00'), findsNWidgets(2));
-    expect(find.text('Corrections'), findsNothing);
   });
 
   testWidgets('spending uses the account used last', (tester) async {
@@ -162,40 +180,101 @@ void main() {
     expect(find.text('RM 120.00 in 2 accounts'), findsOneWidget);
   });
 
-  testWidgets('shows the transactions of one account', (tester) async {
+  testWidgets('shows the history of an account by month', (tester) async {
+    accounts.put('Bank');
+    transactions
+      ..put(
+        testTransaction(
+          'old',
+          amount: 2000,
+          moneyAccountId: 'Bank',
+          date: DateTime(2026, 11, 5),
+          note: 'Groceries',
+        ),
+      )
+      ..put(
+        testTransaction(
+          'pay',
+          type: EntryType.income,
+          categoryId: 'salary',
+          amount: 50000,
+          moneyAccountId: 'Bank',
+        ),
+      )
+      ..put(testTransaction('other', amount: 100));
+    await open(tester);
+    await tapOn(tester, find.text('Bank'));
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('+RM 500.00'), findsOneWidget);
+    expect(find.text('Balance RM 580.00'), findsOneWidget);
+    // November ended with what December started with.
+    expect(find.text('RM 80.00'), findsNWidgets(2));
+    expect(find.text('-RM 1.00'), findsNothing, reason: 'has no account');
+    expect(find.text('Balance when you added it'), findsOneWidget);
+
+    // A change shows up at once.
+    await tapOn(tester, find.textContaining('Groceries'));
+    await tester.enterText(field('amount'), '30');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('-RM 30.00'), findsOneWidget);
+    expect(find.text('RM 570.00'), findsNWidgets(2));
+    expect(transactions.stored['old']!.moneyAccountId, 'Bank');
+  });
+
+  testWidgets('loads more of a long history while scrolling', (tester) async {
+    accounts.put('Bank', opening: 0);
+    for (var i = 0; i < 70; i++) {
+      transactions.put(
+        testTransaction('$i', amount: 100, moneyAccountId: 'Bank'),
+      );
+    }
+    await open(tester);
+    await tapOn(tester, find.text('Bank'));
+    expect(accounts.historyLoads, hasLength(1));
+    for (var i = 0; i < 4; i++) {
+      await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Balance when you added it'), findsOneWidget);
+    expect(accounts.historyLoads, hasLength(2));
+    expect(find.text('Balance RM -1.00'), findsNothing);
+    expect(find.text('Balance -RM 1.00'), findsOneWidget);
+  });
+
+  testWidgets('the history can be loaded again after a failure', (
+    tester,
+  ) async {
+    accounts.put('Bank');
+    await open(tester);
+    accounts.loadError = const AppFailure('No connection');
+    await tapOn(tester, find.text('Bank'));
+    expect(find.text('No connection'), findsOneWidget);
+    accounts.loadError = null;
+    await tapOn(tester, find.text('Try again'));
+    expect(find.text('Balance when you added it'), findsOneWidget);
+  });
+
+  testWidgets('filters the transactions by account', (tester) async {
     accounts
       ..put('Bank')
       ..put('Cash', kind: MoneyAccountKind.cash);
     transactions
       ..put(testTransaction('a', amount: 100, moneyAccountId: 'Bank'))
-      ..put(
-        testTransaction(
-          'b',
-          amount: 200,
-          moneyAccountId: 'Bank',
-          date: DateTime(2026, 11),
-        ),
-      )
-      ..put(testTransaction('c', amount: 300, moneyAccountId: 'Cash'))
-      ..put(testTransaction('d', amount: 400));
-    await open(tester);
-    await tapOn(tester, find.text('Bank'));
-    await tapOn(tester, find.text('See transactions'));
-    expect(find.text('All time'), findsOneWidget);
-    expect(find.text('-RM 1.00'), findsOneWidget);
-    expect(find.text('-RM 2.00'), findsOneWidget);
-    expect(find.text('-RM 3.00'), findsNothing);
-    expect(find.text('-RM 4.00'), findsNothing);
-
-    await tapOn(tester, find.text('Bank'));
+      ..put(testTransaction('c', amount: 300, moneyAccountId: 'Cash'));
+    await start(tester);
+    await tapOn(tester, find.text('Transactions'));
+    await tapOn(tester, find.text('All accounts'));
     await tapOn(tester, find.text('Cash').last);
     expect(find.text('-RM 3.00'), findsOneWidget);
     expect(find.text('-RM 1.00'), findsNothing);
 
     // Deleting the account on show brings the others back.
     await tapOn(tester, find.text('Overview'));
+    await scrollTo(tester, find.text('Money accounts'));
     await tapOn(tester, find.text('Money accounts'));
     await tapOn(tester, find.text('Cash'));
+    await tapOn(tester, find.byTooltip('Edit account'));
     await tapOn(tester, find.text('Delete money account'));
     await tapOn(tester, find.text('Delete'));
     await tester.pageBack();
@@ -253,6 +332,7 @@ void main() {
     transactions.put(testTransaction('t', moneyAccountId: 'Bank'));
     await open(tester);
     await tapOn(tester, find.text('Bank'));
+    await tapOn(tester, find.byTooltip('Edit account'));
     await tapOn(tester, find.text('Delete money account'));
     await tapOn(tester, find.text('Delete'));
     await tester.pageBack();
@@ -272,12 +352,30 @@ void main() {
     expect(find.text('No money accounts yet'), findsOneWidget);
   });
 
-  testWidgets('fits a small phone with large amounts', (tester) async {
+  testWidgets('fits a small phone with large text and amounts', (tester) async {
+    const name = 'A very long account name that needs room';
     accounts
-      ..put('A very long account name that needs room', opening: 100000000000)
+      ..put(name, opening: 100000000000)
       ..put('Another very long account name here', opening: 99999999999);
+    transactions.put(
+      testTransaction(
+        't',
+        amount: 100000000000,
+        note: 'A long note that does not fit',
+        moneyAccountId: name,
+      ),
+    );
     await open(tester, size: const Size(320, 568));
-    await scrollTo(tester, find.text('Move money'));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text(name));
+    await tapOn(tester, find.text(name));
+    expect(tester.takeException(), isNull);
+    await scrollTo(tester, find.text('Balance when you added it'));
+    expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(ListView).last, const Offset(0, 3000));
+    await tester.pumpAndSettle();
     await tapOn(tester, find.text('Move money'));
     expect(tester.takeException(), isNull);
   });

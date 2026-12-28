@@ -34,22 +34,6 @@ class MoneyAccountDraft {
 }
 
 /// Money moved between two of the user's accounts. Neither income nor spending.
-class MoneyTransfer {
-  final String id;
-
-  /// Null when that account has been deleted.
-  final String? fromId, toId;
-  final int amount;
-  final DateTime date;
-  const MoneyTransfer({
-    required this.id,
-    required this.fromId,
-    required this.toId,
-    required this.amount,
-    required this.date,
-  });
-}
-
 class MoneyTransferDraft {
   final String fromId, toId;
   final int amount;
@@ -57,21 +41,6 @@ class MoneyTransferDraft {
   const MoneyTransferDraft({
     required this.fromId,
     required this.toId,
-    required this.amount,
-    required this.date,
-  });
-}
-
-/// A balance made to match the real one. Neither income nor spending.
-class MoneyCorrection {
-  final String id, accountId;
-
-  /// Positive when there was more than recorded, negative when there was less.
-  final int amount;
-  final DateTime date;
-  const MoneyCorrection({
-    required this.id,
-    required this.accountId,
     required this.amount,
     required this.date,
   });

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/data/supabase_money_account_repository.dart';
+import 'package:pratical/features/money_accounts/model/account_record.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -68,23 +69,37 @@ void main() {
     expect(account.balance, -20);
   });
 
-  test('reads transfers of a deleted account, newest first', () async {
+  test('reads a page of the history, and whether there is more', () async {
     status = 200;
-    body = [
-      {
-        'id': 't',
-        'from_account_id': null,
-        'to_account_id': 'b',
-        'amount': 100,
-        'date': '2026-12-24',
-      },
-    ];
-    final loaded = (await repository.loadTransfers()).single;
-    expect(loaded.fromId, isNull);
-    expect(loaded.toId, 'b');
-    expect(loaded.date, DateTime(2026, 12, 24));
-    expect(sent.url.queryParameters['order'], startsWith('date.desc'));
-    expect(sent.url.queryParameters['limit'], '100');
+    Map<String, Object?> row(String id, String kind) => {
+      'id': id,
+      'kind': kind,
+      'amount': -100,
+      'date': '2026-12-24',
+      'note': '',
+      'category_id': null,
+      'other_account_id': null,
+      'balance': 400,
+      'month_in': 50,
+      'month_out': 100,
+      'month_end': 400,
+    };
+    body = [row('t', 'transfer'), row('c', 'correction')];
+    var page = await repository.loadHistory('a', offset: 50, limit: 1);
+    expect(sent.url.path, endsWith('/rpc/money_account_history'));
+    expect(jsonDecode(sent.body), {
+      'p_money_account_id': 'a',
+      'p_offset': 50,
+      'p_limit': 2,
+    });
+    expect(page.hasMore, isTrue);
+    final record = page.items.single;
+    expect(record.kind, RecordKind.transfer);
+    expect(record.otherAccountId, isNull, reason: 'a deleted account');
+    expect(record.date, DateTime(2026, 12, 24));
+    expect((record.balance, record.monthStart), (400, 450));
+    page = await repository.loadHistory('a', offset: 0, limit: 2);
+    expect(page.hasMore, isFalse);
   });
 
   test('corrects through the database function', () async {
@@ -107,21 +122,7 @@ void main() {
     await expectLater(correct(), fails('no longer exists'));
   });
 
-  test('reads and deletes corrections', () async {
-    status = 200;
-    body = [
-      {
-        'id': 'c',
-        'money_account_id': 'a',
-        'amount': -500,
-        'date': '2026-12-24',
-      },
-    ];
-    final correction = (await repository.loadCorrections()).single;
-    expect(correction.accountId, 'a');
-    expect(correction.amount, -500);
-    expect(sent.url.queryParameters['order'], startsWith('date.desc'));
-    body = null;
+  test('deletes a correction', () async {
     status = 204;
     await repository.deleteCorrection('c');
     expect(sent.method, 'DELETE');

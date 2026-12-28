@@ -25,6 +25,7 @@ import '../../features/export/model/file_sharer.dart';
 import '../../features/export/presenter/export_presenter.dart';
 import '../../features/forecast/presenter/cash_forecast_presenter.dart';
 import '../../features/money_accounts/model/money_account_repository.dart';
+import '../../features/money_accounts/presenter/account_history_presenter.dart';
 import '../../features/money_accounts/presenter/money_account_presenter.dart';
 import '../../features/overview/model/overview_repository.dart';
 import '../../features/overview/presenter/overview_presenter.dart';
@@ -50,6 +51,7 @@ class AppPresenters {
   final TransactionPresenter transactions;
   final RecentChoicesPresenter recentChoices;
   final MoneyAccountPresenter moneyAccounts;
+  final AccountHistoryPresenter accountHistory;
   final OverviewPresenter overview;
   final BudgetPresenter budgets;
   final BudgetAlertPresenter budgetAlerts;
@@ -94,6 +96,7 @@ class AppPresenters {
        transactions = TransactionPresenter(transactionRepository, now: now),
        recentChoices = RecentChoicesPresenter(transactionRepository),
        moneyAccounts = MoneyAccountPresenter(moneyAccountRepository, now: now),
+       accountHistory = AccountHistoryPresenter(moneyAccountRepository),
        overview = OverviewPresenter(overviewRepository, now: now),
        budgets = BudgetPresenter(budgetRepository, now: now),
        budgetAlerts = BudgetAlertPresenter(
@@ -142,6 +145,7 @@ class AppPresenters {
         transactions.setAccount(state.account?.id);
         recentChoices.setAccount(state.account?.id);
         moneyAccounts.setAccount(state.account?.id);
+        accountHistory.setAccount(state.account?.id);
         overview.setAccount(state.account?.id);
         budgets.setAccount(state.account?.id);
         reports.setAccount(state.account?.id);
@@ -185,6 +189,7 @@ class AppPresenters {
         if (effect is! DataChanged) return;
         recentChoices.reload();
         moneyAccounts.reload();
+        accountHistory.reload();
         overview.reload();
         budgets.reload();
         budgetAlerts.check();
@@ -212,6 +217,7 @@ class AppPresenters {
       }),
       moneyAccounts.states.listen((_) => _dropDeletedAccountFilter()),
       moneyAccounts.effects.listen((effect) {
+        if (effect is BalancesChanged) accountHistory.reload();
         if (effect is! DataChanged) return;
         // Transactions of a deleted money account no longer name it.
         transactions.reload();
@@ -239,6 +245,7 @@ class AppPresenters {
     transactions.reload();
     recentChoices.reload();
     moneyAccounts.reload();
+    accountHistory.reload();
     overview.reload();
     budgets.reload();
     budgetAlerts.check();
@@ -291,6 +298,7 @@ class AppPresenters {
     debts.reload();
     wishlist.reload();
     moneyAccounts.reload();
+    accountHistory.reload();
     // Only once the wishlist has been opened.
     if (monthMoney.state.money != null) monthMoney.reload();
     // Only once the forecast has been opened.
@@ -309,6 +317,7 @@ class AppPresenters {
     transactions.dispose();
     recentChoices.dispose();
     moneyAccounts.dispose();
+    accountHistory.dispose();
     overview.dispose();
     budgets.dispose();
     budgetAlerts.dispose();

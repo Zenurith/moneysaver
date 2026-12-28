@@ -20,7 +20,7 @@ declare
   a_cash uuid := gen_random_uuid();
   b_bank uuid := gen_random_uuid();
   b_cash uuid := gen_random_uuid();
-  a_correction uuid;
+  a_correction uuid := gen_random_uuid();
   a_debt uuid := gen_random_uuid();
   b_debt uuid := gen_random_uuid();
   b_paid uuid := gen_random_uuid();
@@ -217,6 +217,26 @@ begin
   perform public.buy_wishlist_item(a_purchase, a_wish, a_food, 50, '2026-12-24', a_cash);
   select balance into n from public.money_account_balances() where id = a_cash;
   assert n = 1950, 'retrying a purchase did not move it to the chosen account';
+  -- The history of an account ends with its balance, and months add up.
+  insert into public.transactions (id, category_id, type, amount, date, money_account_id)
+    values (a_correction, a_food, 'expense', 10, '2026-11-30', a_bank);
+  select count(*) into n from public.money_account_history(a_bank, 0, 100);
+  assert n = 5, 'the history misses a record';
+  select h.balance into n from public.money_account_history(a_bank, 0, 1) h;
+  assert n = 7190, 'the history does not end with the balance';
+  select count(*) into n from public.money_account_history(a_bank, 0, 100) h
+    where h.month_in = 300 and h.month_out = 3100 and h.month_end = 7190;
+  assert n = 4, 'the totals of a month are wrong';
+  select count(*) into n from public.money_account_history(a_bank, 4, 100) h
+    where h.id = a_correction and h.amount = -10 and h.balance = 9990 and h.month_in = 0
+      and h.month_out = 10 and h.month_end = 9990;
+  assert n = 1, 'the oldest record is wrong';
+  select count(*) into n from public.money_account_history(a_cash, 0, 100) h
+    where h.kind = 'transfer' and h.amount = 2000 and h.other_account_id = a_bank;
+  assert n = 1, 'a transfer is not in the history of the other account';
+  select count(*) into n from public.money_account_history(b_bank, 0, 100);
+  assert n = 0, 'A can read the history of B''s account';
+  delete from public.transactions where id = a_correction;
   begin
     insert into public.transactions (category_id, type, amount, date, money_account_id)
       values (a_food, 'expense', 100, '2026-12-24', b_bank);
@@ -626,6 +646,11 @@ begin
   begin
     perform public.money_account_balances();
     raise exception 'visitors can read money account balances';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.money_account_history(b_bank, 0, 1);
+    raise exception 'visitors can read the history of an account';
   exception when insufficient_privilege then null;
   end;
   begin

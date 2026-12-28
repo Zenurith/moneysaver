@@ -1,17 +1,16 @@
+import 'account_record.dart';
 import 'money_account.dart';
 
 abstract interface class MoneyAccountRepository {
-  /// The most rows [loadTransfers] and [loadCorrections] return.
-  static const maxTransfers = 100, maxCorrections = 100;
-
   /// Every account with its balance, oldest first.
   Future<List<MoneyAccount>> loadAccounts();
 
-  /// The latest transfers, newest first.
-  Future<List<MoneyTransfer>> loadTransfers();
-
-  /// The latest corrections, newest first.
-  Future<List<MoneyCorrection>> loadCorrections();
+  /// What changed the balance of an account, newest first.
+  Future<AccountRecordPage> loadHistory(
+    String accountId, {
+    required int offset,
+    required int limit,
+  });
 
   /// Saves a new account under [id]. Repeating it with the same id replaces the
   /// first attempt, so a retry is safe. The same goes for [addTransfer].

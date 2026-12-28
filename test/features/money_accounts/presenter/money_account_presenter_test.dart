@@ -47,7 +47,8 @@ void main() {
     expect(presenter.state.accounts!.last.name, 'TNG');
     expect(presenter.state.total, 10500);
     await presenter.save(draft('Boost'), id: 'cash');
-    expect(effects, isEmpty);
+    expect(effects, everyElement(isA<BalancesChanged>()));
+    effects.clear();
     await presenter.delete('bank');
     await pumpEventQueue();
     expect(presenter.state.accounts!.map((a) => a.name), ['Boost', 'TNG']);
@@ -59,7 +60,7 @@ void main() {
     await pumpEventQueue();
     expect(balances(), [6000, 4000]);
     expect(presenter.state.total, 10000);
-    await presenter.deleteTransfer(presenter.state.transfers!.single.id);
+    await presenter.deleteTransfer(repository.transfers.keys.single);
     await pumpEventQueue();
     expect(balances(), [10000, 0]);
   });
@@ -68,13 +69,13 @@ void main() {
     expect(await presenter.correct('bank', 9500), isTrue);
     await pumpEventQueue();
     expect(balances(), [9500, 0]);
-    final correction = presenter.state.corrections!.single;
+    final correction = repository.corrections.values.single;
     expect(correction.amount, -500);
     expect(correction.date, today);
-    expect(effects, isEmpty, reason: 'no transaction changed');
+    expect(effects.single, isA<BalancesChanged>());
     await presenter.correct('bank', 9500);
     await pumpEventQueue();
-    expect(presenter.state.corrections, hasLength(1), reason: 'it matched');
+    expect(repository.corrections, hasLength(1), reason: 'it matched');
     await presenter.deleteCorrection(correction.id);
     await pumpEventQueue();
     expect(balances(), [10000, 0]);

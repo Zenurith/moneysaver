@@ -63,7 +63,8 @@ Tests mirror these paths under `test/`.
 - The account on a transaction is optional. Forms preselect the one used last, or the only one there is, and show nothing to people without accounts.
 - A transfer is not a transaction, so it never counts as income or spending. Deleting an account keeps its transactions, and its transfers keep the other side, so no other balance changes.
 - A correction makes a balance match the real one. `correct_money_balance()` is given the real balance and works out the difference itself, because another device may have changed it. Like a transfer, it is not a transaction. Deleting it undoes it.
-- "See transactions" on an account opens the Transactions tab with its account filter, of all time. Transfers and corrections are not transactions, so they are listed on the Money accounts screen instead.
+- Each account has a page with its history, like a bank statement. `money_account_history()` returns transactions, transfers and corrections together, a page at a time, with the balance after each one and the totals of its month. The database works these out, so they are right before the whole history is loaded.
+- `AccountHistoryPresenter` loads only while that page is open. `MoneyAccountPresenter` sends `BalancesChanged` when accounts, transfers or corrections change, so the history follows.
 - `pay_bill()` and `buy_wishlist_item()` take the account as an optional last value.
 
 ## Reminders

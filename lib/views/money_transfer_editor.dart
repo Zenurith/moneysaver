@@ -7,24 +7,27 @@ import '../models/finance.dart';
 import '../widgets/date_choice.dart';
 import '../widgets/money_account_choice.dart';
 
-/// Asks how much to move, and between which money accounts.
+/// Asks how much to move, and between which money accounts. [from] is
+/// preselected.
 Future<void> showMoneyTransferEditor(
   BuildContext context,
-  AppPresenters presenters,
-) async {
+  AppPresenters presenters, {
+  MoneyAccount? from,
+}) async {
   presenters.moneyAccounts.beginEditing();
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => MoneyTransferEditor(presenters: presenters),
+    builder: (_) => MoneyTransferEditor(presenters: presenters, from: from),
   );
 }
 
 class MoneyTransferEditor extends StatefulWidget {
   final AppPresenters presenters;
-  const MoneyTransferEditor({super.key, required this.presenters});
+  final MoneyAccount? from;
+  const MoneyTransferEditor({super.key, required this.presenters, this.from});
 
   @override
   State<MoneyTransferEditor> createState() => _MoneyTransferEditorState();
@@ -34,7 +37,8 @@ class _MoneyTransferEditorState extends State<MoneyTransferEditor> {
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
   late var _date = widget.presenters.moneyAccounts.today;
-  String? _fromId, _toId;
+  late var _fromId = widget.from?.id;
+  String? _toId;
 
   @override
   void dispose() {

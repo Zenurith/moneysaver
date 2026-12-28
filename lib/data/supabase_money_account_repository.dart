@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../features/money_accounts/model/account_record.dart';
 import '../features/money_accounts/model/money_account.dart';
 import '../features/money_accounts/model/money_account_repository.dart';
 import '../models/finance.dart';
@@ -26,16 +27,29 @@ class SupabaseMoneyAccountRepository implements MoneyAccountRepository {
   });
 
   @override
-  Future<List<MoneyTransfer>> loadTransfers() => guardSupabase(
-    () async =>
-        (await _transfers
-                .select('id, from_account_id, to_account_id, amount, date')
-                .order('date', ascending: false)
-                .order('created_at', ascending: false)
-                .limit(MoneyAccountRepository.maxTransfers))
-            .map(_transfer)
-            .toList(),
-  );
+  Future<AccountRecordPage> loadHistory(
+    String accountId, {
+    required int offset,
+    required int limit,
+  }) => guardSupabase(() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'money_account_history',
+      params: {
+        'p_money_account_id': accountId,
+        'p_offset': offset,
+        // One more tells whether there is another page.
+        'p_limit': limit + 1,
+      },
+    );
+    return (
+      items: rows
+          .take(limit)
+          .cast<Map<String, dynamic>>()
+          .map(_record)
+          .toList(),
+      hasMore: rows.length > limit,
+    );
+  });
 
   @override
   Future<void> addAccount(String id, MoneyAccountDraft draft) => guardSupabase(
@@ -79,18 +93,6 @@ class SupabaseMoneyAccountRepository implements MoneyAccountRepository {
       guardSupabase(() async => await _transfers.delete().eq('id', id));
 
   @override
-  Future<List<MoneyCorrection>> loadCorrections() => guardSupabase(
-    () async =>
-        (await _corrections
-                .select('id, money_account_id, amount, date')
-                .order('date', ascending: false)
-                .order('created_at', ascending: false)
-                .limit(MoneyAccountRepository.maxCorrections))
-            .map(_correction)
-            .toList(),
-  );
-
-  @override
   Future<void> correct(
     String id,
     String accountId, {
@@ -113,14 +115,6 @@ class SupabaseMoneyAccountRepository implements MoneyAccountRepository {
   Future<void> deleteCorrection(String id) =>
       guardSupabase(() async => await _corrections.delete().eq('id', id));
 
-  static MoneyCorrection _correction(Map<String, dynamic> row) =>
-      MoneyCorrection(
-        id: row['id'] as String,
-        accountId: row['money_account_id'] as String,
-        amount: row['amount'] as int,
-        date: DateTime.parse(row['date'] as String),
-      );
-
   static Map<String, Object> _row(MoneyAccountDraft draft) => {
     'name': draft.name,
     'kind': draft.kind.name,
@@ -135,11 +129,17 @@ class SupabaseMoneyAccountRepository implements MoneyAccountRepository {
     balance: row['balance'] as int,
   );
 
-  static MoneyTransfer _transfer(Map<String, dynamic> row) => MoneyTransfer(
+  static AccountRecord _record(Map<String, dynamic> row) => AccountRecord(
     id: row['id'] as String,
-    fromId: row['from_account_id'] as String?,
-    toId: row['to_account_id'] as String?,
+    kind: RecordKind.values.byName(row['kind'] as String),
     amount: row['amount'] as int,
     date: DateTime.parse(row['date'] as String),
+    note: row['note'] as String,
+    categoryId: row['category_id'] as String?,
+    otherAccountId: row['other_account_id'] as String?,
+    balance: row['balance'] as int,
+    monthIn: row['month_in'] as int,
+    monthOut: row['month_out'] as int,
+    monthEnd: row['month_end'] as int,
   );
 }

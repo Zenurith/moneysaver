@@ -43,6 +43,11 @@ class BillsChanged extends PresentationEffect {
   const BillsChanged();
 }
 
+/// Money accounts changed, but no transactions.
+class BalancesChanged extends PresentationEffect {
+  const BalancesChanged();
+}
+
 /// Adding money has just completed a savings goal.
 class GoalReached extends PresentationEffect {
   final String name;
