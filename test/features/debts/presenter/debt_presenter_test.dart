@@ -59,10 +59,27 @@ void main() {
     expect(presenter.state.plan.months, 10);
     expect(presenter.monthAfter(2), DateTime(2027, 2));
     presenter.setExtra(10000);
-    expect(presenter.state.planWithExtra.months, 5);
+    expect(presenter.state.fasterPlan.months, 5);
     expect(presenter.state.plan.months, 10);
     presenter.setExtra(-1);
     expect(presenter.state.extra, 10000);
+  });
+
+  test('moves finished payments only when there is another debt', () async {
+    repository.put('Car');
+    await presenter.setAccount('a');
+    presenter.setMoveFinished(true);
+    expect(presenter.state.faster, isFalse);
+    expect(presenter.state.fasterPlan, same(presenter.state.plan));
+
+    // The Phone ends after 1 month, and its payment then goes to the Car.
+    repository.put('Phone', owed: 100);
+    await presenter.reload();
+    expect(presenter.state.faster, isTrue);
+    expect(presenter.state.plan.months, 10);
+    expect(presenter.state.fasterPlan.months, 6);
+    await presenter.openDebt('Car');
+    expect(presenter.state.moveFinished, isTrue);
   });
 
   test('the extra and its debt are forgotten when opened again', () async {
@@ -72,10 +89,12 @@ void main() {
     await presenter.setAccount('a');
     presenter
       ..setExtra(5)
+      ..setMoveFinished(true)
       ..setFirst('Phone');
     expect(presenter.state.planned.first.id, 'Phone');
     await presenter.openPlanner();
     expect(presenter.state.extra, 0);
+    expect(presenter.state.moveFinished, isFalse);
     expect(presenter.state.firstId, isNull);
   });
 

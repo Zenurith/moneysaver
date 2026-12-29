@@ -51,6 +51,48 @@ void main() {
     expect(plan.months, 1);
   });
 
+  group('moving finished payments', () {
+    test('starts the month after a debt ends', () {
+      // a needs only half of its payment in the first month. The rest of that
+      // month is not used, and then b gets 200 a month.
+      final plan = DebtPlan([
+        debt('a', 50),
+        debt('b', 550),
+      ], moveFinished: true);
+      expect(plan.endsAfter, {'a': 1, 'b': 4});
+    });
+
+    test('adds up debt after debt, together with the extra', () {
+      final plan = DebtPlan(
+        [debt('a', 200), debt('b', 500), debt('c', 900)],
+        extra: 100,
+        moveFinished: true,
+      );
+      expect(plan.endsAfter, {'a': 1, 'b': 3, 'c': 4});
+    });
+
+    test('goes to the chosen debt first', () {
+      final debts = [debt('a', 100), debt('b', 500), debt('c', 500, rate: 1)];
+      final plan = DebtPlan(debts, moveFinished: true, first: 'b');
+      expect(plan.endsAfter['b'], 3);
+      expect(DebtPlan(debts, moveFinished: true).endsAfter['c'], 3);
+    });
+
+    test('can end a debt that never would', () {
+      final debts = [
+        debt('a', 120000, rate: 1000, payment: 1000),
+        debt('b', 200),
+      ];
+      expect(DebtPlan(debts).months, isNull);
+      expect(DebtPlan(debts, moveFinished: true).months, isNotNull);
+    });
+
+    test('leaves out debts that are already paid off', () {
+      final debts = [debt('gone', 0), debt('b', 500)];
+      expect(DebtPlan(debts, moveFinished: true).months, 5);
+    });
+  });
+
   test('the extra goes to the highest interest unless one is chosen', () {
     final debts = [
       debt('phone', 50000, payment: 5000),

@@ -43,7 +43,7 @@ Ideas for after version 1.
   - [x] Recording a payment on the debt itself, for the month's bill or as an extra, with older payments kept on show. Tried on the phone.
   - [x] Easier setup: a new debt can create its monthly bill, and a linked bill sets the monthly amount. Tried on the phone.
   - [x] Progress since the debt was added, and ending its bill once it is paid off. Tried on the phone.
-- [ ] Debt planner extra: a switch to move the payment of a finished debt to the next one
+- [x] Debt planner extra: a switch to move the payment of a finished debt to the next one. A "what if", never saved. No database change. Tried on the phone.
 - [x] Financial helper, in three parts:
   - [x] "Can I afford it?": the risk of a new instalment, worked out in the app without AI
   - [x] A Supabase Edge Function that holds the Gemini key, checks who is signed in and limits requests per day

@@ -43,6 +43,10 @@ class DebtState {
   /// What the user could pay on top each month. Never saved.
   final int extra;
 
+  /// Whether the user asked to move the payments of finished debts to the next
+  /// one. Never saved.
+  final bool moveFinished;
+
   /// The debt chosen to get the extra first. Null for the highest interest.
   final String? firstId;
   final UsualMonth usual;
@@ -55,6 +59,7 @@ class DebtState {
     this.openDebtId,
     List<DebtPayment>? payments,
     this.extra = 0,
+    this.moveFinished = false,
     this.firstId,
     this.usual = const UsualMonthLoading(),
     this.loading = false,
@@ -86,14 +91,27 @@ class DebtState {
   bool get hasUnplanned => planned.length < unpaid.length;
 
   late final DebtPlan plan = DebtPlan(unpaid);
-  late final DebtPlan planWithExtra = extra == 0
+
+  /// Whether there is another debt that a finished payment can move to.
+  bool get canMoveFinished => planned.length > 1;
+
+  /// Whether the user chose anything that pays the debts off faster.
+  bool get faster => extra > 0 || movesFinished;
+  bool get movesFinished => moveFinished && canMoveFinished;
+  late final DebtPlan fasterPlan = !faster
       ? plan
-      : DebtPlan(unpaid, extra: extra, first: firstId);
+      : DebtPlan(
+          unpaid,
+          extra: extra,
+          moveFinished: movesFinished,
+          first: firstId,
+        );
 
   DebtState copyWith({
     List<Debt>? debts,
     List<DebtPayment>? Function()? payments,
     int? extra,
+    bool? moveFinished,
     String? Function()? firstId,
     UsualMonth? usual,
     bool? loading,
@@ -105,6 +123,7 @@ class DebtState {
     openDebtId: openDebtId,
     payments: payments == null ? this.payments : payments(),
     extra: extra ?? this.extra,
+    moveFinished: moveFinished ?? this.moveFinished,
     firstId: firstId == null ? this.firstId : firstId(),
     usual: usual ?? this.usual,
     loading: loading ?? this.loading,
@@ -158,10 +177,10 @@ class DebtPresenter extends Presenter<DebtState> {
     if (owner != null) await reload();
   }
 
-  /// Starts the planner without an extra payment.
+  /// Starts the planner with what the user pays now.
   Future<void> openPlanner() async {
     if (_owner == null || disposed) return;
-    emit(state.copyWith(extra: 0, firstId: () => null));
+    emit(state.copyWith(extra: 0, moveFinished: false, firstId: () => null));
     await refreshPlanner();
   }
 
@@ -176,6 +195,7 @@ class DebtPresenter extends Presenter<DebtState> {
         debts: state.debts,
         openDebtId: id,
         extra: state.extra,
+        moveFinished: state.moveFinished,
         firstId: state.firstId,
         usual: state.usual,
         saving: state.saving,
@@ -255,7 +275,11 @@ class DebtPresenter extends Presenter<DebtState> {
     if (extra >= 0 && extra != state.extra) emit(state.copyWith(extra: extra));
   }
 
-  /// Chooses which debt gets the extra first.
+  void setMoveFinished(bool move) {
+    if (move != state.moveFinished) emit(state.copyWith(moveFinished: move));
+  }
+
+  /// Chooses which debt gets the extra and the finished payments first.
   void setFirst(String id) {
     if (id != state.firstId) emit(state.copyWith(firstId: () => id));
   }

@@ -153,8 +153,9 @@ class DebtPayment {
 int monthlyInterest(int owed, int rate) => (owed * rate + 60000) ~/ 120000;
 
 /// Paying every debt its monthly payment, with an extra amount for one debt at
-/// a time. When a debt ends, only the extra moves to the next one. Its own
-/// payment stays with the user, so the plan never costs more than the extra.
+/// a time. When a debt ends, the extra moves to the next one. Its own payment
+/// stays with the user, unless finished payments move on too. The plan never
+/// costs more each month than all payments now and the extra.
 ///
 /// Debts without a monthly payment are left out.
 class DebtPlan {
@@ -191,7 +192,14 @@ class DebtPlan {
         return byRate != 0 ? byRate : a.owed.compareTo(b.owed);
       });
 
-  factory DebtPlan(Iterable<Debt> debts, {int extra = 0, String? first}) {
+  /// With [moveFinished], the payment of a finished debt goes to the others from
+  /// the month after, in the same order as the extra.
+  factory DebtPlan(
+    Iterable<Debt> debts, {
+    int extra = 0,
+    bool moveFinished = false,
+    String? first,
+  }) {
     final sorted = order(debts, first: first);
     final left = [for (final debt in sorted) debt.owed];
     final endsAfter = <String, int>{};
@@ -208,6 +216,12 @@ class DebtPlan {
         left[i] -= min(left[i], debt.monthlyPayment!);
       }
       var available = extra;
+      if (moveFinished) {
+        for (final debt in sorted) {
+          // Those that end this month are not in here yet.
+          if (endsAfter.containsKey(debt.id)) available += debt.monthlyPayment!;
+        }
+      }
       for (final (i, debt) in sorted.indexed) {
         final paid = min(available, left[i]);
         left[i] -= paid;

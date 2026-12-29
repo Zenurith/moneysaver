@@ -402,13 +402,13 @@ void main() {
       find.text('Your month usually leaves about RM 300.00.'),
       findsOneWidget,
     );
-    expect(find.text('With extra'), findsNothing);
+    expect(find.text('With this'), findsNothing);
     await enter(tester, 'extra payment', '200');
     expect(find.textContaining('Within what your month'), findsOneWidget);
-    expect(find.text('With extra'), findsNWidgets(2));
+    expect(find.text('With this'), findsNWidgets(2));
     expect(find.textContaining('months sooner, with RM'), findsOneWidget);
     expect(
-      find.textContaining(RegExp(r'Ends .* with extra')),
+      find.textContaining(RegExp(r'Ends .* if paid faster')),
       findsNWidgets(2),
     );
     expect(find.textContaining('highest interest rate'), findsOneWidget);
@@ -421,7 +421,49 @@ void main() {
     expect(find.textContaining('More than your month'), findsOneWidget);
     await enter(tester, 'extra payment', 'x');
     expect(find.text('Enter an amount like 100'), findsOneWidget);
-    expect(find.text('With extra'), findsNothing);
+    expect(find.text('With this'), findsNothing);
+  });
+
+  testWidgets('shows what moving finished payments changes', (tester) async {
+    debts
+      ..put('Card', rate: 1800)
+      ..put('Phone', owed: 20000, kind: DebtKind.loan);
+    await open(tester);
+    expect(find.text('With this'), findsNothing);
+    final move = find.text('Move finished payments to the next debt');
+    await tapOn(tester, move);
+    expect(find.text('With this'), findsNWidgets(2));
+    expect(find.textContaining('months sooner, with RM'), findsOneWidget);
+    expect(
+      find.textContaining('Payments of finished debts go here first'),
+      findsOneWidget,
+    );
+    // It costs nothing on top, so it is not compared with a usual month.
+    expect(find.textContaining('Within what your month'), findsNothing);
+
+    await enter(tester, 'extra payment', '50');
+    expect(
+      find.textContaining('The extra and finished payments go here first'),
+      findsOneWidget,
+    );
+    await enter(tester, 'extra payment', '');
+    await tapOn(tester, move);
+    expect(find.text('With this'), findsNothing);
+
+    // It starts off again the next time.
+    await tapOn(tester, move);
+    await back(tester);
+    await tapOn(tester, find.text('Debts'));
+    expect(find.text('With this'), findsNothing);
+  });
+
+  testWidgets('a single debt has nowhere to move a payment', (tester) async {
+    debts
+      ..put('Card', rate: 1800)
+      ..put('Ali', owed: 5000, payment: null, kind: DebtKind.person);
+    await open(tester);
+    expect(field('extra payment'), findsOneWidget);
+    expect(find.textContaining('Move finished payments'), findsNothing);
   });
 
   testWidgets('says what a payment that is too low needs', (tester) async {

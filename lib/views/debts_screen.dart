@@ -139,8 +139,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
     final owed =
         '${state.estimated ? 'About ' : ''}${_money(state.totalOwed)} owed '
         'in total';
-    final endless = state.planWithExtra.endless;
-    final months = state.planWithExtra.months;
+    final endless = state.fasterPlan.endless;
+    final months = state.fasterPlan.months;
     final (String? lead, String headline) = state.unpaid.isEmpty
         ? (null, 'You are debt-free')
         : state.planned.isEmpty
@@ -180,7 +180,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
             ],
             for (final debt in endless) ...[
               const SizedBox(height: 12),
-              _endless(debt, withExtra: state.extra > 0),
+              _endless(debt, faster: state.faster),
             ],
             if (state.hasUnplanned) ...[
               const SizedBox(height: 12),
@@ -197,19 +197,19 @@ class _DebtsScreenState extends State<DebtsScreen> {
     );
   }
 
-  Widget _endless(Debt debt, {required bool withExtra}) => StatusLine(
+  Widget _endless(Debt debt, {required bool faster}) => StatusLine(
     icon: AppIcons.warning,
     color: context.colors.warning,
-    text: withExtra
+    text: faster
         ? '${debt.name} still does not end within 50 years.'
         : endlessMessage(debt, _currency),
   );
 
   List<Widget> _extraPayment(DebtState state) {
-    final months = state.planWithExtra.months, before = state.plan.months;
+    final months = state.fasterPlan.months, before = state.plan.months;
     return [
       Text(
-        'What if you paid extra?',
+        'What if you paid them off faster?',
         style: Theme.of(context).textTheme.titleLarge,
       ),
       const SizedBox(height: 12),
@@ -226,7 +226,19 @@ class _DebtsScreenState extends State<DebtsScreen> {
       ),
       const SizedBox(height: 12),
       _realityCheck(state),
-      if (state.extra > 0) ...[
+      if (state.canMoveFinished) ...[
+        const SizedBox(height: 4),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Move finished payments to the next debt'),
+          subtitle: const Text(
+            'When a debt ends, keep paying the same total each month.',
+          ),
+          value: state.moveFinished,
+          onChanged: _presenter.setMoveFinished,
+        ),
+      ],
+      if (state.faster) ...[
         const SizedBox(height: 16),
         if (state.planned.length > 1) ...[
           _firstDebt(state),
@@ -237,7 +249,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
             ComparedFigure(
               title: 'Debt-free',
               now: before == null ? 'Not in sight' : _month(before),
-              afterLabel: 'With extra',
+              afterLabel: 'With this',
               after: months == null ? 'Not in sight' : _month(months),
             ),
             if (state.planned.any((debt) => debt.rate > 0))
@@ -246,10 +258,10 @@ class _DebtsScreenState extends State<DebtsScreen> {
                 now: before == null
                     ? 'Keeps growing'
                     : _money(state.plan.interest),
-                afterLabel: 'With extra',
+                afterLabel: 'With this',
                 after: months == null
                     ? 'Keeps growing'
-                    : _money(state.planWithExtra.interest),
+                    : _money(state.fasterPlan.interest),
               ),
           ],
         ),
@@ -260,9 +272,9 @@ class _DebtsScreenState extends State<DebtsScreen> {
     ];
   }
 
-  /// What the extra changes, in words.
+  /// What paying faster changes, in words.
   String _effect(DebtState state) {
-    final before = state.plan.months, after = state.planWithExtra.months;
+    final before = state.plan.months, after = state.fasterPlan.months;
     final first = state.planned.first;
     final String result;
     if (after == null) {
@@ -271,7 +283,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
       result = 'With this, every debt would end.';
     } else {
       final sooner = before - after;
-      final saved = state.plan.interest - state.planWithExtra.interest;
+      final saved = state.plan.interest - state.fasterPlan.interest;
       final time = switch (sooner) {
         0 => 'Your last debt would end in the same month',
         1 => 'You would be debt-free 1 month sooner',
@@ -281,7 +293,9 @@ class _DebtsScreenState extends State<DebtsScreen> {
           ? '$time, with ${_money(saved)} less interest.'
           : '$time.';
     }
-    final note = first.interestIncluded
+    final note = state.extra == 0
+        ? ''
+        : first.interestIncluded
         ? ' Paying extra on ${first.name} may not save interest. Ask your '
               'lender.'
         : first.rate == 0
@@ -293,6 +307,12 @@ class _DebtsScreenState extends State<DebtsScreen> {
   Widget _firstDebt(DebtState state) {
     final first = state.planned.first;
     final highest = state.planned.every((debt) => debt.rate <= first.rate);
+    final next = !state.movesFinished
+        ? 'Once it ends, the extra goes to the next debt.'
+        : state.extra == 0
+        ? 'Payments of finished debts go here first, then to the next debt.'
+        : 'The extra and finished payments go here first, then to the next '
+              'debt.';
     return DropdownButtonFormField<String>(
       // Rebuilt from scratch whenever the choices or the choice change.
       key: ValueKey(
@@ -303,9 +323,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
       decoration: InputDecoration(
         labelText: 'Goes first to',
         helperText: first.rate > 0 && highest
-            ? 'It has the highest interest rate. Once it ends, the extra goes '
-                  'to the next debt.'
-            : 'Once it ends, the extra goes to the next debt.',
+            ? 'It has the highest interest rate. $next'
+            : next,
         helperMaxLines: 4,
       ),
       items: [
@@ -398,15 +417,15 @@ class _DebtsScreenState extends State<DebtsScreen> {
           : 'Its bill ${bill.name} is still active';
     }
     final payment = debt.monthlyPayment;
-    final months = state.planWithExtra.endsAfter[debt.id];
+    final months = state.fasterPlan.endsAfter[debt.id];
     return [
       '${debt.estimated ? 'About ' : ''}${_money(debt.owed)} left',
       payment == null
           ? 'No monthly payment'
           : months == null
           ? 'No end in sight'
-          : state.extra > 0
-          ? 'Ends ${_month(months)} with extra'
+          : state.faster
+          ? 'Ends ${_month(months)} if paid faster'
           : 'Ends ${_month(months)}',
     ].join('\n');
   }
