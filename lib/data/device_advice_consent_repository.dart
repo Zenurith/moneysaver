@@ -5,9 +5,11 @@ import '../features/advice/model/advice_repository.dart';
 /// Remembers the last account that agreed on this device. Another account is
 /// asked for itself.
 class DeviceAdviceConsentRepository implements AdviceConsentRepository {
-  static const _key = 'advice_consent';
   final FlutterSecureStorage _storage;
-  const DeviceAdviceConsentRepository(this._storage);
+  final String _key;
+  const DeviceAdviceConsentRepository(this._storage) : _key = 'advice_consent';
+  const DeviceAdviceConsentRepository.forChat(this._storage)
+    : _key = 'wish_chat_consent';
 
   @override
   Future<bool> hasAgreed(String accountId) async =>

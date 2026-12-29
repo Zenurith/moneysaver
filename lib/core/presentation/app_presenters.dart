@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import '../../features/advice/model/advice_repository.dart';
+import '../../features/advice/model/wish_chat.dart';
 import '../../features/advice/presenter/advice_presenter.dart';
+import '../../features/advice/presenter/wish_chat_presenter.dart';
 import '../../features/affordability/presenter/affordability_presenter.dart';
 import '../../features/appearance/model/appearance_repository.dart';
 import '../../features/appearance/presenter/appearance_presenter.dart';
@@ -71,6 +73,7 @@ class AppPresenters {
   final CsvImportPresenter csvImport;
   final AffordabilityPresenter affordability;
   final AdvicePresenter advice;
+  final WishChatPresenter wishChat;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   AppPresenters({
@@ -94,6 +97,8 @@ class AppPresenters {
     required ImportRepository importRepository,
     required AdviceRepository adviceRepository,
     required AdviceConsentRepository adviceConsentRepository,
+    required WishChatRepository wishChatRepository,
+    required AdviceConsentRepository wishChatConsentRepository,
     DateTime Function()? now,
   }) : appearance = AppearancePresenter(appearanceRepository),
        auth = AuthPresenter(authRepository),
@@ -147,7 +152,11 @@ class AppPresenters {
          now: now,
        ),
        affordability = AffordabilityPresenter(reportRepository, now: now),
-       advice = AdvicePresenter(adviceRepository, adviceConsentRepository) {
+       advice = AdvicePresenter(adviceRepository, adviceConsentRepository),
+       wishChat = WishChatPresenter(
+         wishChatRepository,
+         wishChatConsentRepository,
+       ) {
     _subscriptions.addAll([
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
@@ -169,6 +178,7 @@ class AppPresenters {
         csvImport.setAccount(state.account?.id);
         affordability.setAccount(state.account?.id);
         advice.setAccount(state.account?.id);
+        wishChat.setAccount(state.account?.id);
         // While starting, or offline at the start, reminders stay as they are.
         if (!state.starting) {
           reminders.setAccount(state.account?.id);
@@ -379,5 +389,6 @@ class AppPresenters {
     csvImport.dispose();
     affordability.dispose();
     advice.dispose();
+    wishChat.dispose();
   }
 }

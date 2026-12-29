@@ -10,5 +10,7 @@ void main() {
     await repository.agree('a');
     expect(await repository.hasAgreed('a'), isTrue);
     expect(await repository.hasAgreed('b'), isFalse);
+    const chat = DeviceAdviceConsentRepository.forChat(FlutterSecureStorage());
+    expect(await chat.hasAgreed('a'), isFalse, reason: 'it sends more');
   });
 }

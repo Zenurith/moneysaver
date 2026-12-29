@@ -1,6 +1,7 @@
 import '../../../core/presentation/presenter.dart';
 import '../../affordability/model/affordability.dart';
 import '../model/advice_repository.dart';
+import 'agreement.dart';
 
 class AdviceState {
   /// The question picked last.
@@ -24,18 +25,19 @@ class AdviceState {
 /// Asks the AI about a "Can I afford it?" result, after the user has agreed.
 class AdvicePresenter extends Presenter<AdviceState> {
   final AdviceRepository _repository;
-  final AdviceConsentRepository _consent;
+  final Agreement _agreement;
   String? _owner;
-  bool _agreed = false;
   Affordability? _result;
   int _request = 0;
 
-  AdvicePresenter(this._repository, this._consent) : super(const AdviceState());
+  AdvicePresenter(this._repository, AdviceConsentRepository consent)
+    : _agreement = Agreement(consent),
+      super(const AdviceState());
 
   void setAccount(String? owner) {
     if (_owner == owner) return;
     _owner = owner;
-    _agreed = false;
+    _agreement.setAccount(owner);
     _result = null;
     _clear();
   }
@@ -52,35 +54,13 @@ class AdvicePresenter extends Presenter<AdviceState> {
     emit(const AdviceState());
   }
 
-  /// Whether the user has agreed, now or earlier on this device.
-  Future<bool> hasAgreed() async {
-    final owner = _owner;
-    if (_agreed || owner == null) return _agreed;
-    var agreed = false;
-    try {
-      agreed = await _consent.hasAgreed(owner);
-    } catch (_) {
-      // Asking again is the safe choice.
-    }
-    if (owner != _owner) return false;
-    return _agreed = _agreed || agreed;
-  }
-
-  Future<void> agree() async {
-    final owner = _owner;
-    if (owner == null) return;
-    _agreed = true;
-    try {
-      await _consent.agree(owner);
-    } catch (_) {
-      // Counts until the app closes, then they are asked again.
-    }
-  }
+  Future<bool> hasAgreed() => _agreement.check();
+  Future<void> agree() => _agreement.agree();
 
   /// Does nothing until the user has agreed.
   Future<void> ask(AdviceQuestion question) async {
     final result = _result;
-    if (_owner == null || !_agreed || result == null) return;
+    if (_owner == null || !_agreement.known || result == null) return;
     if (state.loading || disposed) return;
     final answers = state.answers;
     if (answers.containsKey(question)) {

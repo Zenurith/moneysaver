@@ -9,6 +9,7 @@ import '../features/affordability/model/affordability.dart';
 import '../features/advice/model/advice_repository.dart';
 import '../models/finance.dart';
 import '../widgets/advice_card.dart';
+import '../widgets/ai_consent.dart';
 import '../widgets/compared_figure.dart';
 import '../widgets/ruled_card.dart';
 

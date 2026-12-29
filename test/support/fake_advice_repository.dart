@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:pratical/features/advice/model/advice_repository.dart';
+import 'package:pratical/features/advice/model/wish_chat.dart';
 import 'package:pratical/features/affordability/model/affordability.dart';
 
 class FakeAdviceRepository implements AdviceRepository {
@@ -16,6 +17,23 @@ class FakeAdviceRepository implements AdviceRepository {
     await gate?.future;
     if (error != null) throw error!;
     return 'Advice on ${question.name}';
+  }
+}
+
+class FakeWishChatRepository implements WishChatRepository {
+  final sent = <({WishChatItem item, List<String> messages})>[];
+  Object? error;
+
+  /// When set, answers wait for it.
+  Completer<void>? gate;
+
+  @override
+  Future<String> send(WishChatItem item, List<String> messages) async {
+    sent.add((item: item, messages: messages));
+    final failure = error;
+    await gate?.future;
+    if (failure != null) throw failure;
+    return 'Answer to ${messages.last}';
   }
 }
 

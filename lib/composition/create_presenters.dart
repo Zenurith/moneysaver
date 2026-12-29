@@ -23,6 +23,7 @@ import '../data/supabase_overview_repository.dart';
 import '../data/supabase_report_repository.dart';
 import '../data/supabase_savings_repository.dart';
 import '../data/supabase_transaction_repository.dart';
+import '../data/supabase_wish_chat_repository.dart';
 import '../data/supabase_wishlist_repository.dart';
 
 Future<AppPresenters> createPresenters() async {
@@ -69,5 +70,9 @@ Future<AppPresenters> createPresenters() async {
     importRepository: SupabaseImportRepository(supabase.client),
     adviceRepository: SupabaseAdviceRepository(supabase.client),
     adviceConsentRepository: const DeviceAdviceConsentRepository(storage),
+    wishChatRepository: SupabaseWishChatRepository(supabase.client),
+    wishChatConsentRepository: const DeviceAdviceConsentRepository.forChat(
+      storage,
+    ),
   );
 }

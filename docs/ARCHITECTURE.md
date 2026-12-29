@@ -146,9 +146,16 @@ Tests mirror these paths under `test/`.
 ## Financial helper
 
 - The Edge Function `supabase/functions/financial-helper/` holds the Gemini key. It accepts only percentages, a risk level and one of three ready-made questions, and builds the text for Gemini itself, so nobody can use it to send anything else.
-- `count_advice_request()` allows each user 10 requests a day. Calling it with the user's own token is also the check that they are signed in.
+- `count_advice_request()` allows each user 20 requests a day, shared with the wishlist chat. Calling it with the user's own token is also the check that they are signed in.
 - `AdvicePresenter` sends nothing until the user agrees. The agreement is kept on the device, per account. `AppPresenters` passes it each new result, which clears the old answers.
 - The function asks Google not to store the request, and logs only status codes. Errors are the codes `signed_out`, `invalid`, `daily_limit` and `unavailable`.
+
+## Wishlist chat
+
+- "Talk it through" on an undecided item opens a chat with Gemini, through its own Edge Function `wishlist-chat`. It is separate so that `financial-helper` still accepts only percentages.
+- `WishChatItem` is all that is sent about the item. It leaves out the price, reason, mood and savings goal. The user types freely, so the chat has its own consent.
+- `WishChatPresenter` keeps one chat per item, in memory only. A chat holds 10 messages of the user, up to 300 characters each. The function checks the same limits.
+- Every message sends the whole chat, as one text. Sent as separate steps, Gemini also wants its own hidden thoughts back.
 
 ## Adding a feature
 

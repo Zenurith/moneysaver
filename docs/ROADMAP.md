@@ -59,4 +59,5 @@ Ideas for after version 1.
 - [x] Quicker entry: most used categories and recent days in one tap, and a celebration when a savings goal is reached
 - [ ] Email confirmation by code, instead of a link to `localhost:3000`. Skipped for now, to be done together with password reset. Suggested sender: a new Gmail account only for the app.
 - [x] Typed transactions: a line like "lunch 12.50 yesterday" fills in the New transaction form, read on the phone without AI. It learns categories from the last 100 transactions. No database change. Tried on the phone.
-- [ ] Offline sync, wishlist chat
+- [x] Wishlist chat: "Talk it through" on an undecided item, with Gemini asking questions that help the user decide. Free typing, with its own consent, only here. The app, the database and the `wishlist-chat` function are done. Tried on the phone.
+- [ ] Offline sync

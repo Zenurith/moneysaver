@@ -810,8 +810,8 @@ begin
   -- So that deleting A below also covers this table.
   perform public.delete_transaction(id) from public.transactions where import_id = a_import;
 
-  -- Advice: ten requests a day, and only the function can reach the count.
-  for i in 1..10 loop
+  -- Advice: twenty requests a day, and only the function can reach the count.
+  for i in 1..20 loop
     assert public.count_advice_request(), 'advice is refused too early';
   end loop;
   assert not public.count_advice_request(), 'the daily advice limit does not work';
@@ -827,7 +827,7 @@ begin
   end;
   reset role;
   select requests into n from public.advice_usage where user_id = a;
-  assert n = 10, 'refused advice requests are counted';
+  assert n = 20, 'refused advice requests are counted';
   select requests into n from public.advice_usage where user_id = b;
   assert n = 3, 'A''s advice requests count for B';
   update public.advice_usage set day = day - 1 where user_id = a;

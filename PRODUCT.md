@@ -44,7 +44,8 @@ Tracking, budgets, bills, goals and reports support these decisions.
 - Five tabs: Overview, Transactions, Budgets, Reports and Settings. Bills, savings goals, the wishlist and "Can I afford it?" open from the Overview.
 - The user chooses a currency at sign-up. Ringgit amounts are shown as `RM 15.50`.
 - Reminders leave out amounts, because they can appear on the lock screen.
-- AI advice needs consent and is sent only percentages and the risk level, never amounts or names. Questions are ready-made; there is no free typing.
+- AI advice on "Can I afford it?" needs consent and is sent only percentages and the risk level, never amounts or names. Questions are ready-made; there is no free typing.
+- The wishlist chat needs its own consent, because the user types freely. It is also sent the item's name, need or want, the days waited, if it fits the month, and the price as a percentage of what is left. Never the price, reason, mood, savings, balances or transactions.
 - English only for now.
 
 **Terms that must stay distinct:**

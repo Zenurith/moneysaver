@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
@@ -6,6 +8,7 @@ import 'package:pratical/features/savings/model/savings_goal.dart';
 import 'package:pratical/features/wishlist/model/wish.dart';
 import 'package:pratical/models/finance.dart';
 
+import '../support/fake_advice_repository.dart';
 import '../support/fake_bill_repository.dart';
 import '../support/fake_budget_repository.dart';
 import '../support/fake_overview_repository.dart';
@@ -23,7 +26,11 @@ void main() {
   late FakeBillRepository bills;
   late FakeReminderRepository reminders;
   late FakeSavingsRepository savings;
+  late FakeWishChatRepository chat;
+  late FakeAdviceConsentRepository chatConsent;
   setUp(() {
+    chat = FakeWishChatRepository();
+    chatConsent = FakeAdviceConsentRepository();
     transactions = FakeTransactionRepository();
     savings = FakeSavingsRepository();
     wishlist = FakeWishlistRepository(transactions, savings);
@@ -46,6 +53,8 @@ void main() {
     bills: bills,
     reminders: reminders,
     savings: savings,
+    chat: chat,
+    chatConsent: chatConsent,
   );
   Future<void> open(WidgetTester tester) async {
     await start(tester);
@@ -84,6 +93,114 @@ void main() {
     await tapOn(tester, find.text('30 days'));
     await tapOn(tester, find.text('Save'));
     expect(find.text('Decide from Sat, 23 Jan 2027'), findsOneWidget);
+  });
+
+  group('talking it through', () {
+    Future<void> openChat(WidgetTester tester) async {
+      await open(tester);
+      await tapOn(tester, find.text('Chair'));
+      await tapOn(tester, find.text('Talk it through'));
+    }
+
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(field('chat message'), text);
+      await tapOn(tester, find.byTooltip('Send'));
+    }
+
+    String typed(WidgetTester tester) =>
+        tester.widget<TextField>(field('chat message')).controller!.text;
+
+    testWidgets('asks to agree once, then chats', (tester) async {
+      wishlist.put('Chair');
+      await openChat(tester);
+      await type(tester, 'Mine broke');
+      expect(find.textContaining('everything you type'), findsOneWidget);
+      await tapOn(tester, find.text('Cancel'));
+      expect(chat.sent, isEmpty);
+      expect(typed(tester), 'Mine broke');
+
+      await tapOn(tester, find.byTooltip('Send'));
+      await tapOn(tester, find.text('Agree'));
+      expect(find.text('Answer to Mine broke'), findsOneWidget);
+      expect(typed(tester), '');
+      expect(find.text('Do I really need this?'), findsNothing);
+      expect(chat.sent.single.item.name, 'Chair');
+      expect(chat.sent.single.item.daysWaited, 7);
+
+      // It is still there after leaving, until starting over.
+      await back(tester);
+      await tapOn(tester, find.text('Talk it through'));
+      expect(find.text('Answer to Mine broke'), findsOneWidget);
+      await tapOn(tester, find.text('Start over'));
+      await tapOn(tester, find.text('Do I really need this?'));
+      expect(chat.sent.last.messages, ['Do I really need this?']);
+    });
+
+    testWidgets('gives a message back that was not sent', (tester) async {
+      wishlist.put('Chair');
+      chat.error = const AppFailure('No connection');
+      await openChat(tester);
+      await type(tester, 'Hi');
+      await tapOn(tester, find.text('Agree'));
+      expect(find.text('No connection'), findsOneWidget);
+      expect(typed(tester), 'Hi');
+      await back(tester);
+      await tapOn(tester, find.text('Talk it through'));
+      expect(typed(tester), 'Hi');
+    });
+
+    testWidgets('a late answer leaves a new message alone', (tester) async {
+      wishlist.put('Chair');
+      await openChat(tester);
+      final gate = chat.gate = Completer();
+      await tester.enterText(field('chat message'), 'Old');
+      await tapOn(tester, find.byTooltip('Send'));
+      await tester.tap(find.text('Agree'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Start over'));
+      await tester.pump();
+      await tester.enterText(field('chat message'), 'New');
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(typed(tester), 'New');
+      expect(find.text('Answer to Old'), findsNothing);
+    });
+
+    testWidgets('stops at ten messages', (tester) async {
+      wishlist.put('Chair');
+      await openChat(tester);
+      for (var i = 0; i < 10; i++) {
+        await type(tester, 'm$i');
+        if (i == 0) await tapOn(tester, find.text('Agree'));
+      }
+      expect(field('chat message'), findsNothing);
+      expect(find.textContaining('reached its limit'), findsOneWidget);
+    });
+
+    testWidgets('is only for undecided items', (tester) async {
+      wishlist.put('Chair', status: WishStatus.skipped);
+      await open(tester);
+      await tapOn(tester, find.text('Chair'));
+      expect(find.text('Talk it through'), findsNothing);
+    });
+
+    testWidgets('fits a small phone with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      wishlist.put('Chair');
+      await start(tester, size: const Size(320, 568));
+      await scrollTo(tester, find.text('Wishlist'));
+      await tapOn(tester, find.text('Wishlist'));
+      await scrollTo(tester, find.text('Chair'));
+      await tapOn(tester, find.text('Chair'));
+      await scrollTo(tester, find.text('Talk it through'));
+      await tapOn(tester, find.text('Talk it through'));
+      await type(tester, 'long words ' * 27);
+      await tapOn(tester, find.text('Agree'));
+      expect(tester.takeException(), isNull);
+      expect(chat.sent, hasLength(1));
+    });
   });
 
   testWidgets('keeps the mood and shows it when deciding', (tester) async {

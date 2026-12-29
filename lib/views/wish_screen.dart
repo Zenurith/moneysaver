@@ -16,6 +16,7 @@ import '../widgets/wish_impact_card.dart';
 import '../widgets/worth_choice.dart';
 import 'goal_screen.dart';
 import 'reminders_screen.dart';
+import 'wish_chat_screen.dart';
 import 'wish_editor.dart';
 import 'wish_purchase_editor.dart';
 
@@ -220,6 +221,17 @@ class WishScreen extends StatelessWidget {
           onOpen: (goal) => _openGoal(context, goal.id),
           onRetry: presenters.savings.reload,
         ),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                WishChatScreen(presenters: presenters, wishId: wish.id),
+          ),
+        ),
+        child: const Text('Talk it through'),
       ),
     ],
     if (wish.stage(_presenter.today) == WishStage.waiting) _remindMe(),

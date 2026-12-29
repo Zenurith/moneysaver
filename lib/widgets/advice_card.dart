@@ -63,32 +63,3 @@ class AdviceCard extends StatelessWidget {
     );
   }
 }
-
-/// Explains what is sent to Google. Returns true only if the user agrees.
-Future<bool> askAdviceConsent(BuildContext context) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: const Text("Ask Google's AI?"),
-        content: const Text(
-          'Gemini, an AI from Google, will answer. It is sent the risk level '
-          'and the percentages from your result, but no amounts, no name and '
-          'none of your transactions.\n\n'
-          'Google may use what it receives to improve its products, and people '
-          'there may read it.\n\n'
-          'Only continue if you are 18 or older.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Agree'),
-          ),
-        ],
-      ),
-    ) ??
-    false;

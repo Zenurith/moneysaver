@@ -28,6 +28,7 @@ These build the database. Run each one **once**, in this order. They contain no 
 | `migrations/20270102000000_deleted_transactions.sql` | Restoring deleted transactions for 30 days | Yes, December 2026 |
 | `migrations/20270103000000_wishlist_reflection.sql` | The mood when adding a wishlist item, the day it was bought, and if it was worth it | Yes, December 2026 |
 | `migrations/20270104000000_wishlist_goals.sql` | Saving for a wishlist item with its own goal | Yes, December 2026 |
+| `migrations/20270105000000_chat_limit.sql` | A daily limit of 20 for the financial helper and the wishlist chat together | Yes, December 2026 |
 
 - Never edit a file that has been run. Add a new one, so this folder always matches the live database.
 - To set up a new Supabase project, run them all from top to bottom, then run the access check.
@@ -45,10 +46,11 @@ Code that runs on Supabase's servers, so it can use keys the app must not hold.
 | Function | What it does | Secret it needs | Deployed |
 | --- | --- | --- | --- |
 | `financial-helper` | Asks Gemini to explain a "Can I afford it?" result | `GEMINI_API_KEY` | Yes, December 2026 |
+| `wishlist-chat` | Talks through a wishlist item with Gemini | `GEMINI_API_KEY` | Yes, December 2026 |
 
 - **Deploy:** run its migration first. Then Edge Functions -> Deploy a new function -> Via Editor. Name it exactly as above, replace the code with its `index.ts`, and press Deploy function. The dashboard keeps no history, so always change the file here first.
 - **Secrets:** Edge Functions -> Secrets. Never save them in this project.
-- **Test on this computer:** `node --test supabase/tests/financial_helper.test.mjs`. It does not call Supabase or Gemini.
+- **Test on this computer:** `node --test supabase/tests/financial_helper.test.mjs supabase/tests/wishlist_chat.test.mjs`. It does not call Supabase or Gemini.
 
 ## Emails
 

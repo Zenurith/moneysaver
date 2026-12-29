@@ -44,6 +44,8 @@ Future<void> openTestApp(
   FakeAppearanceRepository? appearance,
   FakeAdviceRepository? advice,
   FakeAdviceConsentRepository? consent,
+  FakeWishChatRepository? chat,
+  FakeAdviceConsentRepository? chatConsent,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
   final storedBills = bills ?? FakeBillRepository(stored);
@@ -77,6 +79,8 @@ Future<void> openTestApp(
         importRepository: FakeImportRepository(stored, storedCategories),
         adviceRepository: advice ?? FakeAdviceRepository(),
         adviceConsentRepository: consent ?? FakeAdviceConsentRepository(),
+        wishChatRepository: chat ?? FakeWishChatRepository(),
+        wishChatConsentRepository: chatConsent ?? FakeAdviceConsentRepository(),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),
     ),

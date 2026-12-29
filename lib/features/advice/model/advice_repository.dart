@@ -16,7 +16,8 @@ abstract interface class AdviceRepository {
   Future<String> ask(AdviceQuestion question, Affordability result);
 }
 
-/// Remembers who agreed to send their percentages to Google.
+/// Remembers who agreed to send something to Google. The result of "Can I
+/// afford it?" and the wishlist chat each have their own.
 abstract interface class AdviceConsentRepository {
   Future<bool> hasAgreed(String accountId);
   Future<void> agree(String accountId);
