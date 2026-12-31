@@ -12,41 +12,82 @@ class AuthState {
   /// means the check failed and can be retried.
   final bool starting;
   final bool busy;
+
+  /// The account comes from this device, and could not be checked yet.
+  final bool offline;
   final String? error, notice;
   const AuthState({
     this.account,
     this.starting = false,
     this.busy = false,
+    this.offline = false,
     this.error,
     this.notice,
   });
 }
 
+/// Sends [AccountLeft] when the user signs out or deletes the account.
 class AuthPresenter extends Presenter<AuthState> {
   final AuthRepository _repository;
   late final StreamSubscription<void> _sessionEnded;
-  bool _restoring = false;
+  bool _restoring = false, _checking = false;
+
+  /// Changes when a session starts or ends, so a late check is dropped.
+  int _session = 0;
 
   AuthPresenter(this._repository) : super(const AuthState(starting: true)) {
     _sessionEnded = _repository.sessionEnded.listen((_) {
       // Sign-out and failed sign-in report their own result.
       if (state.account == null || state.busy) return;
+      _session++;
       emit(const AuthState(notice: 'Your session ended. Sign in again.'));
     });
   }
 
-  /// Checks the saved session. Call again to retry after a failure.
+  /// Starts with the saved session. An account that is known on this device is
+  /// shown at once, so the app also opens without a connection. Call again to
+  /// retry after a failure.
   Future<void> restore() async {
     if (_restoring || !state.starting || disposed) return;
     _restoring = true;
     emit(const AuthState(starting: true));
     try {
+      if (await _repository.savedAccount() case final account?) {
+        emit(AuthState(account: account));
+        unawaited(check());
+        return;
+      }
       emit(AuthState(account: await _repository.restore()));
     } catch (error) {
       emit(AuthState(starting: true, error: error.toString()));
     } finally {
       _restoring = false;
     }
+  }
+
+  /// Checks an account shown from this device with the server. A session that is
+  /// over is reported by the repository.
+  Future<void> check() async {
+    if (state.account == null || _checking || disposed) return;
+    _checking = true;
+    final session = _session;
+    Account? account;
+    try {
+      account = await _repository.restore();
+    } catch (_) {
+      // Shown as offline, and checked again later.
+    }
+    _checking = false;
+    if (session != _session || disposed) return;
+    emit(
+      AuthState(
+        account: account ?? state.account,
+        busy: state.busy,
+        offline: account == null,
+        error: state.error,
+        notice: state.notice,
+      ),
+    );
   }
 
   Future<bool> signIn(String email, String password) => _authenticate(
@@ -133,6 +174,7 @@ class AuthPresenter extends Presenter<AuthState> {
       emit(AuthState(error: invalid));
       return false;
     }
+    _session++;
     emit(const AuthState(busy: true));
     try {
       final account = await action();
@@ -155,21 +197,25 @@ class AuthPresenter extends Presenter<AuthState> {
   Future<void> signOut() async {
     if (state.busy || _restoring || disposed) return;
     final previous = state;
+    _session++;
     emit(
       AuthState(
         account: previous.account,
         starting: previous.starting,
+        offline: previous.offline,
         busy: true,
       ),
     );
     try {
       await _repository.signOut();
       emit(const AuthState());
+      if (previous.account case final account?) effect(AccountLeft(account.id));
     } catch (error) {
       emit(
         AuthState(
           account: previous.account,
           starting: previous.starting,
+          offline: previous.offline,
           error: error.toString(),
         ),
       );
@@ -185,10 +231,12 @@ class AuthPresenter extends Presenter<AuthState> {
       emit(AuthState(account: account, error: invalid));
       return;
     }
+    _session++;
     emit(AuthState(account: account, busy: true));
     try {
       await _repository.deleteAccount(password);
       emit(const AuthState(notice: 'Your account was deleted.'));
+      effect(AccountLeft(account.id));
     } catch (error) {
       emit(AuthState(account: account, error: error.toString()));
     }
@@ -196,7 +244,7 @@ class AuthPresenter extends Presenter<AuthState> {
 
   void clearMessages() {
     if (!state.busy && !state.starting) {
-      emit(AuthState(account: state.account));
+      emit(AuthState(account: state.account, offline: state.offline));
     }
   }
 

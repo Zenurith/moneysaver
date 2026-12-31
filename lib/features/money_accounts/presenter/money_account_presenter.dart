@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
+import '../../../models/finance.dart';
 import '../../../models/ids.dart';
 import '../model/money_account.dart';
 import '../model/money_account_repository.dart';
@@ -8,28 +10,38 @@ import '../model/money_account_repository.dart';
 class MoneyAccountState {
   /// Null until loaded.
   final List<MoneyAccount>? accounts;
+
+  /// From the last time, for choosing one without a connection. Its balances
+  /// are old, so they are never shown.
+  final List<MoneyAccount> remembered;
   final bool loading, saving;
 
   /// [loadError] is about loading; [error] is about the last change.
   final String? loadError, error;
   MoneyAccountState({
     List<MoneyAccount>? accounts,
+    this.remembered = const [],
     this.loading = false,
     this.saving = false,
     this.loadError,
     this.error,
   }) : accounts = accounts == null ? null : List.unmodifiable(accounts);
 
+  /// The accounts to choose from in a form.
+  List<MoneyAccount> get choices => accounts ?? remembered;
+
   int get total => (accounts ?? const []).fold(0, (sum, a) => sum + a.balance);
 
   MoneyAccountState copyWith({
     List<MoneyAccount>? accounts,
+    List<MoneyAccount>? remembered,
     bool? loading,
     bool? saving,
     String? Function()? loadError,
     String? Function()? error,
   }) => MoneyAccountState(
     accounts: accounts ?? this.accounts,
+    remembered: remembered ?? this.remembered,
     loading: loading ?? this.loading,
     saving: saving ?? this.saving,
     loadError: loadError == null ? this.loadError : loadError(),
@@ -42,15 +54,19 @@ class MoneyAccountState {
 class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
   final MoneyAccountRepository _repository;
   final DateTime Function() _now;
+  final SavedCopy<List<MoneyAccount>>? _copy;
   String? _owner;
 
   /// Changes with the user; [_request] also changes with every load.
   int _generation = 0, _request = 0;
   String _newId = newUuid();
 
-  MoneyAccountPresenter(this._repository, {DateTime Function()? now})
-    : _now = now ?? DateTime.now,
-      super(MoneyAccountState());
+  MoneyAccountPresenter(
+    this._repository, {
+    DateTime Function()? now,
+    this._copy,
+  }) : _now = now ?? DateTime.now,
+       super(MoneyAccountState());
 
   DateTime get today {
     final now = _now();
@@ -65,7 +81,15 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
     _request++;
     _newId = newUuid();
     emit(MoneyAccountState());
-    if (owner != null) await reload();
+    if (owner == null) return _copy?.clear();
+    unawaited(_showCopy(owner));
+    await reload();
+  }
+
+  Future<void> _showCopy(String owner) async {
+    final accounts = await _copy?.read(owner);
+    if (accounts == null || owner != _owner) return;
+    emit(state.copyWith(remembered: accounts));
   }
 
   Future<void> reload() async {
@@ -76,6 +100,7 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
       final accounts = await _repository.loadAccounts();
       if (request == _request) {
         emit(state.copyWith(accounts: accounts, loading: false));
+        unawaited(_copy?.write(_owner!, accounts));
       }
     } catch (error) {
       if (request == _request) {
@@ -104,7 +129,7 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
           : _repository.updateAccount(id, clean),
       invalid:
           MoneyAccountInputRules.name(draft.name) ??
-          (draft.opening < 0 || draft.opening > 100000000000 ? _tooMuch : null),
+          amountError(draft.opening, orZero: true),
     );
   }
 
@@ -128,8 +153,8 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
     ),
     invalid:
         MoneyAccountInputRules.transfer(fromId, toId) ??
-        (amount <= 0 || amount > 100000000000 ? _tooMuch : null) ??
-        (date.isAfter(today) ? 'Choose today or an earlier date' : null),
+        amountError(amount) ??
+        futureDateError(date, today: today),
   );
 
   Future<bool> deleteTransfer(String id) =>
@@ -138,13 +163,11 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
   /// Makes the balance of the account match what is really in it.
   Future<bool> correct(String accountId, int balance) => _change(
     () => _repository.correct(_newId, accountId, balance: balance, date: today),
-    invalid: balance < 0 || balance > 100000000000 ? _tooMuch : null,
+    invalid: amountError(balance, orZero: true),
   );
 
   Future<bool> deleteCorrection(String id) =>
       _change(() => _repository.deleteCorrection(id));
-
-  static const _tooMuch = 'Enter an amount up to 1,000,000,000.00';
 
   Future<bool> _change(
     Future<void> Function() action, {

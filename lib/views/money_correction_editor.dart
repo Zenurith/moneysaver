@@ -49,14 +49,14 @@ class _MoneyCorrectionEditorState extends State<MoneyCorrectionEditor> {
     if (!_form.currentState!.validate()) return;
     final saved = await widget.presenters.moneyAccounts.correct(
       widget.account.id,
-      MoneyAccountInputRules.openingUnits(_balance.text)!,
+      minorUnitsOrZero(_balance.text)!,
     );
     if (saved && mounted) Navigator.pop(context);
   }
 
   /// What saving would do, or null until an amount is typed.
   String? _difference(int recorded, String currency) {
-    final real = MoneyAccountInputRules.openingUnits(_balance.text);
+    final real = minorUnitsOrZero(_balance.text);
     if (real == null) return null;
     final difference = real - recorded;
     if (difference == 0) return 'This matches. There is nothing to correct.';

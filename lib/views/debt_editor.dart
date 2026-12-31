@@ -122,7 +122,7 @@ class _DebtEditorState extends State<DebtEditor> {
             widget.debt?.owed ??
             (kind == DebtKind.instalments
                 ? payment! * DebtInputRules.countOf(_count.text)!
-                : DebtInputRules.units(_owed.text)!),
+                : minorUnitsOrZero(_owed.text)!),
         rate: _asksRate ? DebtInputRules.rateOf(_rate.text)! : 0,
         monthlyPayment: payment,
         billId: _linked ? _billId : null,

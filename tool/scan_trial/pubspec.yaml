@@ -1,0 +1,25 @@
+name: scan_trial
+description: "Throwaway trial of reading payment screenshots. See docs/ROADMAP.md."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  file_selector: ^1.1.0
+  flutter:
+    sdk: flutter
+  google_mlkit_text_recognition: ^1.0.3
+  image_picker: ^1.2.4
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

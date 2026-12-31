@@ -5,3 +5,12 @@ class AppFailure implements Exception {
   @override
   String toString() => message;
 }
+
+/// The server could not be reached, or did not answer in time. What was sent may
+/// still have arrived.
+class OfflineFailure extends AppFailure {
+  const OfflineFailure([
+    super.message =
+        'Cannot reach Money Saver. Check your connection and try again.',
+  ]);
+}

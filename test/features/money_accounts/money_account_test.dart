@@ -11,13 +11,11 @@ void main() {
   );
 
   test('an account can start empty, but not below zero', () {
-    int? units(String text) => MoneyAccountInputRules.openingUnits(text);
-    expect(units('0'), 0);
-    expect(units(' 0.00 '), 0);
-    expect(units('250.5'), 25050);
+    for (final text in ['0', ' 0.00 ', '250.5']) {
+      expect(MoneyAccountInputRules.opening(text), isNull, reason: text);
+    }
     for (final text in ['', '-5', '0.001', 'abc']) {
-      expect(units(text), isNull, reason: text);
-      expect(MoneyAccountInputRules.opening(text), isNotNull);
+      expect(MoneyAccountInputRules.opening(text), isNotNull, reason: text);
     }
   });
 

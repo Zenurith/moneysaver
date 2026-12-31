@@ -9,7 +9,7 @@
 <body>
 <main>
 <h1>Docker command sheet</h1>
-<p class="lead">Grows with the course. So far: <a href="../lessons/0001-read-a-docker-run-command.html">lesson 1</a>.</p>
+<p class="lead">Grows with the course. So far: <a href="../lessons/0001-read-a-docker-run-command.html">lesson 1</a>, <a href="../lessons/0002-run-your-first-container.html">lesson 2</a>.</p>
 <h2>Two words</h2>
 <table>
 <tr><td>Image</td><td>A package with everything a program needs to start. Never changes once built.</td></tr>
@@ -24,13 +24,19 @@
 <tr><td><code>--rm</code></td><td>Remove the container when it stops</td></tr>
 <tr><td><code>nginx:alpine</code></td><td>Image and tag. Always after the options.</td></tr>
 </table>
+<h2>Check Docker</h2>
+<table>
+<tr><td><code>docker version</code></td><td>Shows Client and Server. No Server means Docker Desktop is not running.</td></tr>
+<tr><td><code>docker run --rm hello-world</code></td><td>Prints a message if everything works</td></tr>
+</table>
 <h2>Look after it</h2>
 <table>
 <tr><td><code>docker ps</code></td><td>List running containers. Add <code>-a</code> to include stopped ones.</td></tr>
+<tr><td><code>docker exec web ls</code></td><td>Run a command, here <code>ls</code>, inside a running container</td></tr>
 <tr><td><code>docker stop web</code></td><td>Stop it</td></tr>
 <tr><td><code>docker rm web</code></td><td>Remove it once stopped, with the changes in its layer</td></tr>
 </table>
-<p class="note">Source: <a href="https://docs.docker.com/reference/cli/docker/container/run/">docker container run reference</a>.</p>
+<p class="note">Source: <a href="https://docs.docker.com/reference/cli/docker/container/run/">docker container run</a>, <a href="https://docs.docker.com/reference/cli/docker/container/exec/">exec</a>, <a href="https://docs.docker.com/reference/cli/docker/container/stop/">stop</a> and <a href="https://docs.docker.com/reference/cli/docker/container/rm/">rm</a> in the Docker docs.</p>
 </main>
 </body>
 </html>

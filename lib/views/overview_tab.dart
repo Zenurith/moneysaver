@@ -19,6 +19,7 @@ import '../widgets/savings_card.dart';
 import '../widgets/section_card.dart';
 import '../widgets/spending_bars.dart';
 import '../widgets/transaction_tile.dart';
+import '../widgets/waiting_notice.dart';
 import '../widgets/wishlist_card.dart';
 import 'affordability_screen.dart';
 import 'bills_screen.dart';
@@ -78,6 +79,7 @@ class OverviewTab extends StatelessWidget {
                     ? const Center(child: LinearProgressIndicator(minHeight: 2))
                     : null,
               ),
+              WaitingNotice(presenters: presenters),
               ..._content(context, state, {
                 for (final category in categories.categories)
                   category.id: category,

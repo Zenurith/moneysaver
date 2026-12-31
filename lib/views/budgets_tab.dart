@@ -10,6 +10,7 @@ import '../widgets/budget_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/month_picker.dart';
 import '../widgets/show_problem.dart';
+import '../widgets/waiting_notice.dart';
 import 'budget_editor.dart';
 
 class BudgetsTab extends StatelessWidget {
@@ -50,6 +51,7 @@ class BudgetsTab extends StatelessWidget {
             children: [
               MonthPicker(month: state.month, onChanged: _presenter.showMonth),
               const SizedBox(height: 8),
+              WaitingNotice(presenters: presenters),
               ..._content(context, state, {
                 for (final category in categories.categories)
                   category.id: category,

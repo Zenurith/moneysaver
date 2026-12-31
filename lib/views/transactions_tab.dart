@@ -14,6 +14,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/transaction_tile.dart';
 import 'transaction_editor.dart';
 import 'transaction_filters.dart';
+import 'waiting_transactions.dart';
 
 class TransactionsTab extends StatelessWidget {
   final AppPresenters presenters;
@@ -59,10 +60,19 @@ class TransactionsTab extends StatelessWidget {
         itemCount: items.length + 2,
         itemBuilder: (context, index) {
           if (index == 0) {
-            return TransactionFilters(
-              presenter: _presenter,
-              categories: categories.values.toList(),
-              accounts: presenters.moneyAccounts.state.accounts ?? const [],
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TransactionFilters(
+                  presenter: _presenter,
+                  categories: categories.values.toList(),
+                  accounts: presenters.moneyAccounts.state.accounts ?? const [],
+                ),
+                WaitingTransactions(
+                  presenters: presenters,
+                  categories: categories,
+                ),
+              ],
             );
           }
           if (index == items.length + 1) return _footer(state);

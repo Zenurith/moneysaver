@@ -63,6 +63,13 @@ class DebtPaidOff extends PresentationEffect {
   const DebtPaidOff(this.debtId);
 }
 
+/// The user signed out of an account or deleted it. Not sent when a session ends
+/// by itself.
+class AccountLeft extends PresentationEffect {
+  final String id;
+  const AccountLeft(this.id);
+}
+
 class ActionState {
   final bool busy;
   final String? error;

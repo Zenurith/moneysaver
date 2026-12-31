@@ -9,6 +9,8 @@ import '../data/device_appearance_repository.dart';
 import '../data/device_file_opener.dart';
 import '../data/device_file_sharer.dart';
 import '../data/device_reminder_repository.dart';
+import '../data/device_saved_copy.dart';
+import '../data/device_waiting_transaction_repository.dart';
 import '../data/secure_session_storage.dart';
 import '../data/supabase_advice_repository.dart';
 import '../data/supabase_auth_repository.dart';
@@ -45,7 +47,10 @@ Future<AppPresenters> createPresenters() async {
     FlutterLocalNotificationsPlugin(),
   );
   return AppPresenters(
-    authRepository: SupabaseAuthRepository(supabase.client),
+    authRepository: SupabaseAuthRepository(
+      supabase.client,
+      savedAccountCopy(storage),
+    ),
     categoryRepository: SupabaseCategoryRepository(supabase.client),
     transactionRepository: transactions,
     moneyAccountRepository: SupabaseMoneyAccountRepository(supabase.client),
@@ -70,6 +75,12 @@ Future<AppPresenters> createPresenters() async {
     importRepository: SupabaseImportRepository(supabase.client),
     adviceRepository: SupabaseAdviceRepository(supabase.client),
     adviceConsentRepository: const DeviceAdviceConsentRepository(storage),
+    waitingTransactionRepository: const DeviceWaitingTransactionRepository(
+      storage,
+    ),
+    categoriesCopy: savedCategoriesCopy(storage),
+    moneyAccountsCopy: savedMoneyAccountsCopy(storage),
+    recentTransactionsCopy: savedRecentTransactionsCopy(storage),
     wishChatRepository: SupabaseWishChatRepository(supabase.client),
     wishChatConsentRepository: const DeviceAdviceConsentRepository.forChat(
       storage,

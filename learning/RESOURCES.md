@@ -8,6 +8,12 @@
   Every option of `docker run`. Use for: checking what a flag does.
 - [Docker: Install Docker Desktop on Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
   Requirements, steps and licence. Free for personal use and education. Use for: lesson 2.
+- [Microsoft: Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)
+  Installing Linux support on Windows, which Docker Desktop uses. Use for: lesson 2.
+- [Docker Desktop: Troubleshooting](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/)
+  Fixes for virtualization, WSL and port problems. Use for: when Docker Desktop will not start.
+- [Docker Hub: nginx](https://hub.docker.com/_/nginx)
+  The image used in lessons 1 and 2, and where it keeps its pages. Use for: serving the web version later.
 - [Supabase: CLI getting started](https://supabase.com/docs/guides/local-development/cli/getting-started)
   Running Supabase locally in Docker. Use for: the local database lessons.
 - [Supabase: Local database migrations](https://supabase.com/docs/guides/local-development/overview)

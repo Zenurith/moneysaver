@@ -22,20 +22,41 @@ String money(int amount, String currency) => NumberFormat.currency(
   decimalDigits: 2,
 ).format(amount / 100);
 
+/// The largest amount the app accepts, 1,000,000,000.00 in minor units.
+const maxAmount = 100000000000;
+
 /// Parses user input to minor units: `15.50` gives `1550`.
 ///
 /// Returns null unless it is a positive amount with up to 2 decimals and at
-/// most 1,000,000,000.00.
+/// most [maxAmount].
 int? minorUnits(String input) {
   final text = input.trim();
   if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(text)) return null;
   final parts = text.split('.');
   final whole = int.tryParse(parts[0]);
-  if (whole == null || whole > 1000000000) return null;
+  if (whole == null || whole > maxAmount ~/ 100) return null;
   final cents = parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0;
   final total = whole * 100 + cents;
-  return total > 0 && total <= 100000000000 ? total : null;
+  return total > 0 && total <= maxAmount ? total : null;
 }
+
+/// Like [minorUnits], but zero is allowed too.
+int? minorUnitsOrZero(String input) =>
+    RegExp(r'^0+(\.0{1,2})?$').hasMatch(input.trim()) ? 0 : minorUnits(input);
+
+/// Why [amount] cannot be saved, or null. Zero is refused unless [orZero].
+/// [name] is what the message calls it.
+String? amountError(
+  int amount, {
+  bool orZero = false,
+  String name = 'an amount',
+}) => amount < (orZero ? 0 : 1) || amount > maxAmount
+    ? 'Enter $name up to 1,000,000,000.00'
+    : null;
+
+/// Why something cannot have happened on [date], or null.
+String? futureDateError(DateTime date, {required DateTime today}) =>
+    date.isAfter(today) ? 'Choose today or an earlier date' : null;
 
 /// Plain text for editing an amount: `1550` gives `15.50`.
 String amountInput(int amount) =>

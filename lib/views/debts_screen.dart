@@ -45,7 +45,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
 
   void _changeExtra(String text) {
     setState(() => _extraError = DebtInputRules.extra(text));
-    _presenter.setExtra(DebtInputRules.units(text) ?? 0);
+    _presenter.setExtra(minorUnitsOrZero(text) ?? 0);
   }
 
   void _open(Debt debt) {

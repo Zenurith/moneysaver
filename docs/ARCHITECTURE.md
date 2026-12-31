@@ -36,7 +36,7 @@ Tests mirror these paths under `test/`.
 
 - **Money:** positive `int` minor units. `minorUnits('15.50')` gives `1550`. Income or expense comes from `type`, not the sign.
 - **Dates:** `yyyy-MM-dd` for days and `yyyy-MM` for budget periods, using `dateOf()` and `periodOf()`.
-- **Validation:** pure static functions that return an error message or `null`, in the feature's `model/`. Presenters check again before saving.
+- **Validation:** pure static functions that return an error message or `null`, in the feature's `model/`. Presenters check again before saving. The largest amount, amounts that may be zero and dates that may not be in the future are the same everywhere, so `amountError()`, `minorUnitsOrZero()` and `futureDateError()` are in `models/finance.dart`.
 - **Input:** pass user input as a typed draft, such as `CategoryDraft`.
 - **Stale results:** a presenter with per-user data has `setAccount()` and a generation counter. After each `await`, discard the result if the generation changed.
 - **Layout:** five tabs: Overview, Transactions, Budgets, Reports and Settings. Money accounts, bills, savings goals, debts, the wishlist and "Can I afford it?" open from cards on the Overview. A bottom bar on narrow screens and a sidebar on wide ones. Screens opened on top of home are closed when the session ends.
@@ -127,6 +127,18 @@ Tests mirror these paths under `test/`.
 - It takes out the account, then the date, then the amount, because account names and dates contain numbers too. What is left is the note. When several numbers could be the amount, it gives none.
 - The category comes from a category's name in the note, then from the notes of the latest 100 transactions in `RecentChoicesPresenter`, then from a short list of common words for the default categories.
 - `TransactionEditor` fills in the form as the user types, and never changes a field they set by hand. A category chosen by hand also settles the type.
+
+## Offline
+
+- `guardSupabase()` throws `OfflineFailure` when the server could not be reached or did not answer in time. Any other `AppFailure` is an answer from the server.
+- A new transaction that fails this way, or takes longer than 6 seconds, goes to `WaitingTransactionPresenter`, which `TransactionPresenter` knows only as a `TransactionKeeper`. It counts as saved. Everything else still needs a connection.
+- It is sent under the id it already has, so an attempt that arrived after all never adds it twice. For the same reason, deleting one that waits still asks the server to delete it.
+- They are sent one by one: when the app opens or returns to the front, on "Send now", and every 30 seconds while the app is in front and offline. What the server refuses stays with the reason, and does not hold back the others.
+- Totals and balances come from the database, so they leave out what waits. `WaitingNotice` says so.
+- They are kept per user, so they outlast a session that ends by itself. `AccountLeft` erases them when the user signs out, after a warning, or deletes the account.
+- `SavedCopy` keeps the last categories, money accounts, latest transactions and the account itself, so the form works offline. The old balances are never shown. Signing out erases the copies.
+- `AuthPresenter` opens with the account known on this device and checks it with the server afterwards. If that fails, `AppPresenters` checks again every 30 seconds and then loads everything.
+- All of this is in secure storage, and Android's backup to Google is turned off.
 
 ## Deleted transactions
 

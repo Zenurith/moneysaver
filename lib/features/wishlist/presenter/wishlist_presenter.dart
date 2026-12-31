@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/presentation/presenter.dart';
+import '../../../models/finance.dart';
 import '../../../models/ids.dart';
 import '../model/wish.dart';
 import '../model/wishlist_repository.dart';
@@ -105,7 +106,7 @@ class WishlistPresenter extends Presenter<WishlistState> {
           : _repository.update(wish.id, clean),
       invalid:
           WishInputRules.name(draft.name) ??
-          _amount(draft.price) ??
+          amountError(draft.price) ??
           WishInputRules.reason(draft.reason) ??
           (WishInputRules.waitChoices.contains(draft.waitDays)
               ? null
@@ -143,18 +144,14 @@ class WishlistPresenter extends Presenter<WishlistState> {
     ),
     invalid:
         _tooEarly(wish) ??
-        _amount(amount) ??
+        amountError(amount) ??
         WishInputRules.categoryId(categoryId) ??
-        (boughtOn.isAfter(today) ? 'Choose today or an earlier date' : null),
+        futureDateError(boughtOn, today: today),
     transactionsChanged: true,
   );
 
   String? _tooEarly(Wish wish) => wish.stage(today) == WishStage.waiting
       ? 'The waiting time is not over yet'
-      : null;
-
-  static String? _amount(int amount) => amount <= 0 || amount > 100000000000
-      ? 'Enter an amount up to 1,000,000,000.00'
       : null;
 
   Future<bool> _change(

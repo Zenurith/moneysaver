@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../model/category.dart';
@@ -25,33 +28,61 @@ class CategoryState {
 
 class CategoryPresenter extends Presenter<CategoryState> {
   final CategoryRepository _repository;
+  final SavedCopy<List<Category>>? _copy;
   String? _owner;
   int _generation = 0;
-  CategoryPresenter(this._repository) : super(CategoryState());
+  bool _loaded = false;
+  CategoryPresenter(this._repository, {this._copy}) : super(CategoryState());
 
   Future<void> setAccount(String? owner) async {
     if (_owner == owner) return;
     _owner = owner;
     _generation++;
+    _loaded = false;
     emit(CategoryState());
-    if (owner != null) await reload();
+    if (owner == null) return _copy?.clear();
+    unawaited(_showCopy(owner));
+    await reload();
+  }
+
+  /// Until they are loaded, or instead when there is no connection.
+  Future<void> _showCopy(String owner) async {
+    final categories = await _copy?.read(owner);
+    if (categories == null || _loaded || owner != _owner) return;
+    emit(
+      CategoryState(
+        categories: categories,
+        loading: state.loading,
+        loadError: state.loadError,
+      ),
+    );
   }
 
   Future<void> reload() async {
     if (_owner == null || state.loading || state.saving || disposed) return;
     final generation = _generation;
-    final previous = state.categories;
-    emit(CategoryState(categories: previous, loading: true));
+    emit(CategoryState(categories: state.categories, loading: true));
     try {
       final loaded = await _repository.load();
       if (generation == _generation) {
-        emit(CategoryState(categories: _sorted(loaded)));
+        _show(_sorted(loaded));
       }
     } catch (error) {
       if (generation == _generation) {
-        emit(CategoryState(categories: previous, loadError: error.toString()));
+        emit(
+          CategoryState(
+            categories: state.categories,
+            loadError: error.toString(),
+          ),
+        );
       }
     }
+  }
+
+  void _show(List<Category> categories) {
+    _loaded = true;
+    emit(CategoryState(categories: categories));
+    unawaited(_copy?.write(_owner!, categories));
   }
 
   /// Adds a category, or changes the one with [id].
@@ -115,7 +146,7 @@ class CategoryPresenter extends Presenter<CategoryState> {
     try {
       final apply = await action();
       if (generation != _generation || disposed) return false;
-      emit(CategoryState(categories: _sorted(apply(previous))));
+      _show(_sorted(apply(previous)));
       effect(const DataChanged());
       return true;
     } catch (error) {

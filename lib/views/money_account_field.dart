@@ -7,7 +7,7 @@ import '../widgets/money_account_choice.dart';
 
 /// The account to preselect for something new.
 String? suggestedAccount(AppPresenters presenters) => suggestedMoneyAccount(
-  presenters.moneyAccounts.state.accounts ?? const [],
+  presenters.moneyAccounts.state.choices,
   presenters.recentChoices.state.moneyAccountId,
 );
 
@@ -27,7 +27,7 @@ class MoneyAccountField extends StatelessWidget {
   Widget build(BuildContext context) => PresenterBuilder(
     presenter: presenters.moneyAccounts,
     builder: (context, state) {
-      final accounts = state.accounts ?? const [];
+      final accounts = state.choices;
       if (accounts.isEmpty) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(top: 16),

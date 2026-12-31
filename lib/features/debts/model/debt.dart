@@ -262,15 +262,11 @@ class DebtPlan {
 }
 
 abstract final class DebtInputRules {
-  static const _maxAmount = 100000000000, _maxInstalments = 360;
-
-  /// Like [minorUnits], but zero is allowed too.
-  static int? units(String input) =>
-      RegExp(r'^0+(\.0{1,2})?$').hasMatch(input.trim()) ? 0 : minorUnits(input);
+  static const _maxInstalments = 360;
 
   /// Hundredths of a percent: `4.5` gives `450`. Null above 100.
   static int? rateOf(String input) {
-    final rate = units(input);
+    final rate = minorUnitsOrZero(input);
     return rate == null || rate > 10000 ? null : rate;
   }
 
@@ -285,8 +281,9 @@ abstract final class DebtInputRules {
     return length < 1 || length > 60 ? 'Enter a name up to 60 letters' : null;
   }
 
-  static String? owed(String? value) =>
-      units(value ?? '') == null ? 'Enter an amount like 5000, or 0' : null;
+  static String? owed(String? value) => minorUnitsOrZero(value ?? '') == null
+      ? 'Enter an amount like 5000, or 0'
+      : null;
 
   static String? rate(String? value) => rateOf(value ?? '') == null
       ? 'Enter a percentage from 0 to 100, like 18'
@@ -324,25 +321,21 @@ abstract final class DebtInputRules {
 
   /// Empty means nothing extra.
   static String? extra(String value) =>
-      value.trim().isEmpty || units(value) != null
+      value.trim().isEmpty || minorUnitsOrZero(value) != null
       ? null
       : 'Enter an amount like 100';
-
-  static String? amountOwed(int owed) => owed < 0 || owed > _maxAmount
-      ? 'Enter an amount up to 1,000,000,000.00'
-      : null;
 
   static String? draft(DebtDraft draft) {
     final payment = draft.monthlyPayment;
     return name(draft.name) ??
-        amountOwed(draft.owed) ??
+        amountError(draft.owed, orZero: true) ??
         (draft.rate < 0 || draft.rate > 10000
             ? 'Enter a percentage from 0 to 100, like 18'
             : payment == null
             ? draft.kind == DebtKind.person
                   ? null
                   : 'Enter a monthly payment'
-            : payment <= 0 || payment > _maxAmount
+            : payment <= 0 || payment > maxAmount
             ? 'Enter a monthly payment above zero'
             : null);
   }

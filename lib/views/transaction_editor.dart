@@ -5,6 +5,7 @@ import '../core/view/presenter_builder.dart';
 import '../features/transactions/model/transaction.dart';
 import '../features/transactions/model/typed_transaction.dart';
 import '../models/finance.dart';
+import '../widgets/confirm_delete.dart';
 import '../widgets/date_choice.dart';
 import 'category_field.dart';
 import 'deleted_transactions_screen.dart';
@@ -92,7 +93,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
       _typed.text,
       today: presenters.transactions.today,
       categories: presenters.categories.state.categories,
-      accounts: presenters.moneyAccounts.state.accounts ?? const [],
+      accounts: presenters.moneyAccounts.state.choices,
       recent: presenters.recentChoices.state.transactions,
       currency: presenters.auth.state.account?.currency ?? 'MYR',
       type: typeChosen ? _type : null,
@@ -188,6 +189,13 @@ class _TransactionEditorState extends State<TransactionEditor> {
   Future<void> _delete(Transaction transaction) async {
     final messenger = ScaffoldMessenger.of(context);
     final presenters = widget.presenters;
+    if (presenters.waiting.keeps(transaction.id)) {
+      // Nothing keeps a copy of it, so there is no Undo.
+      if (!await confirmDelete(context, 'Delete this transaction?')) return;
+      final deleted = await presenters.transactions.delete(transaction.id);
+      if (deleted && mounted) Navigator.pop(context);
+      return;
+    }
     if (!await presenters.transactions.delete(transaction.id)) return;
     if (mounted) Navigator.pop(context);
     showTransactionDeleted(

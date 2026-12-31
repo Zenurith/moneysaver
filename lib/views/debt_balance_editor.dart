@@ -48,7 +48,7 @@ class _DebtBalanceEditorState extends State<DebtBalanceEditor> {
     if (!_form.currentState!.validate()) return;
     final saved = await widget.presenters.debts.updateBalance(
       widget.debt,
-      DebtInputRules.units(_owed.text)!,
+      minorUnitsOrZero(_owed.text)!,
     );
     if (saved && mounted) Navigator.pop(context);
   }

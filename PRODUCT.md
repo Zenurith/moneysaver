@@ -29,7 +29,7 @@ Tracking, budgets, bills, goals and reports support these decisions.
 
 ## Operating Context
 
-- Used on an Android phone. Version 1 needs an internet connection.
+- Used on an Android phone. New transactions can be added without an internet connection. Everything else needs one.
 - The user enters transactions by hand; there is no bank connection.
 - Budgets run by calendar month.
 - Notifications bring the user back for bills, budget limits and finished wishlist waits. They can appear on the lock screen.

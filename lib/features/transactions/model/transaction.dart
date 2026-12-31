@@ -35,6 +35,16 @@ class TransactionDraft {
     this.note = '',
     this.moneyAccountId,
   });
+
+  Transaction withId(String id) => Transaction(
+    id: id,
+    type: type,
+    categoryId: categoryId,
+    amount: amount,
+    date: date,
+    note: note,
+    moneyAccountId: moneyAccountId,
+  );
 }
 
 class TransactionFilter {

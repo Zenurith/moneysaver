@@ -78,11 +78,11 @@ class _AffordabilityFormState extends State<_AffordabilityForm> {
     final checked = widget.presenters.affordability.check(
       AffordabilityDraft(
         income: minorUnits(_income.text)!,
-        livingCosts: AffordabilityRules.parse(_livingCosts.text)!,
-        repayments: AffordabilityRules.parse(_repayments.text) ?? 0,
-        debt: AffordabilityRules.parse(_debt.text),
+        livingCosts: minorUnitsOrZero(_livingCosts.text)!,
+        repayments: minorUnitsOrZero(_repayments.text) ?? 0,
+        debt: minorUnitsOrZero(_debt.text),
         instalment: minorUnits(_instalment.text)!,
-        loan: AffordabilityRules.parse(_loan.text),
+        loan: minorUnitsOrZero(_loan.text),
       ),
     );
     if (!checked) return;

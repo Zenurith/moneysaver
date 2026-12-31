@@ -57,6 +57,26 @@ void main() {
     isA<AppFailure>().having((e) => e.message, 'message', contains(text)),
   );
 
+  test('only a missing answer counts as offline', () async {
+    status = 409;
+    body = {'code': '23503', 'message': 'raw'};
+    await expectLater(
+      repository.add('1', draft),
+      throwsA(isNot(isA<OfflineFailure>())),
+    );
+    final offline = SupabaseClient(
+      'https://test.invalid',
+      'key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+      httpClient: MockClient((_) => throw http.ClientException('down')),
+    );
+    addTearDown(offline.dispose);
+    await expectLater(
+      SupabaseTransactionRepository(offline).add('1', draft),
+      throwsA(isA<OfflineFailure>()),
+    );
+  });
+
   test('reads rows and detects another page', () async {
     body = [row('1'), row('2'), row('3')];
     final page = await repository.load(

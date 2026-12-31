@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/model/app_failure.dart';
+import '../core/model/saved_copy.dart';
 import '../features/auth/model/account.dart';
 import '../features/auth/model/auth_repository.dart';
 import 'supabase_guard.dart';
 
 class SupabaseAuthRepository implements AuthRepository {
   final SupabaseClient _client;
-  const SupabaseAuthRepository(this._client);
+  final SavedCopy<Account> _copy;
+  const SupabaseAuthRepository(this._client, this._copy);
 
   @override
   Stream<void> get sessionEnded => _client.auth.onAuthStateChange
@@ -28,6 +30,12 @@ class SupabaseAuthRepository implements AuthRepository {
       if (_client.auth.currentUser == null) return null;
       rethrow;
     }
+  }
+
+  @override
+  Future<Account?> savedAccount() async {
+    final user = _client.auth.currentUser;
+    return user == null ? null : _copy.read(user.id);
   }
 
   @override
@@ -112,6 +120,7 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    unawaited(_copy.clear());
     try {
       await _client.auth.signOut();
     } on AuthException {
@@ -134,12 +143,17 @@ class SupabaseAuthRepository implements AuthRepository {
         .select('name, currency')
         .eq('id', user.id)
         .single();
-    return Account(
+    final account = Account(
       id: user.id,
       name: profile['name'] as String,
       email: user.email ?? '',
       currency: profile['currency'] as String,
     );
+    // Not when the session ended while waiting for the profile.
+    if (_client.auth.currentUser?.id == user.id) {
+      unawaited(_copy.write(user.id, account));
+    }
+    return account;
   }
 
   Future<T> _guard<T>(Future<T> Function() action) => guardSupabase(() async {

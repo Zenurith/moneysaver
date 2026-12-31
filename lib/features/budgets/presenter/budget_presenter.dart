@@ -105,9 +105,9 @@ class BudgetPresenter extends Presenter<BudgetState> {
     required int limit,
     required int alertThreshold,
   }) {
-    final invalid = limit <= 0 || limit > 100000000000
-        ? 'Enter a limit up to 1,000,000,000.00'
-        : BudgetInputRules.alertThreshold('$alertThreshold');
+    final invalid =
+        amountError(limit, name: 'a limit') ??
+        BudgetInputRules.alertThreshold('$alertThreshold');
     final draft = BudgetDraft(
       month: state.month,
       categoryId: categoryId,

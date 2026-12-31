@@ -4,6 +4,7 @@ import '../core/presentation/app_presenters.dart';
 import '../core/view/app_icons.dart';
 import '../core/view/presenter_builder.dart';
 import '../features/appearance/model/appearance_repository.dart';
+import '../widgets/confirm_delete.dart';
 import '../widgets/ruled_card.dart';
 import 'categories_screen.dart';
 import 'csv_import_screen.dart';
@@ -15,6 +16,22 @@ import 'reminders_screen.dart';
 class SettingsTab extends StatelessWidget {
   final AppPresenters presenters;
   const SettingsTab({super.key, required this.presenters});
+
+  Future<void> _signOut(BuildContext context) async {
+    final waiting = presenters.waiting.state.items.length;
+    if (waiting > 0 &&
+        !await confirmDelete(
+          context,
+          'Sign out?',
+          message: waiting == 1
+              ? '1 transaction has not been sent and will be lost.'
+              : '$waiting transactions have not been sent and will be lost.',
+          action: 'Sign out anyway',
+        )) {
+      return;
+    }
+    await presenters.auth.signOut();
+  }
 
   @override
   Widget build(BuildContext context) => PresenterBuilder(
@@ -114,7 +131,7 @@ class SettingsTab extends StatelessWidget {
             ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
-            onPressed: state.busy ? null : presenters.auth.signOut,
+            onPressed: state.busy ? null : () => _signOut(context),
             icon: const Icon(AppIcons.signOut),
             label: const Text('Sign out'),
           ),

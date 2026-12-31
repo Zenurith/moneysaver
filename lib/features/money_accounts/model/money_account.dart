@@ -55,16 +55,12 @@ String? suggestedMoneyAccount(List<MoneyAccount> accounts, String? lastUsed) =>
     : null;
 
 abstract final class MoneyAccountInputRules {
-  /// Like [minorUnits], but an empty account may also start at zero.
-  static int? openingUnits(String input) =>
-      RegExp(r'^0+(\.0{1,2})?$').hasMatch(input.trim()) ? 0 : minorUnits(input);
-
   static String? name(String? value) {
     final length = (value ?? '').trim().runes.length;
     return length < 1 || length > 40 ? 'Enter a name up to 40 letters' : null;
   }
 
-  static String? opening(String? value) => openingUnits(value ?? '') == null
+  static String? opening(String? value) => minorUnitsOrZero(value ?? '') == null
       ? 'Enter an amount like 250, or 0'
       : null;
 

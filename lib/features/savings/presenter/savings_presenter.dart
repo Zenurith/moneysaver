@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/presentation/presenter.dart';
+import '../../../models/finance.dart';
 import '../../../models/ids.dart';
 import '../model/savings_goal.dart';
 import '../model/savings_repository.dart';
@@ -156,7 +157,7 @@ class SavingsPresenter extends Presenter<SavingsState> {
       () => id == null
           ? _repository.addGoal(_newId, clean)
           : _repository.updateGoal(id, clean),
-      invalid: SavingsInputRules.name(draft.name) ?? _amount(draft.target),
+      invalid: SavingsInputRules.name(draft.name) ?? amountError(draft.target),
     );
   }
 
@@ -192,7 +193,7 @@ class SavingsPresenter extends Presenter<SavingsState> {
           date: date,
         ),
       ),
-      invalid: _amount(amount),
+      invalid: amountError(amount),
     );
     if (!saved) _mayBeReached = null;
     return saved;
@@ -200,10 +201,6 @@ class SavingsPresenter extends Presenter<SavingsState> {
 
   Future<bool> deleteEntry(String id) =>
       _change(() => _repository.deleteEntry(id));
-
-  static String? _amount(int amount) => amount <= 0 || amount > 100000000000
-      ? 'Enter an amount up to 1,000,000,000.00'
-      : null;
 
   Future<bool> _change(
     Future<void> Function() action, {

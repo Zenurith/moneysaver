@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/presentation/presenter.dart';
+import '../../../models/finance.dart';
 import '../../../models/ids.dart';
 import '../../reports/model/report.dart';
 import '../../reports/model/report_repository.dart';
@@ -335,7 +336,7 @@ class DebtPresenter extends Presenter<DebtState> {
   /// Makes what is owed for [debt] match the user's statement.
   Future<bool> updateBalance(Debt debt, int owed) => _change(
     () => _repository.setOwed(debt.id, owed, today: today),
-    invalid: DebtInputRules.amountOwed(owed),
+    invalid: amountError(owed, orZero: true),
     mayEnd: true,
   );
 
@@ -358,9 +359,9 @@ class DebtPresenter extends Presenter<DebtState> {
     invalid:
         (amount == 0
             ? 'Enter an amount above zero, like 500'
-            : DebtInputRules.amountOwed(amount)) ??
+            : amountError(amount)) ??
         DebtInputRules.categoryId(categoryId) ??
-        (paidOn.isAfter(today) ? 'Choose today or an earlier date' : null) ??
+        futureDateError(paidOn, today: today) ??
         DebtInputRules.extraPaidOn(debt, paidOn),
     done: const DataChanged(),
     mayEnd: true,

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/features/affordability/model/affordability.dart';
+import 'package:pratical/models/finance.dart';
 
 void main() {
   Affordability check({
@@ -70,10 +71,10 @@ void main() {
   });
 
   test('checks what is typed', () {
-    expect(AffordabilityRules.parse('0'), 0);
-    expect(AffordabilityRules.parse('0.00'), 0);
-    expect(AffordabilityRules.parse('15.50'), 1550);
-    expect(AffordabilityRules.parse('-5'), isNull);
+    expect(minorUnitsOrZero('0'), 0);
+    expect(minorUnitsOrZero('0.00'), 0);
+    expect(minorUnitsOrZero('15.50'), 1550);
+    expect(minorUnitsOrZero('-5'), isNull);
     expect(AffordabilityRules.aboveZero('0'), isNotNull);
     expect(AffordabilityRules.aboveZero('1'), isNull);
     expect(AffordabilityRules.zeroOrMore(''), isNotNull);

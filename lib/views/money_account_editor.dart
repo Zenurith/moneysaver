@@ -60,7 +60,7 @@ class _MoneyAccountEditorState extends State<MoneyAccountEditor> {
       MoneyAccountDraft(
         name: _name.text,
         kind: _kind,
-        opening: MoneyAccountInputRules.openingUnits(_opening.text)!,
+        opening: minorUnitsOrZero(_opening.text)!,
       ),
       id: widget.account?.id,
     );

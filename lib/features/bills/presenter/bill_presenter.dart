@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/presentation/presenter.dart';
+import '../../../models/finance.dart';
 import '../../../models/ids.dart';
 import '../model/bill.dart';
 import '../model/bill_repository.dart';
@@ -144,7 +145,7 @@ class BillPresenter extends Presenter<BillState> {
           : _repository.update(bill.id, clean),
       invalid:
           BillInputRules.name(draft.name) ??
-          _amount(draft.amount) ??
+          amountError(draft.amount) ??
           BillInputRules.categoryId(draft.categoryId) ??
           (needsDate && date == null ? 'Choose a due date' : null),
     );
@@ -170,19 +171,13 @@ class BillPresenter extends Presenter<BillState> {
         paidOn: paidOn,
         moneyAccountId: moneyAccountId,
       ),
-      invalid:
-          _amount(amount) ??
-          (paidOn.isAfter(today) ? 'Choose today or an earlier date' : null),
+      invalid: amountError(amount) ?? futureDateError(paidOn, today: today),
       transactionsChanged: true,
     );
   }
 
   Future<bool> undoPayment(String id) =>
       _change(() => _repository.undoPayment(id), transactionsChanged: true);
-
-  static String? _amount(int amount) => amount <= 0 || amount > 100000000000
-      ? 'Enter an amount up to 1,000,000,000.00'
-      : null;
 
   Future<bool> _change(
     Future<void> Function() action, {

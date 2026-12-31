@@ -14,6 +14,9 @@ class FakeAuthRepository implements AuthRepository {
   final ended = StreamController<void>.broadcast(sync: true);
   final calls = <String>[];
   Account? saved;
+
+  /// What this device remembers of the account.
+  Account? onDevice;
   bool confirmEmail = false;
   Object? error;
   Completer<void>? gate;
@@ -28,6 +31,8 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<Account?> restore() => _run('restore', saved);
+  @override
+  Future<Account?> savedAccount() async => onDevice;
   @override
   Future<Account> signIn(String email, String password) =>
       _run('signIn $email', testAccount);

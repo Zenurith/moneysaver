@@ -11,6 +11,7 @@ import '../models/finance.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_account_choice.dart';
 import '../widgets/ruled_card.dart';
+import '../widgets/waiting_notice.dart';
 import 'cash_forecast_screen.dart';
 import 'money_account_editor.dart';
 import 'money_account_screen.dart';
@@ -52,6 +53,7 @@ class MoneyAccountsScreen extends StatelessWidget {
   );
 
   List<Widget> _content(BuildContext context, MoneyAccountState state) => [
+    WaitingNotice(presenters: presenters),
     if (state.loadError case final error?)
       Row(
         children: [

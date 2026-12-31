@@ -3,6 +3,10 @@ import 'account.dart';
 abstract interface class AuthRepository {
   /// The account from the saved session, or null when signed out.
   Future<Account?> restore();
+
+  /// The account of the saved session as it was last loaded, without asking the
+  /// server. Null when there is none on this device.
+  Future<Account?> savedAccount();
   Future<Account> signIn(String email, String password);
 
   /// Returns null when the email address must be confirmed before signing in.

@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/presentation/app_presenters.dart';
+import 'package:pratical/features/categories/model/category.dart';
+import 'package:pratical/features/money_accounts/model/money_account.dart';
+import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/main.dart';
 
 import 'fake_advice_repository.dart';
@@ -11,6 +14,7 @@ import 'fake_budget_repository.dart';
 import 'fake_category_repository.dart';
 import 'fake_debt_repository.dart';
 import 'fake_deleted_transaction_repository.dart';
+import 'fake_device.dart';
 import 'fake_file_opener.dart';
 import 'fake_file_sharer.dart';
 import 'fake_import_repository.dart';
@@ -46,6 +50,10 @@ Future<void> openTestApp(
   FakeAdviceConsentRepository? consent,
   FakeWishChatRepository? chat,
   FakeAdviceConsentRepository? chatConsent,
+  FakeWaitingTransactionRepository? waiting,
+  FakeSavedCopy<List<Category>>? categoriesCopy,
+  FakeSavedCopy<List<MoneyAccount>>? moneyAccountsCopy,
+  FakeSavedCopy<List<Transaction>>? recentCopy,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
   final storedBills = bills ?? FakeBillRepository(stored);
@@ -81,6 +89,11 @@ Future<void> openTestApp(
         adviceConsentRepository: consent ?? FakeAdviceConsentRepository(),
         wishChatRepository: chat ?? FakeWishChatRepository(),
         wishChatConsentRepository: chatConsent ?? FakeAdviceConsentRepository(),
+        waitingTransactionRepository:
+            waiting ?? FakeWaitingTransactionRepository(),
+        categoriesCopy: categoriesCopy ?? FakeSavedCopy(),
+        moneyAccountsCopy: moneyAccountsCopy ?? FakeSavedCopy(),
+        recentTransactionsCopy: recentCopy ?? FakeSavedCopy(),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),
     ),

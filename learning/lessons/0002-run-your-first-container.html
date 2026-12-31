@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Run your first container</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+<h1>Run your first container</h1>
+<p class="lead">Lesson 2. You install Docker, start a web server in a container, change it, and throw it away. The same steps will later give you a Money Saver database you can break safely.</p>
+
+<section class="practice">
+<h2>First, from memory</h2>
+<form id="recall" data-right="Right. You will run this one for real below.">
+<label for="recall-command">Start <code>nginx:alpine</code> in the background, named <code>web</code>, so that it opens at <code>localhost:8080</code>. nginx listens on port 80.</label>
+<input id="recall-command" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button>Check</button>
+</form>
+<p class="note">Stuck? Go back to <a href="0001-read-a-docker-run-command.html">lesson 1</a>, then try again.</p>
+</section>
+
+<h2>Install Docker</h2>
+<p>These containers need Linux. On Windows, Docker Desktop runs them in a small Linux system, using a part of Windows called <strong>WSL</strong>. So WSL comes first. Save your work, because step 2 restarts the computer.</p>
+<ol>
+<li>Right-click Start, choose <strong>Terminal (Admin)</strong>, and run the command below. <a href="https://learn.microsoft.com/en-us/windows/wsl/install">It also installs Ubuntu</a>, a Linux system. Docker does not need it, so you can close its window if it asks for a username.
+<pre><code>wsl --install</code></pre></li>
+<li>Restart the computer. Then open a normal terminal and check that this shows a WSL version of <a href="https://docs.docker.com/desktop/setup/install/windows-install/">2.1.5 or later</a>. If it is older, run <code>wsl --update</code>.
+<pre><code>wsl --version</code></pre></li>
+<li>Download Docker Desktop for Windows (x86_64) from <a href="https://docs.docker.com/desktop/setup/install/windows-install/">the Docker docs</a>. Run the installer, choose the per-user install, and keep WSL 2 selected.</li>
+<li>Open Docker Desktop from the Start menu and read its agreement. It only runs if you accept. It is free for personal use and learning.</li>
+<li>Open a <strong>new</strong> terminal, so it can find Docker, and run:
+<pre><code>docker version
+docker run --rm hello-world</code></pre>
+The first should show both a Client and a Server. The second should print a message that starts with "Hello from Docker!"</li>
+</ol>
+<p class="note">No Server? Docker Desktop is not running yet. For any other error, paste it in the chat, or see <a href="https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/">Docker's troubleshooting page</a>.</p>
+
+<h2>Start a web server</h2>
+<pre><code>docker run -d -p 8080:80 --name web nginx:alpine
+docker ps</code></pre>
+<p>Open <a href="http://localhost:8080">localhost:8080</a>. You should see "Welcome to nginx!", sent from inside the container. <code>docker ps</code> lists the containers that are running.</p>
+<section class="practice">
+<form id="running" data-right="Your container is running, and its port is connected.">
+<label for="ps-output">Paste everything <code>docker ps</code> printed, to check it:</label>
+<input id="ps-output" autocomplete="off" spellcheck="false">
+<button>Check</button>
+</form>
+</section>
+
+<h2>Change it from the inside</h2>
+<p><a href="https://docs.docker.com/reference/cli/docker/container/exec/"><code>docker exec</code></a> runs a command inside a running container. This one replaces the page, which nginx keeps in <a href="https://hub.docker.com/_/nginx"><code>/usr/share/nginx/html</code></a>:</p>
+<pre><code>docker exec web sh -c "echo Hello from my container > /usr/share/nginx/html/index.html"</code></pre>
+<p>Refresh the browser with Ctrl+F5. Your text is there.</p>
+
+<h2>Throw it away</h2>
+<p>Next you will remove this container and start a new one from the same image. Predict the result before you run anything.</p>
+<section class="practice">
+<fieldset data-answer="2" data-why="Now run the commands below and see it happen." data-hint="Where did your change go: into the image, or into the container's own layer?">
+<legend>What will the new container show at <code>localhost:8080</code>?</legend>
+<div class="choices"><button>My own changed text</button><button>An empty blank page</button><button>The nginx welcome page</button></div>
+</fieldset>
+</section>
+<pre><code>docker stop web
+docker rm web
+docker run -d -p 8080:80 --name web nginx:alpine</code></pre>
+<p>Refresh with Ctrl+F5 again. Your change lived in the old container's layer, so it went when you removed that container. The image never changed.</p>
+<p>That is why a local database is safe to practise on: if a migration breaks it, you start again from a clean one. It also means data you want to keep must live outside the container. That comes in a later lesson.</p>
+
+<section class="practice">
+<h2>Check yourself</h2>
+<fieldset data-answer="0" data-why="A stopped container still exists, with its layer, until you remove it." data-hint="Stopping and removing are two separate commands. Which one deletes the layer?">
+<legend>You run <code>docker stop web</code> and nothing else. What happened to your changes?</legend>
+<div class="choices"><button>Still kept in the container</button><button>Now saved in the image</button><button>Already deleted by Docker</button></div>
+</fieldset>
+<fieldset data-answer="1" data-why="Names must be unique, even when the other container is stopped. Remove it first." data-hint="The old container still exists after stopping, and it still has its name.">
+<legend>You stop <code>web</code>, then use <code>docker run</code> with <code>--name web</code> again. What happens?</legend>
+<div class="choices"><button>The old container restarts</button><button>Docker reports an error</button><button>Two containers share it</button></div>
+</fieldset>
+</section>
+
+<h2>Clean up</h2>
+<pre><code>docker stop web
+docker rm web</code></pre>
+<p>You can also quit Docker Desktop from its icon near the clock when you are not using it, to free memory.</p>
+
+<h2>Read next</h2>
+<p><a href="https://docs.docker.com/reference/cli/docker/container/run/">The <code>docker run</code> reference</a> is the best source for this lesson. Do not read it all: find <code>--rm</code>, and work out why the hello-world command used it.</p>
+<p>The new commands are on your <a href="../reference/docker-commands.html">Docker command sheet</a>.</p>
+<p>When you are done, tell me in the chat what you saw after throwing the container away, and why. That tells me you are ready for lesson 3: Money Saver's database on this computer. Questions and error messages are welcome at any point.</p>
+</main>
+<script src="../assets/practice.js"></script>
+<script>
+commandCheck(document.getElementById('recall'),
+  checkDockerRun({ image: 'nginx:alpine', name: 'web', computerPort: 8080, containerPort: 80 }));
+
+commandCheck(document.getElementById('running'), (text) => {
+  if (!text.includes('CONTAINER ID')) return ['Paste the whole output of docker ps, with its heading line.'];
+  if (!text.includes('nginx:alpine')) return ['No nginx container is running. Run docker ps -a to see whether it stopped.'];
+  if (!text.includes(':8080->80/tcp')) return ['It is running, but port 8080 is not connected to port 80. Remove it, and check -p.'];
+  if (!/\bweb\s*$/m.test(text)) return ['It is running, but it is not named web. Remove it, and check --name.'];
+  return [];
+});
+</script>
+</body>
+</html>

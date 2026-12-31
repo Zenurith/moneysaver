@@ -19,6 +19,41 @@ void main() {
     test('minorUnits rejects "$input"', () => expect(minorUnits(input), null));
   }
 
+  test('minorUnitsOrZero also accepts zero', () {
+    expect(minorUnitsOrZero('0'), 0);
+    expect(minorUnitsOrZero(' 0.00 '), 0);
+    expect(minorUnitsOrZero('250.5'), 25050);
+    for (final text in ['', '-5', '0.001', 'abc', '1000000000.01']) {
+      expect(minorUnitsOrZero(text), isNull, reason: text);
+    }
+  });
+
+  test('amountError refuses zero, unless allowed, and too much', () {
+    const message = 'Enter an amount up to 1,000,000,000.00';
+    expect(amountError(1), isNull);
+    expect(amountError(maxAmount), isNull);
+    expect(amountError(0), message);
+    expect(amountError(-1), message);
+    expect(amountError(maxAmount + 1), message);
+    expect(amountError(0, orZero: true), isNull);
+    expect(amountError(-1, orZero: true), message);
+    expect(amountError(maxAmount + 1, orZero: true), message);
+    expect(
+      amountError(0, name: 'a limit'),
+      'Enter a limit up to 1,000,000,000.00',
+    );
+  });
+
+  test('futureDateError refuses only days after today', () {
+    final today = DateTime(2026, 12, 24);
+    expect(futureDateError(DateTime(2026, 12, 23), today: today), isNull);
+    expect(futureDateError(today, today: today), isNull);
+    expect(
+      futureDateError(DateTime(2026, 12, 25), today: today),
+      'Choose today or an earlier date',
+    );
+  });
+
   test('money formats minor units', () {
     expect(money(1550, 'MYR'), 'RM 15.50');
     expect(money(123456789, 'USD'), 'USD 1,234,567.89');

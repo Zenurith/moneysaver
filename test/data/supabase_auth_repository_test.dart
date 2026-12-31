@@ -8,6 +8,8 @@ import 'package:pratical/data/supabase_auth_repository.dart';
 import 'package:pratical/features/auth/model/account.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../support/fake_device.dart';
+
 const _user = {
   'id': '11111111-1111-1111-1111-111111111111',
   'aud': 'authenticated',
@@ -44,9 +46,11 @@ void main() {
   late List<http.Request> requests;
   late SupabaseClient client;
   late SupabaseAuthRepository repository;
+  late FakeSavedCopy<Account> copy;
 
   setUp(() {
     requests = [];
+    copy = FakeSavedCopy();
     routes = {
       '/auth/v1/token': (_) => _json(_session()),
       '/auth/v1/logout': (_) => http.Response('', 204),
@@ -71,7 +75,7 @@ void main() {
         );
       }),
     );
-    repository = SupabaseAuthRepository(client);
+    repository = SupabaseAuthRepository(client, copy);
   });
   tearDown(() => client.dispose());
 
@@ -91,6 +95,17 @@ void main() {
     expect(account.currency, 'MYR');
     expect(account.email, 'aina@example.com');
     expect((await repository.restore())!.id, account.id);
+  });
+
+  test('the account is remembered on this device until signing out', () async {
+    expect(await repository.savedAccount(), isNull);
+    final account = await repository.signIn('aina@example.com', 'secret12');
+    routes['/rest/v1/profiles'] = (_) => throw http.ClientException('down');
+    await expectLater(repository.restore(), throwsA(isA<OfflineFailure>()));
+    expect((await repository.savedAccount())!.id, account.id);
+    await repository.signOut();
+    expect(copy.value, isNull);
+    expect(await repository.savedAccount(), isNull);
   });
 
   test('restore without a session makes no request', () async {

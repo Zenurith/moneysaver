@@ -16,6 +16,7 @@ import '../../features/budgets/model/budget_alert_repository.dart';
 import '../../features/budgets/model/budget_repository.dart';
 import '../../features/budgets/presenter/budget_alert_presenter.dart';
 import '../../features/budgets/presenter/budget_presenter.dart';
+import '../../features/categories/model/category.dart';
 import '../../features/categories/model/category_repository.dart';
 import '../../features/categories/presenter/category_presenter.dart';
 import '../../features/csv_import/model/file_opener.dart';
@@ -26,6 +27,7 @@ import '../../features/debts/presenter/debt_presenter.dart';
 import '../../features/export/model/file_sharer.dart';
 import '../../features/export/presenter/export_presenter.dart';
 import '../../features/forecast/presenter/cash_forecast_presenter.dart';
+import '../../features/money_accounts/model/money_account.dart';
 import '../../features/money_accounts/model/money_account_repository.dart';
 import '../../features/money_accounts/presenter/account_history_presenter.dart';
 import '../../features/money_accounts/presenter/money_account_presenter.dart';
@@ -38,14 +40,18 @@ import '../../features/reports/presenter/report_presenter.dart';
 import '../../features/savings/model/savings_repository.dart';
 import '../../features/savings/presenter/savings_presenter.dart';
 import '../../features/transactions/model/deleted_transaction.dart';
+import '../../features/transactions/model/transaction.dart';
 import '../../features/transactions/model/transaction_repository.dart';
+import '../../features/transactions/model/waiting_transaction.dart';
 import '../../features/transactions/presenter/deleted_transaction_presenter.dart';
 import '../../features/transactions/presenter/recent_choices_presenter.dart';
 import '../../features/transactions/presenter/transaction_presenter.dart';
+import '../../features/transactions/presenter/waiting_transaction_presenter.dart';
 import '../../features/wishlist/model/wish.dart';
 import '../../features/wishlist/model/wishlist_repository.dart';
 import '../../features/wishlist/presenter/month_money_presenter.dart';
 import '../../features/wishlist/presenter/wishlist_presenter.dart';
+import '../model/saved_copy.dart';
 import 'presenter.dart';
 
 /// Owns every presenter and relays events between them.
@@ -53,7 +59,8 @@ class AppPresenters {
   final AppearancePresenter appearance;
   final AuthPresenter auth;
   final CategoryPresenter categories;
-  final TransactionPresenter transactions;
+  final WaitingTransactionPresenter waiting;
+  late final TransactionPresenter transactions;
   final DeletedTransactionPresenter deletedTransactions;
   final RecentChoicesPresenter recentChoices;
   final MoneyAccountPresenter moneyAccounts;
@@ -75,6 +82,10 @@ class AppPresenters {
   final AdvicePresenter advice;
   final WishChatPresenter wishChat;
   final _subscriptions = <StreamSubscription<Object?>>[];
+
+  /// Runs only while something waits for a connection and the app is in front.
+  Timer? _retry;
+  bool _hidden = false, _wasOffline = false;
 
   AppPresenters({
     required AuthRepository authRepository,
@@ -99,16 +110,30 @@ class AppPresenters {
     required AdviceConsentRepository adviceConsentRepository,
     required WishChatRepository wishChatRepository,
     required AdviceConsentRepository wishChatConsentRepository,
+    required WaitingTransactionRepository waitingTransactionRepository,
+    required SavedCopy<List<Category>> categoriesCopy,
+    required SavedCopy<List<MoneyAccount>> moneyAccountsCopy,
+    required SavedCopy<List<Transaction>> recentTransactionsCopy,
     DateTime Function()? now,
   }) : appearance = AppearancePresenter(appearanceRepository),
        auth = AuthPresenter(authRepository),
-       categories = CategoryPresenter(categoryRepository),
-       transactions = TransactionPresenter(transactionRepository, now: now),
+       categories = CategoryPresenter(categoryRepository, copy: categoriesCopy),
+       waiting = WaitingTransactionPresenter(
+         waitingTransactionRepository,
+         transactionRepository,
+       ),
        deletedTransactions = DeletedTransactionPresenter(
          deletedTransactionRepository,
        ),
-       recentChoices = RecentChoicesPresenter(transactionRepository),
-       moneyAccounts = MoneyAccountPresenter(moneyAccountRepository, now: now),
+       recentChoices = RecentChoicesPresenter(
+         transactionRepository,
+         copy: recentTransactionsCopy,
+       ),
+       moneyAccounts = MoneyAccountPresenter(
+         moneyAccountRepository,
+         now: now,
+         copy: moneyAccountsCopy,
+       ),
        accountHistory = AccountHistoryPresenter(moneyAccountRepository),
        overview = OverviewPresenter(overviewRepository, now: now),
        budgets = BudgetPresenter(budgetRepository, now: now),
@@ -157,9 +182,15 @@ class AppPresenters {
          wishChatRepository,
          wishChatConsentRepository,
        ) {
+    transactions = TransactionPresenter(
+      transactionRepository,
+      now: now,
+      keeper: waiting,
+    );
     _subscriptions.addAll([
       auth.states.listen((state) {
         categories.setAccount(state.account?.id);
+        waiting.setAccount(state.account?.id);
         transactions.setAccount(state.account?.id);
         deletedTransactions.setAccount(state.account?.id);
         recentChoices.setAccount(state.account?.id);
@@ -184,6 +215,19 @@ class AppPresenters {
           reminders.setAccount(state.account?.id);
           budgetAlerts.setAccount(state.account?.id);
         }
+        final back = _wasOffline && !state.offline && state.account != null;
+        _wasOffline = state.offline;
+        _updateRetry();
+        if (back) _reloadAll();
+      }),
+      auth.effects.listen((effect) {
+        if (effect is AccountLeft) waiting.forget(effect.id);
+      }),
+      waiting.states.listen((_) => _updateRetry()),
+      waiting.effects.listen((effect) {
+        _transactionsChanged(effect);
+        // These may have failed to load without a connection.
+        if (effect is DataChanged) categories.reload();
       }),
       affordability.states.listen((state) => advice.setResult(state.result)),
       bills.states.listen((state) {
@@ -276,6 +320,35 @@ class AppPresenters {
     ]);
   }
 
+  void _updateRetry() {
+    final needed =
+        !_hidden &&
+        (auth.state.offline ||
+            waiting.state.offline && waiting.state.worthRetrying);
+    if (!needed) {
+      _retry?.cancel();
+      _retry = null;
+      return;
+    }
+    _retry ??= Timer.periodic(const Duration(seconds: 30), (_) => _reconnect());
+  }
+
+  void _reconnect() {
+    if (auth.state.offline) auth.check();
+    waiting.send();
+  }
+
+  /// The app was opened without a connection, so nothing has loaded.
+  void _reloadAll() {
+    _transactionsChanged(const DataChanged());
+    categories.reload();
+    savings.reload();
+    bills.reload();
+    debts.reload();
+    wishlist.reload();
+    deletedTransactions.reload();
+  }
+
   /// Paying a bill or a debt, buying a wishlist item, an import, or restoring a
   /// deleted transaction changes the transactions.
   void _transactionsChanged(PresentationEffect effect) {
@@ -348,6 +421,9 @@ class AppPresenters {
   /// Call when the app returns to the front. Bills may have been paid or money
   /// spent on another device, and a due date or a wishlist wait may have come.
   void resume() {
+    _hidden = false;
+    _updateRetry();
+    _reconnect();
     bills.reload();
     debts.reload();
     wishlist.reload();
@@ -362,13 +438,21 @@ class AppPresenters {
     budgetAlerts.check();
   }
 
+  /// Call when the app leaves the front. Nothing is sent meanwhile.
+  void pause() {
+    _hidden = true;
+    _updateRetry();
+  }
+
   void dispose() {
+    _retry?.cancel();
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
     appearance.dispose();
     auth.dispose();
     categories.dispose();
+    waiting.dispose();
     transactions.dispose();
     deletedTransactions.dispose();
     recentChoices.dispose();

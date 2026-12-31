@@ -1,0 +1,235 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/categories/model/category.dart';
+import 'package:pratical/features/money_accounts/model/money_account.dart';
+import 'package:pratical/features/transactions/model/transaction.dart';
+import 'package:pratical/features/transactions/model/waiting_transaction.dart';
+import 'package:pratical/models/finance.dart';
+
+import '../support/fake_auth_repository.dart';
+import '../support/fake_category_repository.dart';
+import '../support/fake_device.dart';
+import '../support/fake_money_account_repository.dart';
+import '../support/fake_transaction_repository.dart';
+import '../support/test_app.dart';
+
+const _down = OfflineFailure();
+
+void main() {
+  late FakeTransactionRepository server;
+  late FakeAuthRepository auth;
+  late FakeCategoryRepository categories;
+  late FakeWaitingTransactionRepository waiting;
+  setUp(() {
+    server = FakeTransactionRepository();
+    auth = FakeAuthRepository()..saved = testAccount;
+    categories = FakeCategoryRepository();
+    waiting = FakeWaitingTransactionRepository();
+  });
+
+  Future<void> open(WidgetTester tester, {Size size = const Size(360, 1000)}) =>
+      openTestApp(
+        tester,
+        size: size,
+        auth: auth,
+        categories: categories,
+        transactions: server,
+        waiting: waiting,
+      );
+  Future<void> add(WidgetTester tester, String line) async {
+    await tapOn(tester, find.text('Add transaction').last);
+    await tester.enterText(find.byKey(const ValueKey('typed')), line);
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Save'));
+  }
+
+  WaitingTransaction stored(String id, {String? problem}) => WaitingTransaction(
+    id,
+    TransactionDraft(
+      type: EntryType.expense,
+      categoryId: 'food',
+      amount: 1250,
+      date: DateTime(2026, 12, 24),
+      note: 'Lunch',
+    ),
+    problem: problem,
+  );
+
+  testWidgets('adds offline, and sends it by itself later', (tester) async {
+    await open(tester);
+    await tapOn(tester, find.text('Transactions'));
+    expect(find.text('Waiting to send'), findsNothing);
+    server.changeError = _down;
+    await add(tester, 'lunch 12.50');
+    expect(find.text('New transaction'), findsNothing);
+    expect(find.text('Waiting to send'), findsOneWidget);
+    expect(find.text('-RM 12.50'), findsOneWidget);
+    expect(
+      find.text('1 waiting transaction not counted: RM\u00a012.50 spent'),
+      findsOneWidget,
+    );
+    await tapOn(tester, find.text('Overview'));
+    expect(find.textContaining('not counted'), findsOneWidget);
+
+    server.changeError = null;
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(server.stored.values.single.note, 'Lunch');
+    expect(find.textContaining('not counted'), findsNothing);
+    await tapOn(tester, find.text('Transactions'));
+    expect(find.text('Waiting to send'), findsNothing);
+    expect(find.text('-RM 12.50'), findsOneWidget);
+  });
+
+  testWidgets('sends nothing while the app is not in front', (tester) async {
+    await open(tester);
+    server.changeError = _down;
+    await add(tester, 'lunch 12.50');
+    server.changeError = null;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(const Duration(minutes: 5));
+    expect(server.stored, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(server.stored, hasLength(1));
+  });
+
+  testWidgets('opens and adds without a connection', (tester) async {
+    auth
+      ..onDevice = testAccount
+      ..error = _down;
+    final remote = categories.stored;
+    categories.error = _down;
+    server
+      ..loadError = _down
+      ..changeError = _down;
+    final accounts = FakeMoneyAccountRepository(server);
+    await openTestApp(
+      tester,
+      size: const Size(360, 1000),
+      auth: auth,
+      categories: categories,
+      transactions: server,
+      waiting: waiting,
+      moneyAccounts: accounts,
+      categoriesCopy: FakeSavedCopy<List<Category>>()
+        ..owner = testAccount.id
+        ..value = remote,
+      moneyAccountsCopy: FakeSavedCopy<List<MoneyAccount>>()
+        ..owner = testAccount.id
+        ..value = const [
+          MoneyAccount(
+            id: 'cash',
+            name: 'Cash',
+            kind: MoneyAccountKind.cash,
+            opening: 0,
+            balance: 0,
+          ),
+        ],
+      recentCopy: FakeSavedCopy<List<Transaction>>()
+        ..owner = testAccount.id
+        ..value = [testTransaction('1', note: 'Zus', categoryId: 'bills')],
+    );
+    await tapOn(tester, find.text('Transactions'));
+    await add(tester, 'zus 9');
+    final item = waiting.stored[testAccount.id]!.single;
+    expect(item.draft.categoryId, 'bills', reason: 'learned from the copy');
+
+    auth.error = null;
+    categories
+      ..error = null
+      ..stored = [...remote, testCategory('new', 'New')];
+    server
+      ..loadError = null
+      ..changeError = null;
+    categories.calls.clear();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(server.stored, hasLength(1));
+    expect(categories.calls, isNotEmpty, reason: 'everything loads again');
+    expect(find.text('-RM 9.00'), findsOneWidget);
+  });
+
+  testWidgets('loads everything once a connection is back', (tester) async {
+    auth
+      ..onDevice = testAccount
+      ..error = _down;
+    server
+      ..put(testTransaction('1', note: 'Groceries'))
+      ..loadError = _down;
+    await open(tester);
+    await tapOn(tester, find.text('Transactions'));
+    expect(find.text('Groceries'), findsNothing);
+    expect(find.textContaining('Cannot reach'), findsOneWidget);
+    auth.error = null;
+    server.loadError = null;
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Groceries'), findsOneWidget);
+    expect(find.textContaining('Cannot reach'), findsNothing);
+  });
+
+  testWidgets('changes, deletes and explains one that waits', (tester) async {
+    waiting.stored[testAccount.id] = [
+      stored('1', problem: 'This category is no longer available.'),
+    ];
+    server.changeError = const AppFailure('This category is not there.');
+    await open(tester);
+    await tapOn(tester, find.text('Transactions'));
+    expect(
+      find.text('Needs attention: This category is not there.'),
+      findsOneWidget,
+    );
+    server.changeError = _down;
+    await tapOn(tester, find.text('Food'));
+    expect(find.text('Edit transaction'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('amount')), '20');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('-RM 20.00'), findsOneWidget);
+    expect(find.textContaining('Needs attention'), findsNothing);
+
+    await tapOn(tester, find.text('Food'));
+    await tapOn(tester, find.text('Delete transaction'));
+    await tapOn(tester, find.text('Cancel'));
+    expect(find.text('Edit transaction'), findsOneWidget);
+    await tapOn(tester, find.text('Delete transaction'));
+    await tapOn(tester, find.text('Delete'));
+    expect(find.text('Edit transaction'), findsNothing);
+    expect(find.text('Waiting to send'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('warns before signing out with something unsent', (tester) async {
+    server.changeError = _down;
+    waiting.stored[testAccount.id] = [stored('1'), stored('2')];
+    await open(tester);
+    await tapOn(tester, find.text('Settings'));
+    await tapOn(tester, find.text('Sign out'));
+    expect(
+      find.text('2 transactions have not been sent and will be lost.'),
+      findsOneWidget,
+    );
+    await tapOn(tester, find.text('Cancel'));
+    expect(auth.calls, isNot(contains('signOut')));
+    await tapOn(tester, find.text('Sign out'));
+    await tapOn(tester, find.text('Sign out anyway'));
+    expect(auth.calls, contains('signOut'));
+    expect(waiting.stored, isEmpty);
+  });
+
+  testWidgets('fits a small phone with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    server.changeError = _down;
+    waiting.stored[testAccount.id] = [stored('1', problem: 'Category gone.')];
+    await open(tester, size: const Size(360, 640));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.textContaining('Needs attention'));
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -64,7 +64,7 @@
 </fieldset>
 
 <h2>Write it yourself</h2>
-<form id="write">
+<form id="write" data-right="Right. That command would work as typed.">
 <label for="command">Start <code>nginx:alpine</code> in the background, named <code>shop</code>, so that it opens at <code>localhost:3000</code>. nginx listens on port 80.</label>
 <input id="command" autocomplete="off" autocapitalize="off" spellcheck="false">
 <button>Check</button>
@@ -73,36 +73,13 @@
 
 <h2>Read next</h2>
 <p><a href="https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/">What is a container?</a> in the Docker docs is the best source for this lesson. It also explains how containers differ from virtual machines.</p>
-<p>Keep the <a href="../reference/docker-commands.html">Docker command sheet</a> for later. In lesson 2 you install Docker and run this command for real.</p>
+<p>Keep the <a href="../reference/docker-commands.html">Docker command sheet</a> for later. In <a href="0002-run-your-first-container.html">lesson 2</a> you install Docker and run this command for real.</p>
 <p>Something unclear? Ask me in the chat. I am your teacher for this course, and small questions are welcome.</p>
 </main>
 <script src="../assets/practice.js"></script>
 <script>
-commandCheck(document.getElementById('write'), (text) => {
-  const words = text.split(/\s+/);
-  const problems = [];
-  if (words[0] !== 'docker' || words[1] !== 'run') return ['Start with docker run.'];
-  const image = words.indexOf('nginx:alpine');
-  if (image < 0) return ['Which image should it start? Add its name and tag.'];
-  if (image !== words.length - 1) {
-    return ['Put the image last. Anything after it is passed to the container, not to Docker.'];
-  }
-  const options = [];
-  let rest = words.slice(2, image).join(' ');
-  rest = rest.replace(/(^|\s)(-p|--publish|--name)[ =](\S+)/g, (_, space, flag, value) => {
-    options.push([flag === '--name' ? 'name' : 'port', value]);
-    return ' ';
-  });
-  const value = (key) => (options.find((option) => option[0] === key) || [])[1];
-  const flags = rest.split(/\s+/).filter(Boolean);
-  if (!flags.some((flag) => flag === '-d' || flag === '--detach')) problems.push('It would take over your terminal. Which option runs it in the background?');
-  if (value('port') === '80:3000') problems.push('The ports are the wrong way round. Your computer comes first.');
-  else if (value('port') !== '3000:80') problems.push('Check the ports: -p, then your computer, a colon, and the container.');
-  if (value('name') !== 'shop') problems.push('The container should be named shop.');
-  const unknown = flags.find((flag) => flag !== '-d' && flag !== '--detach');
-  if (unknown) problems.push('This part is not needed here: ' + unknown);
-  return problems;
-});
+commandCheck(document.getElementById('write'),
+  checkDockerRun({ image: 'nginx:alpine', name: 'shop', computerPort: 3000, containerPort: 80 }));
 </script>
 </body>
 </html>

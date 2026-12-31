@@ -49,3 +49,4 @@ app.*.map.json
 
 # Documents stay on this computer
 *.docx
+/IMG*.jpg

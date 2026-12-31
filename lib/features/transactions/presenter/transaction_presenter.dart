@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
+import '../../../core/model/app_failure.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../../models/ids.dart';
 import '../model/transaction.dart';
 import '../model/transaction_repository.dart';
+import '../model/waiting_transaction.dart';
 
 class TransactionState {
   final List<Transaction> items;
@@ -52,7 +54,13 @@ class TransactionPresenter extends Presenter<TransactionState> {
   /// Supabase returns at most 1,000 rows per request by default.
   static const _maxReload = 500;
 
+  /// How long a new transaction may take before it is kept on this device.
+  static const _patience = Duration(seconds: 6);
+
   final TransactionRepository _repository;
+
+  /// Without one, a new transaction that cannot be sent is not saved.
+  final TransactionKeeper? _keeper;
   final DateTime Function() _now;
   String? _owner;
 
@@ -60,9 +68,12 @@ class TransactionPresenter extends Presenter<TransactionState> {
   int _generation = 0, _request = 0;
   String _newId = newUuid();
 
-  TransactionPresenter(this._repository, {DateTime Function()? now})
-    : _now = now ?? DateTime.now,
-      super(TransactionState());
+  TransactionPresenter(
+    this._repository, {
+    DateTime Function()? now,
+    this._keeper,
+  }) : _now = now ?? DateTime.now,
+       super(TransactionState());
 
   DateTime get today {
     final now = _now();
@@ -164,13 +175,14 @@ class TransactionPresenter extends Presenter<TransactionState> {
     if (state.error != null) emit(state.copyWith(error: () => null));
   }
 
-  /// Adds a transaction, or changes the one with [id].
+  /// Adds a transaction, or changes the one with [id]. Without a connection, a
+  /// new one waits on this device, which also counts as saved.
   Future<bool> save(TransactionDraft draft, {String? id}) {
     final note = draft.note.trim();
-    final invalid = draft.amount <= 0 || draft.amount > 100000000000
-        ? 'Enter an amount up to 1,000,000,000.00'
-        : TransactionInputRules.categoryId(draft.categoryId) ??
-              TransactionInputRules.note(note);
+    final invalid =
+        amountError(draft.amount) ??
+        TransactionInputRules.categoryId(draft.categoryId) ??
+        TransactionInputRules.note(note);
     final clean = TransactionDraft(
       type: draft.type,
       categoryId: draft.categoryId,
@@ -179,20 +191,54 @@ class TransactionPresenter extends Presenter<TransactionState> {
       note: note,
       moneyAccountId: draft.moneyAccountId,
     );
-    return _change(
-      invalid,
-      () => id == null
-          ? _repository.add(_newId, clean)
-          : _repository.update(id, clean),
-      savedOn: draft.date,
-    );
+    return _change(invalid, () async {
+      if (id == null) return _add(_newId, clean);
+      if (_keeper case final keeper? when keeper.keeps(id)) {
+        await keeper.keep(id, clean);
+        return false;
+      }
+      await _repository.update(id, clean);
+      return true;
+    }, savedOn: draft.date);
   }
 
-  Future<bool> delete(String id) => _change(null, () => _repository.delete(id));
+  Future<bool> delete(String id) => _change(null, () async {
+    if (_keeper case final keeper? when keeper.keeps(id)) {
+      await keeper.discard(id);
+      return false;
+    }
+    await _repository.delete(id);
+    return true;
+  });
 
+  /// Whether it was sent, and not kept on this device.
+  Future<bool> _add(String id, TransactionDraft draft) async {
+    final keeper = _keeper;
+    if (keeper == null) {
+      await _repository.add(id, draft);
+      return true;
+    }
+    if (keeper.offline) {
+      await keeper.keep(id, draft);
+      return false;
+    }
+    final generation = _generation;
+    try {
+      await _repository
+          .add(id, draft)
+          .timeout(_patience, onTimeout: () => throw const OfflineFailure());
+      return true;
+    } on OfflineFailure {
+      if (generation != _generation) rethrow;
+      await keeper.keep(id, draft, failed: true);
+      return false;
+    }
+  }
+
+  /// [action] returns whether it changed anything on the server.
   Future<bool> _change(
     String? invalid,
-    Future<void> Function() action, {
+    Future<bool> Function() action, {
     DateTime? savedOn,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
@@ -203,10 +249,11 @@ class TransactionPresenter extends Presenter<TransactionState> {
     final generation = _generation;
     emit(state.copyWith(saving: true, error: () => null));
     try {
-      await action();
+      final sent = await action();
       if (generation != _generation || disposed) return false;
       _newId = newUuid();
       emit(state.copyWith(saving: false));
+      if (!sent) return true;
       effect(DataChanged(month: savedOn));
       final month = state.filter.month;
       // Follow a saved transaction to its month so it does not seem lost.

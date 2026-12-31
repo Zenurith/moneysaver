@@ -100,18 +100,14 @@ class Affordability {
 }
 
 abstract final class AffordabilityRules {
-  /// Like [minorUnits], but also accepts zero.
-  static int? parse(String input) =>
-      RegExp(r'^0+(\.0{1,2})?$').hasMatch(input.trim()) ? 0 : minorUnits(input);
-
   static String? aboveZero(String? input) =>
       minorUnits(input ?? '') == null ? 'Enter an amount above zero' : null;
 
   static String? zeroOrMore(String? input) =>
-      parse(input ?? '') == null ? 'Enter an amount, or 0' : null;
+      minorUnitsOrZero(input ?? '') == null ? 'Enter an amount, or 0' : null;
 
   static String? optional(String? input) =>
-      (input ?? '').trim().isEmpty || parse(input!) != null
+      (input ?? '').trim().isEmpty || minorUnitsOrZero(input!) != null
       ? null
       : 'Enter an amount, or leave this empty';
 

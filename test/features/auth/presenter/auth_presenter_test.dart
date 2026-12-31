@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/presentation/presenter.dart';
 import 'package:pratical/features/auth/model/account.dart';
 import 'package:pratical/features/auth/presenter/auth_presenter.dart';
 
@@ -54,6 +55,63 @@ void main() {
     await presenter.signOut();
     expect(presenter.state.starting, isFalse);
     expect(presenter.state.account, isNull);
+  });
+
+  group('an account known on this device', () {
+    setUp(() {
+      repository
+        ..onDevice = testAccount
+        ..saved = testAccount;
+    });
+
+    test('opens before the server answers', () async {
+      repository.gate = Completer();
+      await presenter.restore();
+      expect(presenter.state.account, testAccount);
+      expect(presenter.state.offline, isFalse);
+      repository.gate!.complete();
+      await pumpEventQueue();
+      expect(presenter.state.offline, isFalse);
+    });
+
+    test('opens without a connection, and is checked again later', () async {
+      repository.error = const OfflineFailure();
+      await presenter.restore();
+      await pumpEventQueue();
+      expect(presenter.state.account, testAccount);
+      expect(presenter.state.offline, isTrue);
+      expect(presenter.state.error, isNull);
+      presenter.clearMessages();
+      expect(presenter.state.offline, isTrue);
+      repository.error = null;
+      await presenter.check();
+      expect(presenter.state.offline, isFalse);
+    });
+
+    test('a late check does not undo signing out', () async {
+      final gate = repository.gate = Completer();
+      await presenter.restore();
+      repository.gate = null;
+      await presenter.signOut();
+      gate.complete();
+      await pumpEventQueue();
+      expect(presenter.state.account, isNull);
+    });
+  });
+
+  test('only leaving an account on purpose is announced', () async {
+    final left = <String>[];
+    presenter.effects.listen((effect) => left.add((effect as AccountLeft).id));
+    repository.saved = testAccount;
+    await presenter.restore();
+    repository.ended.add(null);
+    expect(presenter.state.account, isNull);
+    expect(left, isEmpty);
+    await presenter.signIn('a@b.co', 'secret12');
+    await presenter.signOut();
+    await presenter.signIn('a@b.co', 'secret12');
+    await presenter.deleteAccount('secret12');
+    expect(left, ['user-1', 'user-1']);
   });
 
   group('signed out', () {

@@ -48,7 +48,10 @@ class _MoneySaverAppState extends State<MoneySaverApp> {
         _navigator.currentState?.popUntil((route) => route.isFirst);
       }
     });
-    _lifecycle = AppLifecycleListener(onResume: widget.presenters.resume);
+    _lifecycle = AppLifecycleListener(
+      onResume: widget.presenters.resume,
+      onHide: widget.presenters.pause,
+    );
     widget.presenters.initialize();
   }
 
