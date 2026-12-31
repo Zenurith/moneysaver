@@ -23,13 +23,13 @@ from fontTools.svgLib.path import parse_path
 ICONS = """
 airplane-tilt-fill arrow-down-left-bold arrow-left-bold arrow-up-right-bold
 arrows-left-right-bold bank-fill bell-bold bell-fill briefcase-fill bus-fill
-calculator-fill calendar-blank-bold calendar-check-bold calendar-dots-fill
+calculator-fill calendar-blank-bold camera-bold calendar-check-bold calendar-dots-fill
 calendar-x-bold caret-left-bold caret-right-bold chart-bar-fill
 chart-donut-fill chart-line-up-fill check-bold check-circle-bold
 check-circle-fill circle-half-fill clock-bold coins-fill credit-card-fill
 device-mobile-fill export-bold export-fill eye-bold eye-slash-bold
 file-arrow-down-fill film-slate-fill first-aid-kit-fill flag-bold
-folder-open-bold fork-knife-fill gear-six-fill gift-fill graduation-cap-fill
+folder-open-bold image-bold fork-knife-fill gear-six-fill gift-fill graduation-cap-fill
 heart-fill house-fill info-bold magnifying-glass-bold minus-bold money-fill
 paw-print-fill pencil-simple-bold piggy-bank-fill plus-bold receipt-fill
 shapes-fill shopping-bag-bold shopping-bag-fill sign-out-bold

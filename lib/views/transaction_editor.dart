@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/presentation/app_presenters.dart';
 import '../core/view/presenter_builder.dart';
+import '../features/scan/model/scan.dart';
 import '../features/transactions/model/transaction.dart';
 import '../features/transactions/model/typed_transaction.dart';
 import '../models/finance.dart';
@@ -9,6 +10,7 @@ import '../widgets/date_choice.dart';
 import 'category_field.dart';
 import 'deleted_transactions_screen.dart';
 import 'money_account_field.dart';
+import 'scan_field.dart';
 
 /// Opens the editor.
 Future<void> showTransactionEditor(
@@ -17,6 +19,7 @@ Future<void> showTransactionEditor(
   Transaction? transaction,
 ]) async {
   presenters.transactions.beginEditing();
+  presenters.scan.begin();
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -50,10 +53,18 @@ class _TransactionEditorState extends State<TransactionEditor> {
   late final _typedFocus = FocusNode()..addListener(() => setState(() {}));
   var _read = const TypedTransaction();
 
-  /// What the user chose themselves, which the typed text never changes.
+  /// What the last picture said. The typed text goes before it.
+  Scan? _scan;
+
+  /// Whether the amount is already recorded on that day, for a scan.
+  bool? _recorded;
+  int _checks = 0;
+
+  /// What the user chose themselves, which the typed text and a scan never
+  /// change.
   final _byHand = <_Field>{};
 
-  /// Counts the categories chosen by the typed text, to rebuild the choice.
+  /// Counts the categories chosen for the user, to rebuild the choice.
   int _categoryReads = 0;
   late final _amount = TextEditingController(
     text: switch (widget.transaction) {
@@ -82,9 +93,11 @@ class _TransactionEditorState extends State<TransactionEditor> {
     super.dispose();
   }
 
-  /// Fills in what the typed text says. The rest goes back to how it started.
+  /// Fills in what the typed text says, and then what the picture says. The
+  /// rest goes back to how it started.
   void _readTyped() {
     final presenters = widget.presenters;
+    final scan = _scan;
     // A category chosen by hand also settles the type.
     final typeChosen =
         _byHand.contains(_Field.type) || _byHand.contains(_Field.category);
@@ -105,12 +118,22 @@ class _TransactionEditorState extends State<TransactionEditor> {
       _read = read;
       _type = read.type;
       fill(_Field.category, () {
-        if (_categoryId != read.categoryId) _categoryReads++;
-        _categoryId = read.categoryId;
+        final categoryId =
+            read.categoryId ??
+            (scan == null || scan.kind != ScanKind.spending
+                ? null
+                : suggestCategory(
+                    scan.note,
+                    type: read.type,
+                    categories: presenters.categories.state.categories,
+                    recent: presenters.recentChoices.state.transactions,
+                  ));
+        if (_categoryId != categoryId) _categoryReads++;
+        _categoryId = categoryId;
       });
       fill(
         _Field.amount,
-        () => _amount.text = switch (read.amount) {
+        () => _amount.text = switch (read.amount ?? scan?.amount) {
           final amount? => amountInput(amount),
           null => '',
         },
@@ -118,14 +141,52 @@ class _TransactionEditorState extends State<TransactionEditor> {
       fill(
         _Field.account,
         () => _moneyAccountId =
-            read.moneyAccountId ?? suggestedAccount(presenters),
+            read.moneyAccountId ??
+            (scan == null
+                ? null
+                : accountOf(
+                    scan,
+                    presenters.moneyAccounts.state.accounts ?? const [],
+                  )) ??
+            suggestedAccount(presenters),
       );
       fill(
         _Field.date,
-        () => _date = read.date ?? presenters.transactions.today,
+        () => _date = read.date ?? scan?.date ?? presenters.transactions.today,
       );
-      fill(_Field.note, () => _note.text = read.note);
+      fill(
+        _Field.note,
+        () => _note.text = read.note.isEmpty ? scan?.note ?? '' : read.note,
+      );
     });
+    _checkRecorded();
+  }
+
+  void _useScan(Scan scan) {
+    if (!mounted) return;
+    // Closes the keyboard, so the result can be checked.
+    FocusManager.instance.primaryFocus?.unfocus();
+    _scan = scan;
+    _readTyped();
+  }
+
+  void _chooseAmount(int amount) {
+    setState(() {
+      _amount.text = amountInput(amount);
+      _byHand.add(_Field.amount);
+    });
+    _checkRecorded();
+  }
+
+  /// The same payment is easily scanned twice.
+  Future<void> _checkRecorded() async {
+    if (_scan?.kind != ScanKind.spending) return;
+    final check = ++_checks;
+    final amount = minorUnits(_amount.text);
+    final recorded = amount == null || _type != EntryType.expense
+        ? null
+        : await widget.presenters.scan.isRecorded(amount, _date);
+    if (check == _checks && mounted) setState(() => _recorded = recorded);
   }
 
   /// What the typed text leaves for the user to fill in.
@@ -152,10 +213,13 @@ class _TransactionEditorState extends State<TransactionEditor> {
     if (widget.transaction == null) _readTyped();
   }
 
-  void _chooseDate(DateTime date) => setState(() {
-    _date = date;
-    _byHand.add(_Field.date);
-  });
+  void _chooseDate(DateTime date) {
+    setState(() {
+      _date = date;
+      _byHand.add(_Field.date);
+    });
+    _checkRecorded();
+  }
 
   Future<void> _pickDate() async {
     final today = widget.presenters.transactions.today;
@@ -243,6 +307,16 @@ class _TransactionEditorState extends State<TransactionEditor> {
                   ),
                   onChanged: (_) => _readTyped(),
                 ),
+                const SizedBox(height: 12),
+                ScanField(
+                  presenters: widget.presenters,
+                  scan: _scan,
+                  amount: minorUnits(_amount.text),
+                  recorded: _recorded,
+                  noteByHand: _byHand.contains(_Field.note),
+                  onScanned: _useScan,
+                  onAmountChosen: _chooseAmount,
+                ),
                 const SizedBox(height: 16),
               ],
               SegmentedButton<EntryType>(
@@ -261,7 +335,10 @@ class _TransactionEditorState extends State<TransactionEditor> {
               TextFormField(
                 key: const ValueKey('amount'),
                 controller: _amount,
-                onChanged: (_) => setState(() => _byHand.add(_Field.amount)),
+                onChanged: (_) {
+                  setState(() => _byHand.add(_Field.amount));
+                  _checkRecorded();
+                },
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -304,6 +381,9 @@ class _TransactionEditorState extends State<TransactionEditor> {
                 key: const ValueKey('note'),
                 controller: _note,
                 onChanged: (_) => _byHand.add(_Field.note),
+                // A receipt has a line for each product.
+                minLines: 1,
+                maxLines: 6,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Note (optional)'),
                 validator: TransactionInputRules.note,

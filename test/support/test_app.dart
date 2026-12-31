@@ -16,6 +16,7 @@ import 'fake_file_sharer.dart';
 import 'fake_import_repository.dart';
 import 'fake_money_account_repository.dart';
 import 'fake_overview_repository.dart';
+import 'fake_picture_reader.dart';
 import 'fake_reminder_repository.dart';
 import 'fake_report_repository.dart';
 import 'fake_savings_repository.dart';
@@ -41,6 +42,7 @@ Future<void> openTestApp(
   FakeReminderRepository? reminders,
   FakeFileSharer? sharer,
   FakeFileOpener? opener,
+  FakePictureReader? pictures,
   FakeAppearanceRepository? appearance,
   FakeAdviceRepository? advice,
   FakeAdviceConsentRepository? consent,
@@ -76,6 +78,7 @@ Future<void> openTestApp(
         appearanceRepository: appearance ?? FakeAppearanceRepository(),
         fileSharer: sharer ?? FakeFileSharer(),
         fileOpener: opener ?? FakeFileOpener(),
+        pictureReader: pictures ?? FakePictureReader(),
         importRepository: FakeImportRepository(stored, storedCategories),
         adviceRepository: advice ?? FakeAdviceRepository(),
         adviceConsentRepository: consent ?? FakeAdviceConsentRepository(),

@@ -37,6 +37,8 @@ import '../../features/reports/model/report_repository.dart';
 import '../../features/reports/presenter/report_presenter.dart';
 import '../../features/savings/model/savings_repository.dart';
 import '../../features/savings/presenter/savings_presenter.dart';
+import '../../features/scan/model/picture_text.dart';
+import '../../features/scan/presenter/scan_presenter.dart';
 import '../../features/transactions/model/deleted_transaction.dart';
 import '../../features/transactions/model/transaction_repository.dart';
 import '../../features/transactions/presenter/deleted_transaction_presenter.dart';
@@ -56,6 +58,7 @@ class AppPresenters {
   final TransactionPresenter transactions;
   final DeletedTransactionPresenter deletedTransactions;
   final RecentChoicesPresenter recentChoices;
+  final ScanPresenter scan;
   final MoneyAccountPresenter moneyAccounts;
   final AccountHistoryPresenter accountHistory;
   final OverviewPresenter overview;
@@ -94,6 +97,7 @@ class AppPresenters {
     required AppearanceRepository appearanceRepository,
     required FileSharer fileSharer,
     required FileOpener fileOpener,
+    required PictureReader pictureReader,
     required ImportRepository importRepository,
     required AdviceRepository adviceRepository,
     required AdviceConsentRepository adviceConsentRepository,
@@ -151,6 +155,7 @@ class AppPresenters {
          moneyAccountRepository,
          now: now,
        ),
+       scan = ScanPresenter(pictureReader, transactionRepository, now: now),
        affordability = AffordabilityPresenter(reportRepository, now: now),
        advice = AdvicePresenter(adviceRepository, adviceConsentRepository),
        wishChat = WishChatPresenter(
@@ -163,6 +168,7 @@ class AppPresenters {
         transactions.setAccount(state.account?.id);
         deletedTransactions.setAccount(state.account?.id);
         recentChoices.setAccount(state.account?.id);
+        scan.setAccount(state.account?.id);
         moneyAccounts.setAccount(state.account?.id);
         accountHistory.setAccount(state.account?.id);
         overview.setAccount(state.account?.id);
@@ -372,6 +378,7 @@ class AppPresenters {
     transactions.dispose();
     deletedTransactions.dispose();
     recentChoices.dispose();
+    scan.dispose();
     moneyAccounts.dispose();
     accountHistory.dispose();
     overview.dispose();

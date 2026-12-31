@@ -128,6 +128,17 @@ Tests mirror these paths under `test/`.
 - The category comes from a category's name in the note, then from the notes of the latest 100 transactions in `RecentChoicesPresenter`, then from a short list of common words for the default categories.
 - `TransactionEditor` fills in the form as the user types, and never changes a field they set by hand. A category chosen by hand also settles the type.
 
+## Scanning
+
+- The form of a new transaction can be filled in from a photo of a receipt, or from a picture of a receipt or a Touch 'n Go payment. `DevicePictureReader` reads the text on the phone with ML Kit and deletes the copy of the picture. Nothing is saved until the user saves the form.
+- ML Kit sends Google usage data, such as the phone model, the app version and an installation ID, but not the picture or its text. Users must be told before anyone else uses the app.
+- `readScan()` works without any UI. It straightens the lines, because paper curves and photos are crooked, and joins those beside each other into rows. A picture with at least three labels of a Touch 'n Go payment is read as one, and everything else as a receipt.
+- It would rather leave something out than guess it. The total of a receipt needs a label, or must be confirmed by the card payment or the products. Otherwise the amounts are offered with none chosen. Amounts without sen are never filled in, because the point may have been lost.
+- The note is the shop and the products, up to 500 characters. A payment abroad uses the ringgit amount. Without a shop in Latin letters, its note has the foreign and the ringgit amount.
+- Money received and reloads fill in nothing. A payment screen chooses the money account only when one name means Touch 'n Go.
+- `TransactionEditor` uses what the typed line says first, and then what the picture says. Neither changes a field set by hand. `ScanPresenter.isRecorded()` looks for the same spending on that day, which is only a warning.
+- `test/features/scan/curved_receipt.txt` has the positions of a real photo, with made-up words and numbers. Never add a real receipt.
+
 ## Deleted transactions
 
 - Deleting a transaction calls `delete_transaction()`, which moves it to `deleted_transactions` with its category and links. It counts nowhere from then on. Undoing a payment or an import deletes the rows directly, so those cannot be restored.
@@ -193,5 +204,7 @@ Tests mirror these paths under `test/`.
 | `timezone` | Times for scheduled notifications |
 | `share_plus` | The share menu for exported files |
 | `file_selector` | Choosing a CSV file to import |
+| `image_picker` | Taking a photo or choosing a picture to scan |
+| `google_mlkit_text_recognition` | Reading the text in it on the phone |
 | `http` (tests only) | Fake server responses |
 
