@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
@@ -8,6 +9,7 @@ import '../data/device_advice_consent_repository.dart';
 import '../data/device_appearance_repository.dart';
 import '../data/device_file_opener.dart';
 import '../data/device_file_sharer.dart';
+import '../data/device_picture_reader.dart';
 import '../data/device_reminder_repository.dart';
 import '../data/device_saved_copy.dart';
 import '../data/device_waiting_transaction_repository.dart';
@@ -69,6 +71,7 @@ Future<AppPresenters> createPresenters() async {
     appearanceRepository: const DeviceAppearanceRepository(storage),
     fileSharer: const DeviceFileSharer(),
     fileOpener: const DeviceFileOpener(),
+    pictureReader: DevicePictureReader(ImagePicker()),
     deletedTransactionRepository: SupabaseDeletedTransactionRepository(
       supabase.client,
     ),

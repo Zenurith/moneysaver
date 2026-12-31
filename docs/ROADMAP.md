@@ -46,7 +46,7 @@ Ideas for after version 1.
 - [x] Debt planner extra: a switch to move the payment of a finished debt to the next one. A "what if", never saved. No database change. Tried on the phone.
 - [ ] Scanning a payment screenshot, or a paper receipt with the phone's camera, into the New transaction form. The next step. Android only, no database change.
   - [x] Trial: a throwaway app in `tool/scan_trial/`. It read the amount and date of all 16 real Touch 'n Go screenshots after a fix, and one real receipt. The user ended it before 20 of each, on 29 December 2026.
-  - [ ] The feature. The app is done, on the branch `scan-pictures`. Remaining: combine it with offline use, try it on the phone, then delete `tool/scan_trial/`.
+  - [ ] The feature. The app is done, and combined with offline use. Remaining: try it on the phone, then delete `tool/scan_trial/`.
     - A Scan button picks a picture or takes a photo, and ML Kit reads it on the phone. The app keeps no copy. One scan makes one transaction, saved only when the user confirms.
     - It fills in the amount, the date, the shop as the note, and a suggested category. It chooses the money account only when exactly one name clearly matches. Reference, phone and account numbers are left out.
     - A receipt also gives the name, quantity and price of each product, and says when the prices do not add up. The products go in the note of the one transaction, after the shop, so there is no database change. When they do not fit in 500 characters, the note ends with how many more there are, like "+ 6 more".

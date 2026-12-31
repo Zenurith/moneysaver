@@ -297,6 +297,17 @@ const _commonWords = {
   'salary': {'salary', 'gaji'},
 };
 
+/// The category for a [note] of this [type], or null when nothing fits.
+String? suggestCategory(
+  String note, {
+  required EntryType type,
+  required List<Category> categories,
+  List<Transaction> recent = const [],
+}) => _findCategory(note, _words(note), [
+  for (final category in categories)
+    if (category.type == type) category,
+], recent);
+
 /// Its name in the note, then what the user chose before, then common words.
 String? _findCategory(
   String note,
