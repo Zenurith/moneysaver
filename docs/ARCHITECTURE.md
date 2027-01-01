@@ -31,6 +31,7 @@ Tests mirror these paths under `test/`.
 - **`ActionPresenter`** is for simple save and delete actions. `perform()` blocks double submission, sets busy and error, then sends `DataChanged`.
 - **`PresenterBuilder`** rebuilds a widget when a presenter's state changes.
 - **`AppPresenters`** owns every presenter and handles communication between them. For example, a saved transaction refreshes the overview. Presenters do not call each other directly.
+- **Returning to the app:** `AppPresenters.resume()` loads everything on show again, because another device may have changed it. Tabs that showed the current month move on when a new one has begun, and a month the user chose stays. An open budget form keeps the month it was started for.
 
 ## Conventions
 

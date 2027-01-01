@@ -94,6 +94,9 @@ class AppPresenters {
   Timer? _retry;
   bool _hidden = false, _wasOffline = false;
 
+  /// The current month when last checked, to notice that a new one began.
+  late DateTime _month;
+
   AppPresenters({
     required AuthRepository authRepository,
     required CategoryRepository categoryRepository,
@@ -210,6 +213,7 @@ class AppPresenters {
          wishChatRepository,
          wishChatConsentRepository,
        ) {
+    _month = _currentMonth;
     transactions = TransactionPresenter(
       transactionRepository,
       now: now,
@@ -461,24 +465,41 @@ class AppPresenters {
     await auth.restore();
   }
 
+  DateTime get _currentMonth =>
+      DateTime(overview.today.year, overview.today.month);
+
+  /// Moves the tabs that show the current month to the one that began since. A
+  /// tab with another month stays there, because the user chose it.
+  void _followMonth() {
+    final previous = _month, current = _currentMonth;
+    if (previous == current) return;
+    _month = current;
+    if (overview.state.month == previous) overview.showMonth(current);
+    if (budgets.state.month == previous) budgets.showMonth(current);
+    final filter = transactions.state.filter;
+    if (filter.month == previous) {
+      transactions.setFilter(filter.copyWith(month: () => current));
+    }
+  }
+
   /// Call when the app returns to the front. Bills may have been paid or money
-  /// spent on another device, and a due date or a wishlist wait may have come.
+  /// spent on another device, and a new month, a due date or the end of a
+  /// wishlist wait may have come.
   void resume() {
     _hidden = false;
     _updateRetry();
     _reconnect();
+    _followMonth();
+    _transactionsChanged(const DataChanged());
     bills.reload();
     debts.reload();
     wishlist.reload();
-    moneyAccounts.reload();
-    accountHistory.reload();
     deletedTransactions.reload();
     // Only once the wishlist has been opened.
     if (monthMoney.state.money != null) monthMoney.reload();
     // Only once the forecast has been opened.
     if (forecast.state.forecast != null) forecast.reload();
     reminders.checkPermission();
-    budgetAlerts.check();
   }
 
   /// Call when the app leaves the front. Nothing is sent meanwhile.

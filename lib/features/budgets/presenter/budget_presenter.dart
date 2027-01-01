@@ -152,9 +152,11 @@ class BudgetPresenter extends Presenter<BudgetState> {
     if (state.error != null) emit(state.copyWith(error: () => null));
   }
 
-  /// Adds a budget to the month on show, or changes the one with [id].
+  /// Adds a budget to [month], or changes the one with [id]. Without [month] it
+  /// is the month on show.
   Future<bool> save({
     String? id,
+    DateTime? month,
     required String? categoryId,
     required int limit,
     required int alertThreshold,
@@ -163,7 +165,7 @@ class BudgetPresenter extends Presenter<BudgetState> {
         amountError(limit, name: 'a limit') ??
         BudgetInputRules.alertThreshold('$alertThreshold');
     final draft = BudgetDraft(
-      month: state.month,
+      month: month ?? state.month,
       categoryId: categoryId,
       limit: limit,
       alertThreshold: alertThreshold,

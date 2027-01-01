@@ -47,6 +47,15 @@ class _BudgetEditorState extends State<BudgetEditor> {
   );
   String? _choice;
 
+  /// Kept, because the tab behind moves on when a new month begins.
+  late final DateTime _month;
+
+  @override
+  void initState() {
+    super.initState();
+    _month = widget.presenters.budgets.state.month;
+  }
+
   @override
   void dispose() {
     _limit.dispose();
@@ -59,6 +68,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
     final budget = widget.budget;
     final saved = await widget.presenters.budgets.save(
       id: budget?.id,
+      month: _month,
       categoryId: budget != null
           ? budget.categoryId
           : _choice == _allSpending
@@ -103,7 +113,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
               Text(
                 [
                   if (budget != null) _nameOf(budget),
-                  monthLabel(state.month),
+                  monthLabel(_month),
                 ].join(' · '),
               ),
               const SizedBox(height: 20),
