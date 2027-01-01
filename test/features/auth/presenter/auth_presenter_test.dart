@@ -88,6 +88,24 @@ void main() {
       expect(presenter.state.offline, isFalse);
     });
 
+    test('stays offline when deleting the account fails', () async {
+      repository.error = const OfflineFailure();
+      await presenter.restore();
+      await pumpEventQueue();
+      final states = <bool>[];
+      final listener = presenter.states.listen((s) => states.add(s.offline));
+      await presenter.deleteAccount('');
+      await presenter.deleteAccount('secret12');
+      await pumpEventQueue();
+      expect(presenter.state.account, testAccount);
+      expect(presenter.state.error, isNotNull);
+      expect(states, [true, true, true]);
+      await listener.cancel();
+      repository.error = null;
+      await presenter.check();
+      expect(presenter.state.offline, isFalse);
+    });
+
     test('a late check does not undo signing out', () async {
       final gate = repository.gate = Completer();
       await presenter.restore();

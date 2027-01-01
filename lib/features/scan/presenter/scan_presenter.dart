@@ -4,6 +4,7 @@ import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../transactions/model/transaction.dart';
 import '../../transactions/model/transaction_repository.dart';
+import '../../transactions/model/waiting_transaction.dart';
 import '../model/picture_text.dart';
 import '../model/scan.dart';
 
@@ -18,6 +19,7 @@ class ScanPresenter extends Presenter<ScanState> {
   final PictureReader _reader;
   final TransactionRepository _transactions;
   final DateTime Function() _now;
+  final TransactionKeeper? _keeper;
   String? _owner;
 
   /// Changes with the account and with every new form.
@@ -26,9 +28,13 @@ class ScanPresenter extends Presenter<ScanState> {
   /// The spending of a month, by its period, while the form is open.
   final _months = <String, Future<List<Transaction>>>{};
 
-  ScanPresenter(this._reader, this._transactions, {DateTime Function()? now})
-    : _now = now ?? DateTime.now,
-      super(const ScanState());
+  ScanPresenter(
+    this._reader,
+    this._transactions, {
+    DateTime Function()? now,
+    this._keeper,
+  }) : _now = now ?? DateTime.now,
+       super(const ScanState());
 
   Future<void> setAccount(String? owner) async {
     if (_owner == owner) return;
@@ -67,10 +73,12 @@ class ScanPresenter extends Presenter<ScanState> {
     }
   }
 
-  /// Whether there is already spending of [amount] on [date]. Null when that is
-  /// not known, such as without a connection.
+  /// Whether there is already spending of [amount] on [date], also when it still
+  /// waits to be sent. Null when that is not known, such as without a
+  /// connection.
   Future<bool?> isRecorded(int amount, DateTime date) async {
     if (_owner == null || disposed) return null;
+    if (_keeper?.keepsSpending(amount, date) ?? false) return true;
     final generation = _generation;
     final period = periodOf(date);
     try {

@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/features/transactions/presenter/recent_choices_presenter.dart';
 
+import '../../../support/fake_device.dart';
 import '../../../support/fake_transaction_repository.dart';
 
 void main() {
@@ -57,5 +59,49 @@ void main() {
     slow.complete();
     await load;
     expect(presenter.state.categoryIds, isEmpty);
+  });
+
+  group('a copy', () {
+    late FakeSavedCopy<List<Transaction>> copy;
+    late RecentChoicesPresenter offline;
+    setUp(() {
+      copy = FakeSavedCopy()
+        ..owner = 'a'
+        ..value = [testTransaction('old', categoryId: 'old')];
+      repository.loadError = const OfflineFailure();
+      offline = RecentChoicesPresenter(repository, copy: copy);
+    });
+    tearDown(() => offline.dispose());
+
+    test('is used until newer ones load, which replace it', () async {
+      await offline.setAccount('a');
+      await pumpEventQueue();
+      expect(offline.state.categoryIds, ['old']);
+      repository.loadError = null;
+      await offline.reload();
+      expect(offline.state.categoryIds, ['food', 'bills', 'pets']);
+      expect(copy.value!.map((t) => t.id), ['a', 'b', 'c', 'd']);
+    });
+
+    test('read late does not replace what loaded', () async {
+      repository.loadError = null;
+      copy.gate = Completer();
+      await offline.setAccount('a');
+      copy.gate!.complete();
+      await pumpEventQueue();
+      expect(offline.state.categoryIds, ['food', 'bills', 'pets']);
+    });
+
+    test('is never used for another user, and erased at sign-out', () async {
+      final slow = copy.gate = Completer();
+      final first = offline.setAccount('a');
+      await offline.setAccount('b');
+      slow.complete();
+      await first;
+      await pumpEventQueue();
+      expect(offline.state.categoryIds, isEmpty);
+      await offline.setAccount(null);
+      expect(copy.value, isNull);
+    });
   });
 }

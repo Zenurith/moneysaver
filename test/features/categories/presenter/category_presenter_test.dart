@@ -8,6 +8,7 @@ import 'package:pratical/features/categories/presenter/category_presenter.dart';
 import 'package:pratical/models/finance.dart';
 
 import '../../../support/fake_category_repository.dart';
+import '../../../support/fake_device.dart';
 
 void main() {
   late FakeCategoryRepository repository;
@@ -118,5 +119,62 @@ void main() {
     slow.complete();
     await reload;
     expect(names(), ['Private to B']);
+  });
+
+  group('a copy', () {
+    late FakeSavedCopy<List<Category>> copy;
+    late CategoryPresenter offline;
+    setUp(() {
+      copy = FakeSavedCopy()
+        ..owner = 'a'
+        ..value = [testCategory('old', 'Old')];
+      repository.error = const OfflineFailure();
+      offline = CategoryPresenter(repository, copy: copy);
+    });
+    tearDown(() => offline.dispose());
+    List<String> shown() => [for (final c in offline.state.categories) c.name];
+
+    test('can be seen, but not changed, until they load', () async {
+      await offline.setAccount('a');
+      expect(shown(), ['Old']);
+      expect(offline.state.fromCopy, isTrue);
+      repository.calls.clear();
+      expect(await offline.save(draft('New')), isFalse);
+      expect(await offline.delete('old'), isFalse);
+      expect(offline.state.error, viewOnlyMessage);
+      expect(repository.calls, isEmpty);
+      offline.clearError();
+      expect(offline.state.fromCopy, isTrue);
+
+      repository.error = null;
+      await offline.reload();
+      expect(offline.state.fromCopy, isFalse);
+      expect(shown(), ['bills', 'Food', 'Salary']);
+      expect(copy.value, offline.state.categories);
+      expect(await offline.save(draft('New')), isTrue);
+      expect(copy.value!.map((c) => c.name), contains('New'));
+    });
+
+    test('read late does not replace what loaded', () async {
+      repository.error = null;
+      copy.gate = Completer();
+      await offline.setAccount('a');
+      copy.gate!.complete();
+      await pumpEventQueue();
+      expect(shown(), ['bills', 'Food', 'Salary']);
+      expect(offline.state.fromCopy, isFalse);
+    });
+
+    test('is never shown to another user, and erased at sign-out', () async {
+      final slow = copy.gate = Completer();
+      final first = offline.setAccount('a');
+      await offline.setAccount('b');
+      slow.complete();
+      await first;
+      await pumpEventQueue();
+      expect(shown(), isEmpty);
+      await offline.setAccount(null);
+      expect(copy.value, isNull);
+    });
   });
 }

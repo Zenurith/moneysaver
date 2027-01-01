@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/features/categories/model/category.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_category_repository.dart';
+import '../support/fake_device.dart';
 import '../support/test_app.dart';
 
 void main() {
@@ -71,5 +73,28 @@ void main() {
     expect(find.text('Sign in to your account'), findsOneWidget);
     expect(find.text('Edit category'), findsNothing);
     expect(find.text('Categories'), findsNothing);
+  });
+
+  testWidgets('a saved copy can be seen but not changed', (tester) async {
+    final copy = FakeSavedCopy<List<Category>>()
+      ..owner = testAccount.id
+      ..value = repository.stored;
+    repository.error = const OfflineFailure();
+    await openTestApp(
+      tester,
+      auth: auth,
+      categories: repository,
+      categoriesCopy: copy,
+    );
+    await tapOn(tester, find.text('Settings'));
+    await tapOn(tester, find.text('Categories'));
+    expect(find.text('Add category'), findsNothing);
+    await tapOn(tester, find.text('Food'));
+    expect(find.text('Edit category'), findsNothing);
+    repository.error = null;
+    await tapOn(tester, find.text('Try again'));
+    expect(find.text('Add category'), findsOneWidget);
+    await tapOn(tester, find.text('Food'));
+    expect(find.text('Edit category'), findsOneWidget);
   });
 }

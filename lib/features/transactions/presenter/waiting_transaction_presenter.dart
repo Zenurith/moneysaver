@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../core/model/app_failure.dart';
 import '../../../core/presentation/presenter.dart';
+import '../../../models/finance.dart';
 import '../model/transaction.dart';
 import '../model/transaction_repository.dart';
 import '../model/waiting_transaction.dart';
@@ -74,6 +75,14 @@ class WaitingTransactionPresenter extends Presenter<WaitingTransactionState>
 
   @override
   bool keeps(String id) => state.items.any((item) => item.id == id);
+
+  @override
+  bool keepsSpending(int amount, DateTime date) => state.items.any(
+    (item) =>
+        item.draft.type == EntryType.expense &&
+        item.draft.amount == amount &&
+        dateOf(item.draft.date) == dateOf(date),
+  );
 
   @override
   Future<void> keep(

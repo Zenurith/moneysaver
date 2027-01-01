@@ -16,6 +16,7 @@ import '../test/views/deleted_transactions_screen_test.dart'
 import '../test/views/export_screen_test.dart' as export_screen;
 import '../test/views/home_screen_test.dart' as home_screen;
 import '../test/views/money_accounts_screen_test.dart' as money_accounts_screen;
+import '../test/views/offline_plans_test.dart' as offline_plans;
 import '../test/views/offline_test.dart' as offline;
 import '../test/views/overview_tab_test.dart' as overview_tab;
 import '../test/views/password_reset_screen_test.dart' as password_reset_screen;
@@ -46,6 +47,7 @@ void main() {
   group('home:', home_screen.main);
   group('money accounts:', money_accounts_screen.main);
   group('offline:', offline.main);
+  group('offline plans:', offline_plans.main);
   group('overview:', overview_tab.main);
   group('password reset:', password_reset_screen.main);
   group('reminders:', reminders_screen.main);

@@ -31,11 +31,13 @@ class CategoriesScreen extends StatelessWidget {
     presenter: presenter,
     builder: (context, state) => Scaffold(
       appBar: AppBar(title: const Text('Categories')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: state.loading ? null : () => _edit(context),
-        icon: const Icon(AppIcons.plus),
-        label: const Text('Add category'),
-      ),
+      floatingActionButton: state.fromCopy
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: state.loading ? null : () => _edit(context),
+              icon: const Icon(AppIcons.plus),
+              label: const Text('Add category'),
+            ),
       body: SafeArea(child: _body(context, state)),
     ),
   );
@@ -88,8 +90,12 @@ class CategoriesScreen extends StatelessWidget {
                     ListTile(
                       leading: CategoryBadge(category),
                       title: Text(category.name),
-                      trailing: const Icon(AppIcons.caretRight),
-                      onTap: () => _edit(context, category),
+                      trailing: state.fromCopy
+                          ? null
+                          : const Icon(AppIcons.caretRight),
+                      onTap: state.fromCopy
+                          ? null
+                          : () => _edit(context, category),
                     ),
                 ],
               ),

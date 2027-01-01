@@ -73,10 +73,10 @@ Ideas for after version 1.
 - [ ] Email confirmation by code, instead of a link to `localhost:3000`. Skipped for now, to be done together with password reset. Suggested sender: a new Gmail account only for the app.
 - [x] Typed transactions: a line like "lunch 12.50 yesterday" fills in the New transaction form, read on the phone without AI. It learns categories from the last 100 transactions. No database change. Tried on the phone.
 - [x] Wishlist chat: "Talk it through" on an undecided item, with Gemini asking questions that help the user decide. Free typing, with its own consent, only here. The app, the database and the `wishlist-chat` function are done. Tried on the phone.
-- [ ] Offline use, in two parts. No database change. Editing everything offline is left out, because nothing records when an item was last changed.
+- [x] Offline use, in two parts. No database change. Editing everything offline is left out, because nothing records when an item was last changed.
   - [x] Part 1: the app opens without a connection, and new transactions wait on the phone, encrypted, until they can be sent. Tried on the phone.
-  - [ ] Part 2: see the last loaded data without a connection, with the time it was updated. It can only be viewed, not changed. Not for reports, older months, search, payment histories and the cash forecast.
+  - [x] Part 2: see the last loaded data without a connection, with the time it was updated. It can only be viewed, not changed. Not for reports, older months, search, payment histories and the cash forecast.
     - [x] Overview and money accounts
     - [x] Transactions and budgets, for the current month
     - [x] Bills, savings, debts and wishlist. Old data must not change reminders, or the checks of linked debts and goals.
-    - [ ] Try it on the phone
+    - [x] Tried on the phone

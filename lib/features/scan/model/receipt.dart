@@ -104,25 +104,28 @@ Scan _readReceipt(List<String> rows, DateTime today) {
       i == header ? '' : row.replaceAll(_taxIncluded, ' '),
   ], other: _receiptOtherLabel);
   final totals = found.where((a) => a.total).toList();
-  final finals = totals.where((a) => a.last).toList();
-  final best = finals.isEmpty ? totals : finals;
+  final rounding = _findRounding(rows);
+  final best = rounding == null
+      ? _lastOr(totals, totals)
+      : _afterRounding(totals, rounding);
   final values = {for (final amount in best) amount.value};
-  final rounded = rows.any(
-    (row) => _rounding.hasMatch(row) && _prices(row).any((p) => p.value != 0),
-  );
   final sum = items.fold(0, (sum, item) => sum + item.price);
   final int? amount;
   if (totals.isEmpty) {
     amount = _unlabelledTotal(rows.sublist(end), sum);
-  } else if (values.length == 1 &&
-      best.every((a) => a.sen && !a.afterNumber) &&
-      // The total may be from before the rounding.
-      (finals.isNotEmpty || !rounded)) {
+  } else if (values.length == 1 && best.every((a) => a.sen && !a.afterNumber)) {
     amount = values.single;
   } else {
     amount = null;
   }
-  final choices = {for (final a in totals.isEmpty ? found : totals) a.value};
+  final choices = {
+    for (final a in totals.isEmpty ? found : totals) ...[
+      a.value,
+      // What was paid may be only beside "Cash", which is left out.
+      if (rounding != null && a.total && a.row < rounding.row)
+        a.value + rounding.value,
+    ],
+  };
   final subtotals = {
     for (final row in rows.sublist(end))
       if (_subtotal.hasMatch(row))
@@ -141,6 +144,44 @@ Scan _readReceipt(List<String> rows, DateTime today) {
     items: List.unmodifiable(items),
     itemsAddUp: items.isNotEmpty && (sum == amount || subtotals.contains(sum)),
   );
+}
+
+List<_Amount> _lastOr(List<_Amount> totals, List<_Amount> otherwise) {
+  final last = totals.where((a) => a.last).toList();
+  return last.isEmpty ? otherwise : last;
+}
+
+/// The first rounding that changes the total, like "Rounding -0.02". The row
+/// "Total after rounding" has the total itself.
+({int row, int value})? _findRounding(List<String> rows) {
+  for (final (i, row) in rows.indexed) {
+    if (!_rounding.hasMatch(row)) continue;
+    final isTotal = _totalLabel.hasMatch(row) || _lastLabel.hasMatch(row);
+    for (final (:value, match: _) in _prices(row)) {
+      if (value != 0 && (!isTotal || value.abs() < 10)) {
+        return (row: i, value: value);
+      }
+    }
+  }
+  return null;
+}
+
+/// The totals that surely include [rounding]. Even a "Nett total" above it may
+/// not. A plain "Total" below it may be about something else, such as the tax,
+/// so it must fit a total above. The minus of the rounding may not be read.
+List<_Amount> _afterRounding(
+  List<_Amount> totals,
+  ({int row, int value}) rounding,
+) {
+  final below = totals.where((a) => a.row > rounding.row).toList();
+  final above = totals.where((a) => a.row < rounding.row);
+  return _lastOr(below, [
+    for (final amount in below)
+      if (above.any(
+        (a) => (a.value - amount.value).abs() == rounding.value.abs(),
+      ))
+        amount,
+  ]);
 }
 
 /// Some receipts show the total without a label. It is clear when it is there

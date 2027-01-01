@@ -50,6 +50,9 @@ abstract interface class TransactionKeeper {
   /// Whether the transaction with [id] is waiting here.
   bool keeps(String id);
 
+  /// Whether spending of [amount] on [date] is waiting here.
+  bool keepsSpending(int amount, DateTime date);
+
   /// Adds or replaces it. [failed] says that sending it was just tried.
   Future<void> keep(String id, TransactionDraft draft, {bool failed = false});
   Future<void> discard(String id);

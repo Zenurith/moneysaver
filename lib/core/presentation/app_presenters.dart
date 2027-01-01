@@ -69,7 +69,7 @@ class AppPresenters {
   late final TransactionPresenter transactions;
   final DeletedTransactionPresenter deletedTransactions;
   final RecentChoicesPresenter recentChoices;
-  final ScanPresenter scan;
+  late final ScanPresenter scan;
   final MoneyAccountPresenter moneyAccounts;
   final AccountHistoryPresenter accountHistory;
   final OverviewPresenter overview;
@@ -204,7 +204,6 @@ class AppPresenters {
          moneyAccountRepository,
          now: now,
        ),
-       scan = ScanPresenter(pictureReader, transactionRepository, now: now),
        affordability = AffordabilityPresenter(reportRepository, now: now),
        advice = AdvicePresenter(adviceRepository, adviceConsentRepository),
        wishChat = WishChatPresenter(
@@ -216,6 +215,12 @@ class AppPresenters {
       now: now,
       keeper: waiting,
       copy: transactionsCopy,
+    );
+    scan = ScanPresenter(
+      pictureReader,
+      transactionRepository,
+      now: now,
+      keeper: waiting,
     );
     _subscriptions.addAll([
       auth.states.listen((state) {

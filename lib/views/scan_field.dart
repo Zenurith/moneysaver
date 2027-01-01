@@ -47,13 +47,14 @@ class ScanField extends StatelessWidget {
   Widget build(BuildContext context) => PresenterBuilder(
     presenter: presenters.scan,
     builder: (context, state) {
+      final currency = presenters.auth.state.account?.currency ?? 'MYR';
       final colors = context.colors;
       final scan = this.scan;
       final messages = [
         if (state.error case final error?)
           (AppIcons.warning, colors.negative, error)
         else if (scan != null)
-          for (final text in _toCheck(scan))
+          for (final text in _toCheck(scan, currency))
             (AppIcons.warning, colors.warning, text),
       ];
       return Column(
@@ -103,7 +104,11 @@ class ScanField extends StatelessWidget {
                 children: [
                   for (final choice in scan.choices)
                     ChoicePill(
-                      label: money(choice, 'MYR'),
+                      label: money(
+                        choice,
+                        // Touch 'n Go always pays in ringgit.
+                        scan.touchNGo ? 'MYR' : currency,
+                      ),
                       selected: choice == amount,
                       onTap: () => onAmountChosen(choice),
                     ),
@@ -115,7 +120,7 @@ class ScanField extends StatelessWidget {
     },
   );
 
-  List<String> _toCheck(Scan scan) => switch (scan.kind) {
+  List<String> _toCheck(Scan scan, String currency) => switch (scan.kind) {
     ScanKind.received => [
       'This looks like money received, so nothing is filled in.',
     ],
@@ -133,7 +138,7 @@ class ScanField extends StatelessWidget {
         'The prices do not add up to the total. Check the products in the '
             'note.',
       if (amount case final amount? when recorded == true)
-        'You already have ${money(amount, 'MYR')} on this day. Check that it '
+        'You already have ${money(amount, currency)} on this day. Check that it '
             'is not the same payment.',
     ],
   };

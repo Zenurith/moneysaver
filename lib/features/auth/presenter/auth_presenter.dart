@@ -228,17 +228,23 @@ class AuthPresenter extends Presenter<AuthState> {
     if (account == null || state.busy || disposed) return;
     final invalid = AuthInputRules.password(password);
     if (invalid != null) {
-      emit(AuthState(account: account, error: invalid));
+      emit(AuthState(account: account, offline: state.offline, error: invalid));
       return;
     }
     _session++;
-    emit(AuthState(account: account, busy: true));
+    emit(AuthState(account: account, offline: state.offline, busy: true));
     try {
       await _repository.deleteAccount(password);
       emit(const AuthState(notice: 'Your account was deleted.'));
       effect(AccountLeft(account.id));
     } catch (error) {
-      emit(AuthState(account: account, error: error.toString()));
+      emit(
+        AuthState(
+          account: account,
+          offline: state.offline,
+          error: error.toString(),
+        ),
+      );
     }
   }
 

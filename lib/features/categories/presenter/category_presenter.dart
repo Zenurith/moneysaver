@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../core/model/app_failure.dart';
 import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
@@ -8,12 +9,16 @@ import '../model/category_repository.dart';
 
 class CategoryState {
   final List<Category> categories;
+
+  /// Whether [categories] are the copy kept on this device, which can be old.
+  final bool fromCopy;
   final bool loading, saving;
 
   /// [loadError] is about the list; [error] is about the last save or delete.
   final String? loadError, error;
   CategoryState({
     List<Category> categories = const [],
+    this.fromCopy = false,
     this.loading = false,
     this.saving = false,
     this.loadError,
@@ -52,6 +57,7 @@ class CategoryPresenter extends Presenter<CategoryState> {
     emit(
       CategoryState(
         categories: categories,
+        fromCopy: true,
         loading: state.loading,
         loadError: state.loadError,
       ),
@@ -61,7 +67,13 @@ class CategoryPresenter extends Presenter<CategoryState> {
   Future<void> reload() async {
     if (_owner == null || state.loading || state.saving || disposed) return;
     final generation = _generation;
-    emit(CategoryState(categories: state.categories, loading: true));
+    emit(
+      CategoryState(
+        categories: state.categories,
+        fromCopy: state.fromCopy,
+        loading: true,
+      ),
+    );
     try {
       final loaded = await _repository.load();
       if (generation == _generation) {
@@ -72,6 +84,7 @@ class CategoryPresenter extends Presenter<CategoryState> {
         emit(
           CategoryState(
             categories: state.categories,
+            fromCopy: state.fromCopy,
             loadError: error.toString(),
           ),
         );
@@ -125,7 +138,13 @@ class CategoryPresenter extends Presenter<CategoryState> {
 
   void clearError() {
     if (state.error != null && !state.saving) {
-      emit(CategoryState(categories: state.categories));
+      emit(
+        CategoryState(
+          categories: state.categories,
+          fromCopy: state.fromCopy,
+          loadError: state.loadError,
+        ),
+      );
     }
   }
 
@@ -138,8 +157,16 @@ class CategoryPresenter extends Presenter<CategoryState> {
     }
     final generation = _generation;
     final previous = state.categories;
-    if (invalid != null) {
-      emit(CategoryState(categories: previous, error: invalid));
+    final refused = state.fromCopy ? viewOnlyMessage : invalid;
+    if (refused != null) {
+      emit(
+        CategoryState(
+          categories: previous,
+          fromCopy: state.fromCopy,
+          loadError: state.loadError,
+          error: refused,
+        ),
+      );
       return false;
     }
     emit(CategoryState(categories: previous, saving: true));

@@ -1,6 +1,8 @@
 part of 'scan.dart';
 
 typedef _Amount = ({
+  /// The index of its row.
+  int row,
   int value,
   bool marked,
   bool total,
@@ -66,6 +68,7 @@ List<_Amount> _findAmounts(List<String> rows, {RegExp? other}) {
       if (value <= 0 || value > maxAmount) continue;
       final sign = '${match[1] ?? ''}${match[3] ?? ''}';
       found.add((
+        row: i,
         value: value,
         marked: marked,
         total:

@@ -138,7 +138,7 @@ Tests mirror these paths under `test/`.
 - They are kept per user, so they outlast a session that ends by itself. `AccountLeft` erases them when the user signs out, after a warning, or deletes the account.
 - `SavedCopy` keeps the last categories, money accounts, latest transactions and the account itself, so the form works offline. Signing out erases the copies.
 - The copies of the Overview, transactions, budgets, money accounts, bills, savings goals, debts and wishlist are also shown, until newer data loads. They are `Loaded`, which adds the time, and `UpdatedLine` shows it. It also shows for data that could not be loaded again. The Overview, transactions and budgets keep the current month only, with its newest 50 transactions. Payments and other histories are not kept. A search or filter never uses the copy.
-- While a state is `fromCopy` it can only be viewed: the presenter refuses changes and the views hide them. The copy may be days old, and a change based on it could undo a newer one. `AppPresenters` must not act on a copy either: reminders stay as they are, linked debts and goals are not checked, and no filter is dropped.
+- While a state is `fromCopy` it can only be viewed: the presenter refuses changes and the views hide them. This includes categories, which do not show the time. The copy may be days old, and a change based on it could undo a newer one. `AppPresenters` must not act on a copy either: reminders stay as they are, linked debts and goals are not checked, and no filter is dropped.
 - `AuthPresenter` opens with the account known on this device and checks it with the server afterwards. If that fails, `AppPresenters` checks again every 30 seconds and then loads everything.
 - All of this is in secure storage, and Android's backup to Google is turned off.
 
@@ -147,10 +147,10 @@ Tests mirror these paths under `test/`.
 - The form of a new transaction can be filled in from a photo of a receipt, or from a picture of a receipt or a Touch 'n Go payment. `DevicePictureReader` reads the text on the phone with ML Kit and deletes the copy of the picture. Nothing is saved until the user saves the form.
 - ML Kit sends Google usage data, such as the phone model, the app version and an installation ID, but not the picture or its text. Users must be told before anyone else uses the app.
 - `readScan()` works without any UI. It straightens the lines, because paper curves and photos are crooked, and joins those beside each other into rows. A picture with at least three labels of a Touch 'n Go payment is read as one, and everything else as a receipt.
-- It would rather leave something out than guess it. The total of a receipt needs a label, or must be confirmed by the card payment or the products. Otherwise the amounts are offered with none chosen. Amounts without sen are never filled in, because the point may have been lost.
+- It would rather leave something out than guess it. The total of a receipt needs a label, or must be confirmed by the card payment or the products. Only a total below the rounding counts when there is one. Otherwise the amounts are offered with none chosen. Amounts without sen are never filled in, because the point may have been lost.
 - The note is the shop and the products, up to 500 characters. A payment abroad uses the ringgit amount. Without a shop in Latin letters, its note has the foreign and the ringgit amount.
 - Money received and reloads fill in nothing. A payment screen chooses the money account only when one name means Touch 'n Go.
-- `TransactionEditor` uses what the typed line says first, and then what the picture says. Neither changes a field set by hand. `ScanPresenter.isRecorded()` looks for the same spending on that day, which is only a warning.
+- `TransactionEditor` uses what the typed line says first, and then what the picture says. Neither changes a field set by hand. An amount chosen from those of a scan is replaced by the next scan. `ScanPresenter.isRecorded()` looks for the same spending on that day, also among what waits to be sent, which is only a warning.
 - `test/features/scan/curved_receipt.txt` has the positions of a real photo, with made-up words and numbers. Never add a real receipt.
 - `integration_test/scan_test.dart` scans made-up pictures with the real ML Kit on a device. See [Tests on a device](#tests-on-a-device).
 
@@ -228,7 +228,7 @@ Tests mirror these paths under `test/`.
 | Package | Used for |
 | --- | --- |
 | `supabase_flutter` | Database and sign-in |
-| `flutter_secure_storage` | Saved session |
+| `flutter_secure_storage` | Saved session, and everything kept for offline use |
 | `intl` | Money and date formatting |
 | `flutter_local_notifications` | Reminders. Needs `compileSdk` 37 and desugaring on Android |
 | `timezone` | Times for scheduled notifications |

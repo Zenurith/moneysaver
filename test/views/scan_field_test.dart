@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/core/model/saved_copy.dart';
+import 'package:pratical/features/auth/model/account.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 
 import '../support/fake_auth_repository.dart';
@@ -182,6 +183,51 @@ void main() {
     expect(textOf(tester, 'amount'), '12.00');
     expect(chosen(tester, 'RM 12.00'), isTrue);
     expect(find.textContaining('The amount is not clear'), findsNothing);
+
+    // It came from the scan, so the next one replaces it.
+    await scan(tester, receipt);
+    expect(textOf(tester, 'amount'), '12.50');
+    // An amount entered by hand stays.
+    await tester.enterText(field('amount'), '7');
+    await scan(tester, payment);
+    expect(textOf(tester, 'amount'), '7');
+  });
+
+  testWidgets('a chosen amount stays while typing a line', (tester) async {
+    await open(tester);
+    await scan(tester, ['Total | 9.00', 'Total | 12.00']);
+    await tapOn(tester, find.widgetWithText(ChoiceChip, 'RM 12.00'));
+    await tester.enterText(field('typed'), 'lunch');
+    await tester.pumpAndSettle();
+    expect(textOf(tester, 'amount'), '12.00');
+    expect(textOf(tester, 'note'), 'Lunch');
+  });
+
+  testWidgets('shows the currency of the account', (tester) async {
+    repository.put(
+      testTransaction('old', amount: 1200, date: DateTime(2026, 12, 24)),
+    );
+    await openTestApp(
+      tester,
+      size: const Size(360, 1200),
+      auth: FakeAuthRepository()
+        ..saved = const Account(
+          id: 'user-1',
+          name: 'Aina',
+          email: 'aina@example.com',
+          currency: 'SGD',
+        ),
+      transactions: repository,
+      pictures: pictures,
+    );
+    await tapOn(tester, find.text('Transactions'));
+    await tapOn(tester, find.text('Add transaction'));
+    await scan(tester, ['Total | 9.00', 'Total | 12.00']);
+    await tapOn(tester, find.widgetWithText(ChoiceChip, 'SGD 12.00'));
+    expect(find.textContaining('You already have SGD 12.00'), findsOneWidget);
+    // Touch 'n Go always pays in ringgit.
+    await scan(tester, ['RM 9.00', 'RM 4.00', ...payment.skip(1)]);
+    expect(find.widgetWithText(ChoiceChip, 'RM 9.00'), findsOneWidget);
   });
 
   testWidgets('says what is missing, or does not add up', (tester) async {

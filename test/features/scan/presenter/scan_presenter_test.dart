@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/features/scan/presenter/scan_presenter.dart';
+import 'package:pratical/features/transactions/model/transaction.dart';
+import 'package:pratical/features/transactions/presenter/waiting_transaction_presenter.dart';
 import 'package:pratical/models/finance.dart';
 
+import '../../../support/fake_device.dart';
 import '../../../support/fake_picture_reader.dart';
 import '../../../support/fake_transaction_repository.dart';
 
@@ -87,6 +90,43 @@ void main() {
     presenter.begin();
     await presenter.isRecorded(1250, day);
     expect(transactions.loads, hasLength(2));
+  });
+
+  test('finds spending that waits to be sent, without a connection', () async {
+    transactions
+      ..loadError = const OfflineFailure()
+      ..changeError = const OfflineFailure();
+    final waiting = WaitingTransactionPresenter(
+      FakeWaitingTransactionRepository(),
+      transactions,
+    );
+    addTearDown(waiting.dispose);
+    await waiting.setAccount('ana');
+    final day = DateTime(2026, 12, 24);
+    for (final (id, amount, type) in [
+      ('a', 1250, EntryType.expense),
+      ('b', 900, EntryType.income),
+      ('c', 700, EntryType.expense),
+    ]) {
+      await waiting.keep(
+        id,
+        TransactionDraft(
+          type: type,
+          categoryId: 'food',
+          amount: amount,
+          date: day,
+        ),
+        failed: true,
+      );
+    }
+    await waiting.discard('c');
+    final scan = ScanPresenter(reader, transactions, keeper: waiting);
+    addTearDown(scan.dispose);
+    await scan.setAccount('ana');
+    expect(await scan.isRecorded(1250, day), isTrue);
+    expect(await scan.isRecorded(1250, DateTime(2026, 12, 23)), isNull);
+    expect(await scan.isRecorded(900, day), isNull, reason: 'income');
+    expect(await scan.isRecorded(700, day), isNull, reason: 'deleted');
   });
 
   test('does not know without a connection, and tries again', () async {

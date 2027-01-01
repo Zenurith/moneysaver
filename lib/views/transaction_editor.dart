@@ -57,6 +57,9 @@ class _TransactionEditorState extends State<TransactionEditor> {
   /// What the last picture said. The typed text goes before it.
   Scan? _scan;
 
+  /// The amount chosen from those of [_scan]. The next scan replaces it.
+  int? _scanAmount;
+
   /// Whether the amount is already recorded on that day, for a scan.
   bool? _recorded;
   int _checks = 0;
@@ -134,10 +137,11 @@ class _TransactionEditorState extends State<TransactionEditor> {
       });
       fill(
         _Field.amount,
-        () => _amount.text = switch (read.amount ?? scan?.amount) {
-          final amount? => amountInput(amount),
-          null => '',
-        },
+        () =>
+            _amount.text = switch (_scanAmount ?? read.amount ?? scan?.amount) {
+              final amount? => amountInput(amount),
+              null => '',
+            },
       );
       fill(
         _Field.account,
@@ -165,13 +169,15 @@ class _TransactionEditorState extends State<TransactionEditor> {
     // Closes the keyboard, so the result can be checked.
     FocusManager.instance.primaryFocus?.unfocus();
     _scan = scan;
+    _scanAmount = null;
     _readTyped();
   }
 
   void _chooseAmount(int amount) {
     setState(() {
       _amount.text = amountInput(amount);
-      _byHand.add(_Field.amount);
+      _scanAmount = amount;
+      _byHand.remove(_Field.amount);
     });
     _checkRecorded();
   }

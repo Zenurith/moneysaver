@@ -160,6 +160,40 @@ void main() {
     expect(receipt(['Total Excl. SST | 9.00']).amount, isNull);
   });
 
+  test('takes a total only from after the rounding', () {
+    for (final label in ['Nett Total', 'Grand Total', 'Total']) {
+      final paid = receipt([
+        '$label | 45.02',
+        'Rounding | -0.02',
+        'Total | 45.00',
+      ]);
+      expect(paid.amount, 4500, reason: label);
+      // Only the cash says what was paid, so it is offered.
+      final cash = receipt([
+        '$label | 45.02',
+        'Rounding | -0.02',
+        'Cash | 50.00',
+        'Change | 5.00',
+      ]);
+      expect(cash.amount, isNull, reason: label);
+      expect(cash.choices, [4502, 4500], reason: label);
+    }
+    // A total of something else, such as the tax.
+    final tax = receipt([
+      'Grand Total | 45.02',
+      'Rounding | -0.02',
+      'Tax Summary',
+      'Total | 42.47',
+    ]);
+    expect(tax.amount, isNull);
+    expect(tax.choices, [4502, 4500, 4247]);
+    // Its own row is not the rounding.
+    expect(
+      receipt(['Total | 45.02', 'Total after rounding | 45.00']).amount,
+      4500,
+    );
+  });
+
   test('leaves out a short date that may start with the year', () {
     expect(receipt(['26/12/24']).date, isNull);
     expect(receipt(['24.12.26']).date, DateTime(2026, 12, 24));
