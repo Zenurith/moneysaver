@@ -5,12 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/core/presentation/app_presenters.dart';
+import 'package:pratical/features/bills/model/bill.dart';
 import 'package:pratical/features/budgets/model/budget.dart';
 import 'package:pratical/features/categories/model/category.dart';
+import 'package:pratical/features/debts/model/debt.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 import 'package:pratical/features/overview/model/month_summary.dart';
+import 'package:pratical/features/savings/model/savings_goal.dart';
 import 'package:pratical/features/scan/model/picture_text.dart';
 import 'package:pratical/features/transactions/model/transaction.dart';
+import 'package:pratical/features/wishlist/model/wish.dart';
 import 'package:pratical/main.dart';
 
 import 'fake_advice_repository.dart';
@@ -65,6 +69,10 @@ Future<void> openTestApp(
   FakeSavedCopy<Loaded<SavedMonth>>? overviewCopy,
   FakeSavedCopy<Loaded<SavedTransactions>>? transactionsCopy,
   FakeSavedCopy<Loaded<SavedBudgets>>? budgetsCopy,
+  FakeSavedCopy<Loaded<List<Bill>>>? billsCopy,
+  FakeSavedCopy<Loaded<List<SavingsGoal>>>? goalsCopy,
+  FakeSavedCopy<Loaded<List<Debt>>>? debtsCopy,
+  FakeSavedCopy<Loaded<List<Wish>>>? wishesCopy,
   FakeSavedCopy<List<Transaction>>? recentCopy,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
@@ -126,6 +134,10 @@ Future<void> openTestApp(
         overviewCopy: overviewCopy ?? FakeSavedCopy(),
         transactionsCopy: transactionsCopy ?? FakeSavedCopy(),
         budgetsCopy: budgetsCopy ?? FakeSavedCopy(),
+        billsCopy: billsCopy ?? FakeSavedCopy(),
+        goalsCopy: goalsCopy ?? FakeSavedCopy(),
+        debtsCopy: debtsCopy ?? FakeSavedCopy(),
+        wishesCopy: wishesCopy ?? FakeSavedCopy(),
         recentTransactionsCopy: recentCopy ?? FakeSavedCopy(),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),

@@ -4,12 +4,16 @@ import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/data/device_saved_copy.dart';
 import 'package:pratical/data/device_waiting_transaction_repository.dart';
 import 'package:pratical/features/auth/model/account.dart';
+import 'package:pratical/features/bills/model/bill.dart';
 import 'package:pratical/features/budgets/model/budget.dart';
 import 'package:pratical/features/categories/model/category.dart';
+import 'package:pratical/features/debts/model/debt.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 import 'package:pratical/features/overview/model/month_summary.dart';
+import 'package:pratical/features/savings/model/savings_goal.dart';
 import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/features/transactions/model/waiting_transaction.dart';
+import 'package:pratical/features/wishlist/model/wish.dart';
 import 'package:pratical/models/category_total.dart';
 import 'package:pratical/models/finance.dart';
 
@@ -177,6 +181,126 @@ void main() {
       (all.status, one.status),
       (BudgetStatus.nearLimit, BudgetStatus.over),
     );
+  });
+
+  test('bills, goals, debts and wishes come back whole', () async {
+    final at = DateTime(2026, 12, 24, 15, 30), day = DateTime(2026, 12, 20);
+    final instant = DateTime.utc(2026, 12, 20, 1, 2, 3, 4, 5);
+
+    await savedBillsCopy(storage).write(
+      'a',
+      Loaded([
+        Bill(
+          id: 'b',
+          name: 'Rent',
+          categoryId: 'c',
+          amount: 5,
+          repeat: BillRepeat.monthly,
+          dueDate: day,
+          addedAt: instant,
+        ),
+        const Bill(
+          id: 'e',
+          name: 'Ended',
+          categoryId: 'c',
+          amount: 6,
+          repeat: BillRepeat.weekly,
+          dueDate: null,
+        ),
+      ], at),
+    );
+    final bills = (await savedBillsCopy(storage).read('a'))!;
+    expect(bills.at, at);
+    final [rent, ended] = bills.value;
+    expect(
+      [rent.id, rent.name, rent.categoryId, rent.amount, rent.repeat],
+      ['b', 'Rent', 'c', 5, BillRepeat.monthly],
+    );
+    expect([rent.dueDate, rent.addedAt], [day, instant]);
+    expect([ended.ended, ended.addedAt], [true, null]);
+
+    await savedGoalsCopy(storage).write(
+      'a',
+      Loaded([
+        SavingsGoal(
+          id: 'g',
+          name: 'Trip',
+          target: 9,
+          saved: 4,
+          targetDate: day,
+          wishId: 'w',
+        ),
+        const SavingsGoal(id: 'h', name: 'Any', target: 1),
+      ], at),
+    );
+    final [trip, any] = (await savedGoalsCopy(storage).read('a'))!.value;
+    expect(
+      [trip.id, trip.name, trip.target, trip.saved, trip.targetDate],
+      ['g', 'Trip', 9, 4, day],
+    );
+    expect([trip.wishId, any.wishId, any.targetDate], ['w', null, null]);
+
+    await savedDebtsCopy(storage).write(
+      'a',
+      Loaded([
+        Debt(
+          id: 'd',
+          name: 'Car',
+          kind: DebtKind.loan,
+          owed: 1,
+          interest: 2,
+          enteredOwed: 3,
+          enteredAt: instant,
+          enteredOn: day,
+          startedOwed: 4,
+          paid: 5,
+          rate: 6,
+          monthlyPayment: 7,
+          billId: 'b',
+        ),
+      ], at),
+    );
+    final debt = (await savedDebtsCopy(storage).read('a'))!.value.single;
+    expect([debt.id, debt.name, debt.kind], ['d', 'Car', DebtKind.loan]);
+    expect([debt.owed, debt.interest, debt.enteredOwed], [1, 2, 3]);
+    expect([debt.enteredAt, debt.enteredOn], [instant, day]);
+    expect([debt.startedOwed, debt.paid, debt.rate], [4, 5, 6]);
+    expect([debt.monthlyPayment, debt.billId], [7, 'b']);
+
+    await savedWishesCopy(storage).write(
+      'a',
+      Loaded([
+        Wish(
+          id: 'w',
+          name: 'Bag',
+          reason: 'Old one broke',
+          price: 9,
+          kind: WishKind.need,
+          addedOn: day,
+          waitDays: 3,
+          status: WishStatus.bought,
+          mood: WishMood.calm,
+          boughtOn: day,
+          paid: 8,
+          worth: WishWorth.unsure,
+        ),
+        Wish(
+          id: 'x',
+          name: 'Hat',
+          price: 2,
+          kind: WishKind.want,
+          addedOn: day,
+          waitDays: 30,
+        ),
+      ], at),
+    );
+    final [bag, hat] = (await savedWishesCopy(storage).read('a'))!.value;
+    expect([bag.id, bag.name, bag.reason], ['w', 'Bag', 'Old one broke']);
+    expect([bag.price, bag.kind, bag.addedOn], [9, WishKind.need, day]);
+    expect([bag.waitDays, bag.status], [3, WishStatus.bought]);
+    expect([bag.mood, bag.worth], [WishMood.calm, WishWorth.unsure]);
+    expect([bag.boughtOn, bag.paid], [day, 8]);
+    expect([hat.mood, hat.boughtOn, hat.paid, hat.worth], everyElement(isNull));
   });
 
   test('accounts kept without a time count as none', () async {

@@ -23,6 +23,7 @@ import '../../features/categories/presenter/category_presenter.dart';
 import '../../features/csv_import/model/file_opener.dart';
 import '../../features/csv_import/model/import_repository.dart';
 import '../../features/csv_import/presenter/csv_import_presenter.dart';
+import '../../features/debts/model/debt.dart';
 import '../../features/debts/model/debt_repository.dart';
 import '../../features/debts/presenter/debt_presenter.dart';
 import '../../features/export/model/file_sharer.dart';
@@ -39,6 +40,7 @@ import '../../features/reminders/model/reminder_repository.dart';
 import '../../features/reminders/presenter/reminder_presenter.dart';
 import '../../features/reports/model/report_repository.dart';
 import '../../features/reports/presenter/report_presenter.dart';
+import '../../features/savings/model/savings_goal.dart';
 import '../../features/savings/model/savings_repository.dart';
 import '../../features/savings/presenter/savings_presenter.dart';
 import '../../features/scan/model/picture_text.dart';
@@ -122,6 +124,10 @@ class AppPresenters {
     required SavedCopy<Loaded<SavedMonth>> overviewCopy,
     required SavedCopy<Loaded<SavedTransactions>> transactionsCopy,
     required SavedCopy<Loaded<SavedBudgets>> budgetsCopy,
+    required SavedCopy<Loaded<List<Bill>>> billsCopy,
+    required SavedCopy<Loaded<List<SavingsGoal>>> goalsCopy,
+    required SavedCopy<Loaded<List<Debt>>> debtsCopy,
+    required SavedCopy<Loaded<List<Wish>>> wishesCopy,
     required SavedCopy<List<Transaction>> recentTransactionsCopy,
     DateTime Function()? now,
   }) : appearance = AppearancePresenter(appearanceRepository),
@@ -156,10 +162,19 @@ class AppPresenters {
          now: now,
        ),
        reports = ReportPresenter(reportRepository, now: now),
-       savings = SavingsPresenter(savingsRepository, now: now),
-       bills = BillPresenter(billRepository, now: now),
-       debts = DebtPresenter(debtRepository, reportRepository, now: now),
-       wishlist = WishlistPresenter(wishlistRepository, now: now),
+       savings = SavingsPresenter(savingsRepository, now: now, copy: goalsCopy),
+       bills = BillPresenter(billRepository, now: now, copy: billsCopy),
+       debts = DebtPresenter(
+         debtRepository,
+         reportRepository,
+         now: now,
+         copy: debtsCopy,
+       ),
+       wishlist = WishlistPresenter(
+         wishlistRepository,
+         now: now,
+         copy: wishesCopy,
+       ),
        monthMoney = MonthMoneyPresenter(
          overviewRepository,
          budgetRepository,
@@ -247,12 +262,15 @@ class AppPresenters {
       }),
       affordability.states.listen((state) => advice.setResult(state.result)),
       bills.states.listen((state) {
-        reminders.setBills(state.bills);
+        // Reminders stay as they are until the real bills load.
+        reminders.setBills(state.fromCopy ? null : state.bills);
         _checkDebtsOfBills();
       }),
       wishlist.states.listen((state) {
         reminders.setWishes(
-          state.wishes ?? (state.loadError == null ? null : const []),
+          state.fromCopy || state.wishes == null
+              ? (state.loadError == null ? null : const [])
+              : state.wishes,
         );
         _checkGoalsOfWishes();
       }),
@@ -384,6 +402,7 @@ class AppPresenters {
   void _checkDebtsOfBills() {
     final BillState(bills: loaded, :loading) = bills.state;
     if (loaded == null || loading) return;
+    if (bills.state.fromCopy || debts.state.fromCopy) return;
     final byId = {for (final bill in loaded) bill.id: bill};
     final outdated = debts.state.debts?.any((debt) {
       if (debt.billId == null) return false;
@@ -400,6 +419,7 @@ class AppPresenters {
   void _checkGoalsOfWishes() {
     final WishlistState(:wishes, :loading) = wishlist.state;
     if (wishes == null || loading) return;
+    if (wishlist.state.fromCopy || savings.state.fromCopy) return;
     final outdated = savings.state.goals?.any((goal) {
       final id = goal.wishId;
       if (id == null) return false;

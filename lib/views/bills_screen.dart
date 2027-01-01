@@ -12,6 +12,7 @@ import '../models/finance.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/ruled_card.dart';
+import '../widgets/updated_line.dart';
 import 'bill_editor.dart';
 import 'bill_screen.dart';
 
@@ -40,7 +41,7 @@ class BillsScreen extends StatelessWidget {
       presenter: _presenter,
       builder: (context, state) => Scaffold(
         appBar: AppBar(title: const Text('Bills')),
-        floatingActionButton: state.bills == null
+        floatingActionButton: state.bills == null || state.fromCopy
             ? null
             : FloatingActionButton.extended(
                 onPressed: () => showBillEditor(context, presenters),
@@ -83,6 +84,8 @@ class BillsScreen extends StatelessWidget {
             ),
           ],
         ),
+      if (state.updatedAt case final at? when state.stale)
+        UpdatedLine(at: at, today: _presenter.today),
       if (bills == null) ...[
         if (state.loading)
           const Padding(

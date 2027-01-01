@@ -11,6 +11,7 @@ import '../features/wishlist/presenter/wishlist_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/show_problem.dart';
+import '../widgets/updated_line.dart';
 import '../widgets/wish_goal.dart';
 import '../widgets/wish_impact_card.dart';
 import '../widgets/worth_choice.dart';
@@ -150,7 +151,9 @@ class WishScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(wish?.name ?? 'Wishlist item'),
           actions: [
-            if (wish != null && wish.status == WishStatus.waiting)
+            if (wish != null &&
+                wish.status == WishStatus.waiting &&
+                !state.fromCopy)
               IconButton(
                 tooltip: 'Edit item',
                 onPressed: () => showWishEditor(context, presenters, wish),
@@ -179,6 +182,8 @@ class WishScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                if (state.updatedAt case final at? when state.stale)
+                  UpdatedLine(at: at, today: _presenter.today),
                 if (wish == null)
                   const Text('This item no longer exists.')
                 else
@@ -222,20 +227,22 @@ class WishScreen extends StatelessWidget {
           onRetry: presenters.savings.reload,
         ),
       ),
-      const SizedBox(height: 12),
-      OutlinedButton(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                WishChatScreen(presenters: presenters, wishId: wish.id),
+      if (!state.fromCopy) ...[
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  WishChatScreen(presenters: presenters, wishId: wish.id),
+            ),
           ),
+          child: const Text('Talk it through'),
         ),
-        child: const Text('Talk it through'),
-      ),
+      ],
     ],
     if (wish.stage(_presenter.today) == WishStage.waiting) _remindMe(),
-    if (wish.stage(_presenter.today) == WishStage.ready) ...[
+    if (!state.fromCopy && wish.stage(_presenter.today) == WishStage.ready) ...[
       const SizedBox(height: 24),
       Text(
         'Do you still want it?',
@@ -258,7 +265,7 @@ class WishScreen extends StatelessWidget {
         child: const Text('Buy it'),
       ),
     ],
-    if (wish.status == WishStatus.bought) ...[
+    if (!state.fromCopy && wish.status == WishStatus.bought) ...[
       const SizedBox(height: 24),
       Text('Was it worth it?', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 12),
@@ -267,14 +274,16 @@ class WishScreen extends StatelessWidget {
         onChanged: (worth) => _review(context, wish, worth),
       ),
     ],
-    const SizedBox(height: 16),
-    TextButton(
-      onPressed: state.saving ? null : () => _delete(context, wish),
-      style: TextButton.styleFrom(
-        foregroundColor: Theme.of(context).colorScheme.error,
+    if (!state.fromCopy) ...[
+      const SizedBox(height: 16),
+      TextButton(
+        onPressed: state.saving ? null : () => _delete(context, wish),
+        style: TextButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.error,
+        ),
+        child: const Text('Delete item'),
       ),
-      child: const Text('Delete item'),
-    ),
+    ],
   ];
 
   /// Offers reminders to users who have them off, where they can work.

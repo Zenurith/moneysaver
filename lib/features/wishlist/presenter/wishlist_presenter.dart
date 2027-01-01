@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/model/app_failure.dart';
+import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../../models/ids.dart';
@@ -9,12 +11,20 @@ import '../model/wishlist_repository.dart';
 class WishlistState {
   /// Null until loaded.
   final List<Wish>? wishes;
+
+  /// When [wishes] were loaded.
+  final DateTime? updatedAt;
+
+  /// Whether [wishes] are the copy kept on this device, which can be old.
+  final bool fromCopy;
   final bool loading, saving;
 
   /// [loadError] is about loading; [error] is about the last change.
   final String? loadError, error;
   WishlistState({
     List<Wish>? wishes,
+    this.updatedAt,
+    this.fromCopy = false,
     this.loading = false,
     this.saving = false,
     this.loadError,
@@ -23,14 +33,21 @@ class WishlistState {
 
   Wish? find(String id) => wishes?.where((w) => w.id == id).firstOrNull;
 
+  /// Whether to say when they were loaded, because newer ones did not load.
+  bool get stale => wishes != null && (fromCopy || loadError != null);
+
   WishlistState copyWith({
     List<Wish>? wishes,
+    DateTime? updatedAt,
+    bool? fromCopy,
     bool? loading,
     bool? saving,
     String? Function()? loadError,
     String? Function()? error,
   }) => WishlistState(
     wishes: wishes ?? this.wishes,
+    updatedAt: updatedAt ?? this.updatedAt,
+    fromCopy: fromCopy ?? this.fromCopy,
     loading: loading ?? this.loading,
     saving: saving ?? this.saving,
     loadError: loadError == null ? this.loadError : loadError(),
@@ -42,13 +59,14 @@ class WishlistState {
 class WishlistPresenter extends Presenter<WishlistState> {
   final WishlistRepository _repository;
   final DateTime Function() _now;
+  final SavedCopy<Loaded<List<Wish>>>? _copy;
   String? _owner;
 
   /// Changes with the account; [_request] also changes with every load.
   int _generation = 0, _request = 0;
   String _newId = newUuid();
 
-  WishlistPresenter(this._repository, {DateTime Function()? now})
+  WishlistPresenter(this._repository, {DateTime Function()? now, this._copy})
     : _now = now ?? DateTime.now,
       super(WishlistState());
 
@@ -64,7 +82,18 @@ class WishlistPresenter extends Presenter<WishlistState> {
     _request++;
     _newId = newUuid();
     emit(WishlistState());
-    if (owner != null) await reload();
+    if (owner == null) return _copy?.clear();
+    unawaited(_showCopy(owner));
+    await reload();
+  }
+
+  /// Until they are loaded, or instead when there is no connection.
+  Future<void> _showCopy(String owner) async {
+    final copy = await _copy?.read(owner);
+    if (copy == null || state.wishes != null || owner != _owner) return;
+    emit(
+      state.copyWith(wishes: copy.value, updatedAt: copy.at, fromCopy: true),
+    );
   }
 
   Future<void> reload() async {
@@ -74,7 +103,16 @@ class WishlistPresenter extends Presenter<WishlistState> {
     try {
       final wishes = await _repository.load();
       if (request == _request) {
-        emit(state.copyWith(wishes: wishes, loading: false));
+        final now = _now();
+        emit(
+          state.copyWith(
+            wishes: wishes,
+            updatedAt: now,
+            fromCopy: false,
+            loading: false,
+          ),
+        );
+        unawaited(_copy?.write(_owner!, Loaded(wishes, now)));
       }
     } catch (error) {
       if (request == _request) {
@@ -160,8 +198,9 @@ class WishlistPresenter extends Presenter<WishlistState> {
     bool transactionsChanged = false,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
-    if (invalid != null) {
-      emit(state.copyWith(error: () => invalid));
+    final refused = state.fromCopy ? viewOnlyMessage : invalid;
+    if (refused != null) {
+      emit(state.copyWith(error: () => refused));
       return false;
     }
     final generation = _generation;

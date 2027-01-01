@@ -14,6 +14,7 @@ import '../widgets/debt_progress_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/status_line.dart';
+import '../widgets/updated_line.dart';
 import 'debt_editor.dart';
 import 'debt_screen.dart';
 
@@ -63,7 +64,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
     presenter: _presenter,
     builder: (context, state) => Scaffold(
       appBar: AppBar(title: const Text('Debts')),
-      floatingActionButton: state.debts == null
+      floatingActionButton: state.debts == null || state.fromCopy
           ? null
           : FloatingActionButton.extended(
               onPressed: () => showDebtEditor(context, widget.presenters),
@@ -97,6 +98,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
             ),
           ],
         ),
+      if (state.updatedAt case final at? when state.stale)
+        UpdatedLine(at: at, today: _presenter.today),
       if (debts == null) ...[
         if (state.loading)
           const Padding(

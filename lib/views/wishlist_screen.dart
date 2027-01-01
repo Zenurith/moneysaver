@@ -13,6 +13,7 @@ import '../models/finance.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/show_problem.dart';
+import '../widgets/updated_line.dart';
 import '../widgets/worth_choice.dart';
 import 'wish_editor.dart';
 import 'wish_screen.dart';
@@ -40,7 +41,7 @@ class WishlistScreen extends StatelessWidget {
   Widget _page(BuildContext context, WishlistState state, MonthMoney? month) =>
       Scaffold(
         appBar: AppBar(title: const Text('Wishlist')),
-        floatingActionButton: state.wishes == null
+        floatingActionButton: state.wishes == null || state.fromCopy
             ? null
             : FloatingActionButton.extended(
                 onPressed: () => showWishEditor(context, presenters),
@@ -84,6 +85,8 @@ class WishlistScreen extends StatelessWidget {
             ),
           ],
         ),
+      if (state.updatedAt case final at? when state.stale)
+        UpdatedLine(at: at, today: _presenter.today),
       if (wishes == null) ...[
         if (state.loading)
           const Padding(
@@ -100,7 +103,7 @@ class WishlistScreen extends StatelessWidget {
         )
       else ...[
         if (toReview.isNotEmpty) ...[
-          _toReview(context, toReview),
+          _toReview(context, toReview, canAnswer: !state.fromCopy),
           const SizedBox(height: 24),
         ],
         if (unspent > 0) _unspent(context, unspent),
@@ -161,7 +164,11 @@ class WishlistScreen extends StatelessWidget {
     }
   }
 
-  Widget _toReview(BuildContext context, List<Wish> wishes) => Column(
+  Widget _toReview(
+    BuildContext context,
+    List<Wish> wishes, {
+    required bool canAnswer,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text('Was it worth it?', style: Theme.of(context).textTheme.titleLarge),
@@ -185,13 +192,14 @@ class WishlistScreen extends StatelessWidget {
                   trailing: const Icon(AppIcons.caretRight),
                   onTap: () => _open(context, wish),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: WorthChoice(
-                    selected: null,
-                    onChanged: (worth) => _answer(context, wish, worth),
+                if (canAnswer)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: WorthChoice(
+                      selected: null,
+                      onChanged: (worth) => _answer(context, wish, worth),
+                    ),
                   ),
-                ),
               ],
             ),
         ],

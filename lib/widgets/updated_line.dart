@@ -16,6 +16,14 @@ String updatedLabel(BuildContext context, DateTime at, DateTime today) {
   return 'Updated ${dayLabel(at)}, $time';
 }
 
+/// [message] for a card, with a line below for [at] when that is not null.
+String withUpdated(
+  BuildContext context,
+  String message, {
+  required DateTime? at,
+  required DateTime today,
+}) => at == null ? message : '$message\n${updatedLabel(context, at, today)}';
+
 /// Says when the figures below were loaded, for when newer ones did not load.
 class UpdatedLine extends StatelessWidget {
   final DateTime at, today;

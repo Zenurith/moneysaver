@@ -12,6 +12,7 @@ import '../models/finance.dart';
 import '../widgets/confirm_delete.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/show_problem.dart';
+import '../widgets/updated_line.dart';
 import 'bill_editor.dart';
 import 'bill_payment_editor.dart';
 
@@ -54,7 +55,7 @@ class BillScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(bill?.name ?? 'Bill'),
           actions: [
-            if (bill != null)
+            if (bill != null && !state.fromCopy)
               IconButton(
                 tooltip: 'Edit bill',
                 onPressed: () => _edit(context, bill),
@@ -79,8 +80,10 @@ class BillScreen extends StatelessWidget {
   );
 
   List<Widget> _content(BuildContext context, BillState state, Bill bill) => [
+    if (state.updatedAt case final at? when state.stale)
+      UpdatedLine(at: at, today: _presenter.today),
     _summary(context, bill),
-    if (bill.dueDate != null) ...[
+    if (bill.dueDate != null && !state.fromCopy) ...[
       const SizedBox(height: 16),
       FilledButton.icon(
         onPressed: () => showBillPaymentEditor(context, presenters, bill),

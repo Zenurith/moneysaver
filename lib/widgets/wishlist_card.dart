@@ -4,6 +4,7 @@ import '../core/view/app_icons.dart';
 import '../features/wishlist/model/wish.dart';
 import '../features/wishlist/presenter/wishlist_presenter.dart';
 import '../models/finance.dart';
+import 'updated_line.dart';
 
 /// Opens the wishlist and says what is ready to decide.
 class WishlistCard extends StatelessWidget {
@@ -42,7 +43,14 @@ class WishlistCard extends StatelessWidget {
     child: ListTile(
       leading: const Icon(AppIcons.heartFill),
       title: const Text('Wishlist'),
-      subtitle: Text(_message),
+      subtitle: Text(
+        withUpdated(
+          context,
+          _message,
+          at: state.stale ? state.updatedAt : null,
+          today: today,
+        ),
+      ),
       trailing: const Icon(AppIcons.caretRight),
       onTap: onTap,
     ),

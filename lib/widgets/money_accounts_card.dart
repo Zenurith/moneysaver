@@ -19,7 +19,7 @@ class MoneyAccountsCard extends StatelessWidget {
     required this.onTap,
   });
 
-  String _message(BuildContext context) {
+  String get _message {
     final accounts = state.accounts;
     if (accounts == null) {
       return state.loadError == null
@@ -27,12 +27,8 @@ class MoneyAccountsCard extends StatelessWidget {
           : 'Could not load. Tap to try again.';
     }
     if (accounts.isEmpty) return 'Add your bank, cash or e-wallet';
-    return [
-      '${money(state.total, currency)} in ${accounts.length} '
-          '${accounts.length == 1 ? 'account' : 'accounts'}',
-      if (state.updatedAt case final at? when state.stale)
-        updatedLabel(context, at, today),
-    ].join('\n');
+    return '${money(state.total, currency)} in ${accounts.length} '
+        '${accounts.length == 1 ? 'account' : 'accounts'}';
   }
 
   @override
@@ -41,7 +37,14 @@ class MoneyAccountsCard extends StatelessWidget {
     child: ListTile(
       leading: const Icon(AppIcons.walletFill),
       title: const Text('Money accounts'),
-      subtitle: Text(_message(context)),
+      subtitle: Text(
+        withUpdated(
+          context,
+          _message,
+          at: state.stale ? state.updatedAt : null,
+          today: today,
+        ),
+      ),
       trailing: const Icon(AppIcons.caretRight),
       onTap: onTap,
     ),

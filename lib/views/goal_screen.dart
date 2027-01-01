@@ -15,6 +15,7 @@ import '../widgets/confirm_delete.dart';
 import '../widgets/goal_progress.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/show_problem.dart';
+import '../widgets/updated_line.dart';
 import 'goal_editor.dart';
 import 'celebration_screen.dart';
 import 'savings_entry_editor.dart';
@@ -89,7 +90,7 @@ class _GoalScreenState extends State<GoalScreen> {
         appBar: AppBar(
           title: Text(goal?.name ?? 'Savings goal'),
           actions: [
-            if (goal != null)
+            if (goal != null && !state.fromCopy)
               IconButton(
                 tooltip: 'Edit goal',
                 onPressed: () => _edit(context, goal),
@@ -118,6 +119,8 @@ class _GoalScreenState extends State<GoalScreen> {
     SavingsState state,
     SavingsGoal goal,
   ) => [
+    if (state.updatedAt case final at? when state.stale)
+      UpdatedLine(at: at, today: _presenter.today),
     Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -128,25 +131,27 @@ class _GoalScreenState extends State<GoalScreen> {
         ),
       ),
     ),
-    const SizedBox(height: 16),
-    FilledButton.icon(
-      onPressed: () =>
-          showSavingsEntryEditor(context, presenters, SavingsType.deposit),
-      icon: const Icon(AppIcons.plus),
-      label: const Text('Add money'),
-    ),
-    const SizedBox(height: 8),
-    OutlinedButton.icon(
-      onPressed: goal.saved == 0
-          ? null
-          : () => showSavingsEntryEditor(
-              context,
-              presenters,
-              SavingsType.withdrawal,
-            ),
-      icon: const Icon(AppIcons.minus),
-      label: const Text('Take money out'),
-    ),
+    if (!state.fromCopy) ...[
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: () =>
+            showSavingsEntryEditor(context, presenters, SavingsType.deposit),
+        icon: const Icon(AppIcons.plus),
+        label: const Text('Add money'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: goal.saved == 0
+            ? null
+            : () => showSavingsEntryEditor(
+                context,
+                presenters,
+                SavingsType.withdrawal,
+              ),
+        icon: const Icon(AppIcons.minus),
+        label: const Text('Take money out'),
+      ),
+    ],
     const SizedBox(height: 24),
     Text('History', style: Theme.of(context).textTheme.titleLarge),
     const SizedBox(height: 8),

@@ -16,6 +16,7 @@ import '../widgets/debt_progress_bar.dart';
 import '../widgets/ruled_card.dart';
 import '../widgets/show_problem.dart';
 import '../widgets/status_line.dart';
+import '../widgets/updated_line.dart';
 import 'bill_editor.dart';
 import 'bill_screen.dart';
 import 'debt_balance_editor.dart';
@@ -113,7 +114,7 @@ class DebtScreen extends StatelessWidget {
           appBar: AppBar(
             title: Text(debt?.name ?? 'Debt'),
             actions: [
-              if (debt != null)
+              if (debt != null && !state.fromCopy)
                 IconButton(
                   tooltip: 'Edit debt',
                   onPressed: () => _edit(context, debt),
@@ -136,6 +137,7 @@ class DebtScreen extends StatelessWidget {
                         bills.bills
                             ?.where((bill) => bill.id == debt.billId)
                             .firstOrNull,
+                        canChangeBill: !bills.fromCopy,
                       ),
               ),
             ),
@@ -149,24 +151,28 @@ class DebtScreen extends StatelessWidget {
     BuildContext context,
     DebtState state,
     Debt debt,
-    Bill? bill,
-  ) {
+    Bill? bill, {
+    required bool canChangeBill,
+  }) {
     final titles = Theme.of(context).textTheme.titleLarge;
     final muted = TextStyle(color: context.colors.mutedInk);
     return [
-      _summary(context, state, debt, bill),
+      if (state.updatedAt case final at? when state.stale)
+        UpdatedLine(at: at, today: _presenter.today),
+      _summary(context, state, debt, bill, canChangeBill: canChangeBill),
       const SizedBox(height: 16),
-      if (!debt.paidOff) ...[
+      if (!debt.paidOff && !state.fromCopy) ...[
         FilledButton(
           onPressed: () => showDebtPaymentEditor(context, presenters, debt),
           child: const Text('Record payment'),
         ),
         const SizedBox(height: 8),
       ],
-      TextButton(
-        onPressed: () => showDebtBalanceEditor(context, presenters, debt),
-        child: const Text('Update balance'),
-      ),
+      if (!state.fromCopy)
+        TextButton(
+          onPressed: () => showDebtBalanceEditor(context, presenters, debt),
+          child: const Text('Update balance'),
+        ),
       const SizedBox(height: 24),
       Text('Paid through', style: titles),
       const SizedBox(height: 8),
@@ -203,13 +209,14 @@ class DebtScreen extends StatelessWidget {
           'This bill has ended, so it no longer reminds you to pay.',
           style: muted,
         ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            onPressed: () => showBillEditor(context, presenters, bill),
-            child: const Text('Choose a new due date'),
+        if (canChangeBill)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () => showBillEditor(context, presenters, bill),
+              child: const Text('Choose a new due date'),
+            ),
           ),
-        ),
       ],
       const SizedBox(height: 24),
       Text('Payments', style: titles),
@@ -320,8 +327,9 @@ class DebtScreen extends StatelessWidget {
     BuildContext context,
     DebtState state,
     Debt debt,
-    Bill? bill,
-  ) {
+    Bill? bill, {
+    required bool canChangeBill,
+  }) {
     final colors = context.colors;
     final muted = TextStyle(color: colors.mutedInk);
     final payment = debt.monthlyPayment;
@@ -371,7 +379,7 @@ class DebtScreen extends StatelessWidget {
                     : 'Paid off. Its bill ${bill!.name} is still active, so '
                           'end it if there is nothing more to pay.',
               ),
-              if (bill != null && bill.dueDate != null)
+              if (canChangeBill && bill != null && bill.dueDate != null)
                 TextButton(
                   onPressed: () => _endBill(context, bill),
                   child: const Text('End its bill'),

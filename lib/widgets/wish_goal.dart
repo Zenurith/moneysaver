@@ -4,6 +4,7 @@ import '../core/view/app_icons.dart';
 import '../features/savings/model/savings_goal.dart';
 import '../features/savings/presenter/savings_presenter.dart';
 import 'goal_progress.dart';
+import 'updated_line.dart';
 
 /// The savings goal of a wishlist item, or a button to start one.
 class WishGoal extends StatelessWidget {
@@ -36,6 +37,7 @@ class WishGoal extends StatelessWidget {
     }
     final goal = state.goalFor(wishId);
     if (goal == null) {
+      if (state.fromCopy) return const SizedBox.shrink();
       return OutlinedButton.icon(
         onPressed: state.saving ? null : onStart,
         icon: const Icon(AppIcons.piggyBankFill, size: 18),
@@ -64,6 +66,8 @@ class WishGoal extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               GoalProgress(goal: goal, currency: currency, today: today),
+              if (state.updatedAt case final at? when state.stale)
+                UpdatedLine(at: at, today: today),
             ],
           ),
         ),

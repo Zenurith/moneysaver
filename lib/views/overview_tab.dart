@@ -316,6 +316,7 @@ class OverviewTab extends StatelessWidget {
     builder: (context, state) => DebtsCard(
       state: state,
       currency: _currency,
+      today: presenters.debts.today,
       monthAfter: presenters.debts.monthAfter,
       onTap: () {
         presenters.debts.openPlanner();
@@ -353,6 +354,7 @@ class OverviewTab extends StatelessWidget {
     builder: (context, state) => SavingsCard(
       state: state,
       currency: _currency,
+      today: presenters.savings.today,
       onTap: () {
         if (state.loadError != null) presenters.savings.reload();
         Navigator.push(

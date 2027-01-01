@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/model/app_failure.dart';
+import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../../models/ids.dart';
@@ -37,6 +39,12 @@ class DebtState {
   /// Null until loaded.
   final List<Debt>? debts;
 
+  /// When [debts] were loaded.
+  final DateTime? updatedAt;
+
+  /// Whether [debts] are the copy kept on this device, which can be old.
+  final bool fromCopy;
+
   /// The debt on show, with its payments once they have loaded.
   final String? openDebtId;
   final List<DebtPayment>? payments;
@@ -57,6 +65,8 @@ class DebtState {
   final String? loadError, error;
   DebtState({
     List<Debt>? debts,
+    this.updatedAt,
+    this.fromCopy = false,
     this.openDebtId,
     List<DebtPayment>? payments,
     this.extra = 0,
@@ -108,8 +118,13 @@ class DebtState {
           first: firstId,
         );
 
+  /// Whether to say when they were loaded, because newer ones did not load.
+  bool get stale => debts != null && (fromCopy || loadError != null);
+
   DebtState copyWith({
     List<Debt>? debts,
+    DateTime? updatedAt,
+    bool? fromCopy,
     List<DebtPayment>? Function()? payments,
     int? extra,
     bool? moveFinished,
@@ -121,6 +136,8 @@ class DebtState {
     String? Function()? error,
   }) => DebtState(
     debts: debts ?? this.debts,
+    updatedAt: updatedAt ?? this.updatedAt,
+    fromCopy: fromCopy ?? this.fromCopy,
     openDebtId: openDebtId,
     payments: payments == null ? this.payments : payments(),
     extra: extra ?? this.extra,
@@ -143,6 +160,7 @@ class DebtPresenter extends Presenter<DebtState> {
   final DebtRepository _repository;
   final ReportRepository _reports;
   final DateTime Function() _now;
+  final SavedCopy<Loaded<List<Debt>>>? _copy;
   String? _owner;
 
   /// Changes with the account; [_request] also changes with every load.
@@ -152,9 +170,13 @@ class DebtPresenter extends Presenter<DebtState> {
   /// Whether the next debts that load may show that one has just ended.
   bool _mayEnd = false;
 
-  DebtPresenter(this._repository, this._reports, {DateTime Function()? now})
-    : _now = now ?? DateTime.now,
-      super(DebtState());
+  DebtPresenter(
+    this._repository,
+    this._reports, {
+    DateTime Function()? now,
+    this._copy,
+  }) : _now = now ?? DateTime.now,
+       super(DebtState());
 
   DateTime get today {
     final now = _now();
@@ -175,7 +197,16 @@ class DebtPresenter extends Presenter<DebtState> {
     _mayEnd = false;
     _renewIds();
     emit(DebtState());
-    if (owner != null) await reload();
+    if (owner == null) return _copy?.clear();
+    unawaited(_showCopy(owner));
+    await reload();
+  }
+
+  /// Until they are loaded, or instead when there is no connection.
+  Future<void> _showCopy(String owner) async {
+    final copy = await _copy?.read(owner);
+    if (copy == null || state.debts != null || owner != _owner) return;
+    emit(state.copyWith(debts: copy.value, updatedAt: copy.at, fromCopy: true));
   }
 
   /// Starts the planner with what the user pays now.
@@ -194,6 +225,8 @@ class DebtPresenter extends Presenter<DebtState> {
     emit(
       DebtState(
         debts: state.debts,
+        updatedAt: state.updatedAt,
+        fromCopy: state.fromCopy,
         openDebtId: id,
         extra: state.extra,
         moveFinished: state.moveFinished,
@@ -221,11 +254,22 @@ class DebtPresenter extends Presenter<DebtState> {
           ? null
           : await _repository.loadPayments(open.id);
       if (request != _request) return;
-      final ended = _mayEnd ? _justEnded(state.unpaid, debts) : const <Debt>[];
+      // A copy may be from before a debt ended, which is old news by now.
+      final ended = _mayEnd && !state.fromCopy
+          ? _justEnded(state.unpaid, debts)
+          : const <Debt>[];
       _mayEnd = false;
+      final now = _now();
       emit(
-        state.copyWith(debts: debts, payments: () => payments, loading: false),
+        state.copyWith(
+          debts: debts,
+          updatedAt: now,
+          fromCopy: false,
+          payments: () => payments,
+          loading: false,
+        ),
       );
+      unawaited(_copy?.write(_owner!, Loaded(debts, now)));
       for (final debt in ended) {
         effect(DebtPaidOff(debt.id));
       }
@@ -384,8 +428,9 @@ class DebtPresenter extends Presenter<DebtState> {
     bool mayEnd = false,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
-    if (invalid != null) {
-      emit(state.copyWith(error: () => invalid));
+    final refused = state.fromCopy ? viewOnlyMessage : invalid;
+    if (refused != null) {
+      emit(state.copyWith(error: () => refused));
       return false;
     }
     final generation = _generation;

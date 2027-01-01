@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/core/presentation/presenter.dart';
 import 'package:pratical/features/bills/model/bill.dart';
 import 'package:pratical/features/bills/presenter/bill_presenter.dart';
 
+import '../../../support/fake_device.dart';
 import '../../../support/fake_bill_repository.dart';
 import '../../../support/fake_transaction_repository.dart';
 
@@ -162,5 +164,59 @@ void main() {
     expect(await paying, isFalse);
     expect(presenter.state.bills, isNull);
     expect(effects, isEmpty);
+  });
+
+  test('a copy can be seen, but not changed, until they load', () async {
+    final at = DateTime(2026, 12, 20, 9, 5), now = DateTime(2026, 12, 24);
+    final copy = FakeSavedCopy<Loaded<List<Bill>>>();
+    void keep() => copy
+      ..owner = 'a'
+      ..value = Loaded([
+        Bill(
+          id: 'old',
+          name: 'Old',
+          categoryId: 'bills',
+          amount: 1,
+          repeat: BillRepeat.monthly,
+          dueDate: due,
+        ),
+      ], at);
+    keep();
+    final offline = BillPresenter(repository, now: () => now, copy: copy);
+    addTearDown(offline.dispose);
+    repository.loadError = const OfflineFailure();
+    await offline.setAccount('a');
+    await pumpEventQueue();
+    expect(offline.state.bills!.single.id, 'old');
+    expect((offline.state.stale, offline.state.updatedAt), (true, at));
+    expect(await offline.delete('old'), isFalse);
+    expect(offline.state.error, viewOnlyMessage);
+    expect(repository.changes, isEmpty);
+    await offline.openBill('old');
+    expect((offline.state.fromCopy, offline.state.updatedAt), (true, at));
+
+    repository.loadError = null;
+    await offline.reload();
+    expect(offline.state.bills!.single.id, isNot('old'));
+    expect((offline.state.stale, offline.state.updatedAt), (false, now));
+    expect(copy.value!.value.single.id, offline.state.bills!.single.id);
+    expect(copy.value!.at, now);
+
+    repository.loadError = const OfflineFailure();
+    await offline.setAccount('other');
+    await pumpEventQueue();
+    expect(offline.state.bills, isNull);
+    await offline.setAccount(null);
+    expect(copy.value, isNull);
+
+    // A copy that is read late does not replace what loaded.
+    keep();
+    repository.loadError = null;
+    final slow = copy.gate = Completer();
+    await offline.setAccount('a');
+    slow.complete();
+    await pumpEventQueue();
+    expect(offline.state.fromCopy, isFalse);
+    expect(offline.state.bills!.single.id, isNot('old'));
   });
 }

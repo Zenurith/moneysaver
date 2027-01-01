@@ -8,6 +8,7 @@ import '../features/savings/model/savings_goal.dart';
 import '../features/savings/presenter/savings_presenter.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/goal_progress.dart';
+import '../widgets/updated_line.dart';
 import 'goal_editor.dart';
 import 'goal_screen.dart';
 
@@ -33,7 +34,7 @@ class SavingsScreen extends StatelessWidget {
     presenter: _presenter,
     builder: (context, state) => Scaffold(
       appBar: AppBar(title: const Text('Savings goals')),
-      floatingActionButton: state.goals == null
+      floatingActionButton: state.goals == null || state.fromCopy
           ? null
           : FloatingActionButton.extended(
               onPressed: () => showGoalEditor(context, presenters),
@@ -65,6 +66,8 @@ class SavingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    if (state.updatedAt case final at? when state.stale)
+      UpdatedLine(at: at, today: _presenter.today),
     if (state.goals case final goals?) ...[
       if (goals.isEmpty)
         const EmptyState(

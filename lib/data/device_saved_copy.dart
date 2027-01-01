@@ -4,11 +4,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../core/model/saved_copy.dart';
 import '../features/auth/model/account.dart';
+import '../features/bills/model/bill.dart';
 import '../features/budgets/model/budget.dart';
 import '../features/categories/model/category.dart';
+import '../features/debts/model/debt.dart';
 import '../features/money_accounts/model/money_account.dart';
 import '../features/overview/model/month_summary.dart';
+import '../features/savings/model/savings_goal.dart';
 import '../features/transactions/model/transaction.dart';
+import '../features/wishlist/model/wish.dart';
 import '../models/category_total.dart';
 import '../models/finance.dart';
 import 'transaction_json.dart';
@@ -227,6 +231,161 @@ DeviceSavedCopy<Loaded<SavedBudgets>> savedBudgetsCopy(
     ],
   ),
 );
+
+DeviceSavedCopy<Loaded<List<Bill>>> savedBillsCopy(
+  FlutterSecureStorage storage,
+) => _loadedCopy(
+  storage,
+  'copy_bills',
+  (bills) => [
+    for (final bill in bills)
+      {
+        'id': bill.id,
+        'name': bill.name,
+        'category_id': bill.categoryId,
+        'amount': bill.amount,
+        'repeat': bill.repeat.name,
+        'due_date': _dayToJson(bill.dueDate),
+        'added_at': bill.addedAt?.toIso8601String(),
+      },
+  ],
+  (json) => [
+    for (final row in json as List)
+      Bill(
+        id: row['id'] as String,
+        name: row['name'] as String,
+        categoryId: row['category_id'] as String,
+        amount: row['amount'] as int,
+        repeat: BillRepeat.values.byName(row['repeat'] as String),
+        dueDate: _dateFromJson(row['due_date']),
+        addedAt: _dateFromJson(row['added_at']),
+      ),
+  ],
+);
+
+DeviceSavedCopy<Loaded<List<SavingsGoal>>> savedGoalsCopy(
+  FlutterSecureStorage storage,
+) => _loadedCopy(
+  storage,
+  'copy_goals',
+  (goals) => [
+    for (final goal in goals)
+      {
+        'id': goal.id,
+        'name': goal.name,
+        'target': goal.target,
+        'saved': goal.saved,
+        'target_date': _dayToJson(goal.targetDate),
+        'wish_id': goal.wishId,
+      },
+  ],
+  (json) => [
+    for (final row in json as List)
+      SavingsGoal(
+        id: row['id'] as String,
+        name: row['name'] as String,
+        target: row['target'] as int,
+        saved: row['saved'] as int,
+        targetDate: _dateFromJson(row['target_date']),
+        wishId: row['wish_id'] as String?,
+      ),
+  ],
+);
+
+DeviceSavedCopy<Loaded<List<Debt>>> savedDebtsCopy(
+  FlutterSecureStorage storage,
+) => _loadedCopy(
+  storage,
+  'copy_debts',
+  (debts) => [
+    for (final debt in debts)
+      {
+        'id': debt.id,
+        'name': debt.name,
+        'kind': debt.kind.name,
+        'owed': debt.owed,
+        'interest': debt.interest,
+        'entered_owed': debt.enteredOwed,
+        'entered_at': debt.enteredAt.toIso8601String(),
+        'entered_on': _dayToJson(debt.enteredOn),
+        'started_owed': debt.startedOwed,
+        'paid': debt.paid,
+        'rate': debt.rate,
+        'monthly_payment': debt.monthlyPayment,
+        'bill_id': debt.billId,
+      },
+  ],
+  (json) => [
+    for (final row in json as List)
+      Debt(
+        id: row['id'] as String,
+        name: row['name'] as String,
+        kind: DebtKind.values.byName(row['kind'] as String),
+        owed: row['owed'] as int,
+        interest: row['interest'] as int,
+        enteredOwed: row['entered_owed'] as int,
+        enteredAt: DateTime.parse(row['entered_at'] as String),
+        enteredOn: DateTime.parse(row['entered_on'] as String),
+        startedOwed: row['started_owed'] as int,
+        paid: row['paid'] as int,
+        rate: row['rate'] as int,
+        monthlyPayment: row['monthly_payment'] as int?,
+        billId: row['bill_id'] as String?,
+      ),
+  ],
+);
+
+DeviceSavedCopy<Loaded<List<Wish>>> savedWishesCopy(
+  FlutterSecureStorage storage,
+) => _loadedCopy(
+  storage,
+  'copy_wishes',
+  (wishes) => [
+    for (final wish in wishes)
+      {
+        'id': wish.id,
+        'name': wish.name,
+        'reason': wish.reason,
+        'price': wish.price,
+        'kind': wish.kind.name,
+        'added_on': _dayToJson(wish.addedOn),
+        'wait_days': wish.waitDays,
+        'status': wish.status.name,
+        'mood': wish.mood?.name,
+        'bought_on': _dayToJson(wish.boughtOn),
+        'paid': wish.paid,
+        'worth': wish.worth?.name,
+      },
+  ],
+  (json) => [
+    for (final row in json as List)
+      Wish(
+        id: row['id'] as String,
+        name: row['name'] as String,
+        reason: row['reason'] as String,
+        price: row['price'] as int,
+        kind: WishKind.values.byName(row['kind'] as String),
+        addedOn: DateTime.parse(row['added_on'] as String),
+        waitDays: row['wait_days'] as int,
+        status: WishStatus.values.byName(row['status'] as String),
+        mood: switch (row['mood']) {
+          final String name => WishMood.values.byName(name),
+          _ => null,
+        },
+        boughtOn: _dateFromJson(row['bought_on']),
+        paid: row['paid'] as int?,
+        worth: switch (row['worth']) {
+          final String name => WishWorth.values.byName(name),
+          _ => null,
+        },
+      ),
+  ],
+);
+
+String? _dayToJson(DateTime? day) => day == null ? null : dateOf(day);
+
+DateTime? _dateFromJson(dynamic json) =>
+    json == null ? null : DateTime.parse(json as String);
 
 DeviceSavedCopy<List<Transaction>> savedRecentTransactionsCopy(
   FlutterSecureStorage storage,

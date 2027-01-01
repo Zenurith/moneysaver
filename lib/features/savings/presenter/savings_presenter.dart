@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/model/app_failure.dart';
+import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../../models/ids.dart';
@@ -10,6 +12,12 @@ class SavingsState {
   /// Null until loaded.
   final List<SavingsGoal>? goals;
 
+  /// When [goals] were loaded.
+  final DateTime? updatedAt;
+
+  /// Whether [goals] are the copy kept on this device, which can be old.
+  final bool fromCopy;
+
   /// The goal on show, with its entries once they have loaded.
   final String? openGoalId;
   final List<SavingsEntry>? entries;
@@ -19,6 +27,8 @@ class SavingsState {
   final String? loadError, error;
   SavingsState({
     List<SavingsGoal>? goals,
+    this.updatedAt,
+    this.fromCopy = false,
     this.openGoalId,
     List<SavingsEntry>? entries,
     this.loading = false,
@@ -37,8 +47,13 @@ class SavingsState {
 
   int get totalSaved => (goals ?? const []).fold(0, (sum, g) => sum + g.saved);
 
+  /// Whether to say when they were loaded, because newer ones did not load.
+  bool get stale => goals != null && (fromCopy || loadError != null);
+
   SavingsState copyWith({
     List<SavingsGoal>? goals,
+    DateTime? updatedAt,
+    bool? fromCopy,
     List<SavingsEntry>? entries,
     bool? loading,
     bool? saving,
@@ -46,6 +61,8 @@ class SavingsState {
     String? Function()? error,
   }) => SavingsState(
     goals: goals ?? this.goals,
+    updatedAt: updatedAt ?? this.updatedAt,
+    fromCopy: fromCopy ?? this.fromCopy,
     openGoalId: openGoalId,
     entries: entries ?? this.entries,
     loading: loading ?? this.loading,
@@ -58,6 +75,7 @@ class SavingsState {
 class SavingsPresenter extends Presenter<SavingsState> {
   final SavingsRepository _repository;
   final DateTime Function() _now;
+  final SavedCopy<Loaded<List<SavingsGoal>>>? _copy;
   String? _owner;
 
   /// Changes with the account; [_request] also changes with every load.
@@ -68,7 +86,7 @@ class SavingsPresenter extends Presenter<SavingsState> {
   /// after it can tell, because another device may have changed the amount.
   String? _mayBeReached;
 
-  SavingsPresenter(this._repository, {DateTime Function()? now})
+  SavingsPresenter(this._repository, {DateTime Function()? now, this._copy})
     : _now = now ?? DateTime.now,
       super(SavingsState());
 
@@ -85,14 +103,29 @@ class SavingsPresenter extends Presenter<SavingsState> {
     _newId = newUuid();
     _mayBeReached = null;
     emit(SavingsState());
-    if (owner != null) await reload();
+    if (owner == null) return _copy?.clear();
+    unawaited(_showCopy(owner));
+    await reload();
+  }
+
+  /// Until they are loaded, or instead when there is no connection.
+  Future<void> _showCopy(String owner) async {
+    final copy = await _copy?.read(owner);
+    if (copy == null || state.goals != null || owner != _owner) return;
+    emit(state.copyWith(goals: copy.value, updatedAt: copy.at, fromCopy: true));
   }
 
   /// Shows one goal and loads its entries.
   Future<void> openGoal(String id) async {
     if (_owner == null || disposed) return;
     emit(
-      SavingsState(goals: state.goals, openGoalId: id, saving: state.saving),
+      SavingsState(
+        goals: state.goals,
+        updatedAt: state.updatedAt,
+        fromCopy: state.fromCopy,
+        openGoalId: id,
+        saving: state.saving,
+      ),
     );
     await reload();
   }
@@ -112,13 +145,17 @@ class SavingsPresenter extends Presenter<SavingsState> {
       await Future.wait([goals, entries]);
       final loadedGoals = await goals, loadedEntries = await entries;
       if (request == _request) {
+        final now = _now();
         emit(
           state.copyWith(
             goals: loadedGoals,
+            updatedAt: now,
+            fromCopy: false,
             entries: loadedEntries,
             loading: false,
           ),
         );
+        unawaited(_copy?.write(_owner!, Loaded(loadedGoals, now)));
         _announceReached();
       }
     } catch (error) {
@@ -207,8 +244,9 @@ class SavingsPresenter extends Presenter<SavingsState> {
     String? invalid,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
-    if (invalid != null) {
-      emit(state.copyWith(error: () => invalid));
+    final refused = state.fromCopy ? viewOnlyMessage : invalid;
+    if (refused != null) {
+      emit(state.copyWith(error: () => refused));
       return false;
     }
     final generation = _generation;

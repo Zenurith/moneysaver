@@ -5,6 +5,7 @@ import '../core/view/app_theme.dart';
 import '../features/bills/model/bill.dart';
 import '../features/bills/presenter/bill_presenter.dart';
 import '../models/finance.dart';
+import 'updated_line.dart';
 
 /// Opens the bills and says what needs paying.
 class BillsCard extends StatelessWidget {
@@ -59,7 +60,15 @@ class BillsCard extends StatelessWidget {
           color: overdue ? Theme.of(context).colorScheme.error : colors.onBills,
         ),
         title: Text('Bills', style: TextStyle(color: colors.onBills)),
-        subtitle: Text(_message, style: TextStyle(color: colors.onBills)),
+        subtitle: Text(
+          withUpdated(
+            context,
+            _message,
+            at: state.stale ? state.updatedAt : null,
+            today: today,
+          ),
+          style: TextStyle(color: colors.onBills),
+        ),
         trailing: Icon(AppIcons.caretRight, color: colors.onBills),
         onTap: onTap,
       ),

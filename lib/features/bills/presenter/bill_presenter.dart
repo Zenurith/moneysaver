@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/model/app_failure.dart';
+import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../../models/ids.dart';
@@ -10,6 +12,12 @@ class BillState {
   /// Null until loaded.
   final List<Bill>? bills;
 
+  /// When [bills] were loaded.
+  final DateTime? updatedAt;
+
+  /// Whether [bills] are the copy kept on this device, which can be old.
+  final bool fromCopy;
+
   /// The bill on show, with its payments once they have loaded.
   final String? openBillId;
   final List<BillPayment>? payments;
@@ -19,6 +27,8 @@ class BillState {
   final String? loadError, error;
   BillState({
     List<Bill>? bills,
+    this.updatedAt,
+    this.fromCopy = false,
     this.openBillId,
     List<BillPayment>? payments,
     this.loading = false,
@@ -30,8 +40,13 @@ class BillState {
 
   Bill? get openBill => bills?.where((b) => b.id == openBillId).firstOrNull;
 
+  /// Whether to say when they were loaded, because newer ones did not load.
+  bool get stale => bills != null && (fromCopy || loadError != null);
+
   BillState copyWith({
     List<Bill>? bills,
+    DateTime? updatedAt,
+    bool? fromCopy,
     List<BillPayment>? payments,
     bool? loading,
     bool? saving,
@@ -39,6 +54,8 @@ class BillState {
     String? Function()? error,
   }) => BillState(
     bills: bills ?? this.bills,
+    updatedAt: updatedAt ?? this.updatedAt,
+    fromCopy: fromCopy ?? this.fromCopy,
     openBillId: openBillId,
     payments: payments ?? this.payments,
     loading: loading ?? this.loading,
@@ -52,13 +69,14 @@ class BillState {
 class BillPresenter extends Presenter<BillState> {
   final BillRepository _repository;
   final DateTime Function() _now;
+  final SavedCopy<Loaded<List<Bill>>>? _copy;
   String? _owner;
 
   /// Changes with the account; [_request] also changes with every load.
   int _generation = 0, _request = 0;
   String _newId = newUuid();
 
-  BillPresenter(this._repository, {DateTime Function()? now})
+  BillPresenter(this._repository, {DateTime Function()? now, this._copy})
     : _now = now ?? DateTime.now,
       super(BillState());
 
@@ -74,13 +92,30 @@ class BillPresenter extends Presenter<BillState> {
     _request++;
     _newId = newUuid();
     emit(BillState());
-    if (owner != null) await reload();
+    if (owner == null) return _copy?.clear();
+    unawaited(_showCopy(owner));
+    await reload();
+  }
+
+  /// Until they are loaded, or instead when there is no connection.
+  Future<void> _showCopy(String owner) async {
+    final copy = await _copy?.read(owner);
+    if (copy == null || state.bills != null || owner != _owner) return;
+    emit(state.copyWith(bills: copy.value, updatedAt: copy.at, fromCopy: true));
   }
 
   /// Shows one bill and loads its payments.
   Future<void> openBill(String id) async {
     if (_owner == null || disposed) return;
-    emit(BillState(bills: state.bills, openBillId: id, saving: state.saving));
+    emit(
+      BillState(
+        bills: state.bills,
+        updatedAt: state.updatedAt,
+        fromCopy: state.fromCopy,
+        openBillId: id,
+        saving: state.saving,
+      ),
+    );
     await reload();
   }
 
@@ -99,13 +134,17 @@ class BillPresenter extends Presenter<BillState> {
       await Future.wait([bills, payments]);
       final loadedBills = await bills, loadedPayments = await payments;
       if (request == _request) {
+        final now = _now();
         emit(
           state.copyWith(
             bills: loadedBills,
+            updatedAt: now,
+            fromCopy: false,
             payments: loadedPayments,
             loading: false,
           ),
         );
+        unawaited(_copy?.write(_owner!, Loaded(loadedBills, now)));
       }
     } catch (error) {
       if (request == _request) {
@@ -185,8 +224,9 @@ class BillPresenter extends Presenter<BillState> {
     bool transactionsChanged = false,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
-    if (invalid != null) {
-      emit(state.copyWith(error: () => invalid));
+    final refused = state.fromCopy ? viewOnlyMessage : invalid;
+    if (refused != null) {
+      emit(state.copyWith(error: () => refused));
       return false;
     }
     final generation = _generation;

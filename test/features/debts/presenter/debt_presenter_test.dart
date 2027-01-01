@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/core/presentation/presenter.dart';
 import 'package:pratical/features/debts/model/debt.dart';
 import 'package:pratical/features/debts/presenter/debt_presenter.dart';
 import 'package:pratical/models/finance.dart';
 
+import '../../../support/fake_device.dart';
 import '../../../support/fake_bill_repository.dart';
 import '../../../support/fake_debt_repository.dart';
 import '../../../support/fake_report_repository.dart';
@@ -368,5 +370,104 @@ void main() {
       await presenter.reload();
       expect(ended, isEmpty);
     });
+  });
+
+  test('a copy can be seen, but not changed, until they load', () async {
+    final at = DateTime(2026, 12, 20, 9, 5), now = DateTime(2026, 12, 24);
+    final copy = FakeSavedCopy<Loaded<List<Debt>>>();
+    void keep() => copy
+      ..owner = 'a'
+      ..value = Loaded([
+        Debt(
+          id: 'old',
+          name: 'Old',
+          kind: DebtKind.person,
+          owed: 5,
+          enteredOwed: 5,
+          enteredAt: at,
+          enteredOn: at,
+          startedOwed: 5,
+          rate: 0,
+          monthlyPayment: null,
+        ),
+      ], at);
+    keep();
+    final offline = DebtPresenter(
+      repository,
+      reports,
+      now: () => now,
+      copy: copy,
+    );
+    addTearDown(offline.dispose);
+    repository.put('car');
+    repository.loadError = const OfflineFailure();
+    await offline.setAccount('a');
+    await pumpEventQueue();
+    expect(offline.state.debts!.single.id, 'old');
+    expect((offline.state.stale, offline.state.updatedAt), (true, at));
+    expect(await offline.delete('old'), isFalse);
+    expect(offline.state.error, viewOnlyMessage);
+    expect(repository.changes, isEmpty);
+    await offline.openDebt('old');
+    expect((offline.state.fromCopy, offline.state.updatedAt), (true, at));
+
+    repository.loadError = null;
+    await offline.reload();
+    expect(offline.state.debts!.single.id, isNot('old'));
+    expect((offline.state.stale, offline.state.updatedAt), (false, now));
+    expect(copy.value!.value.single.id, offline.state.debts!.single.id);
+    expect(copy.value!.at, now);
+
+    repository.loadError = const OfflineFailure();
+    await offline.setAccount('other');
+    await pumpEventQueue();
+    expect(offline.state.debts, isNull);
+    await offline.setAccount(null);
+    expect(copy.value, isNull);
+
+    // A copy that is read late does not replace what loaded.
+    keep();
+    repository.loadError = null;
+    final slow = copy.gate = Completer();
+    await offline.setAccount('a');
+    slow.complete();
+    await pumpEventQueue();
+    expect(offline.state.fromCopy, isFalse);
+    expect(offline.state.debts!.single.id, isNot('old'));
+  });
+
+  test('a debt that ended since the copy is not announced', () async {
+    final at = DateTime(2026, 12, 20);
+    final copy = FakeSavedCopy<Loaded<List<Debt>>>()
+      ..owner = 'a'
+      ..value = Loaded([
+        Debt(
+          id: 'car',
+          name: 'car',
+          kind: DebtKind.instalments,
+          owed: 500,
+          enteredOwed: 500,
+          enteredAt: at,
+          enteredOn: at,
+          startedOwed: 500,
+          rate: 0,
+          monthlyPayment: 100,
+        ),
+      ], at);
+    final offline = DebtPresenter(repository, reports, copy: copy);
+    addTearDown(offline.dispose);
+    final effects = <PresentationEffect>[];
+    offline.effects.listen(effects.add);
+    repository
+      ..put('car', owed: 500)
+      ..loadError = const OfflineFailure();
+    await offline.setAccount('a');
+    await pumpEventQueue();
+    await repository.setOwed('car', 0, today: DateTime(2026, 12, 25));
+    repository.loadError = null;
+    await offline.reload(afterPayment: true);
+    expect(offline.state.debts!.single.paidOff, isTrue);
+    expect(offline.state.debts!.single.startedOwed, 500);
+    expect(effects, isEmpty);
   });
 }
