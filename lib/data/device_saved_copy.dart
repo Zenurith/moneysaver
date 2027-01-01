@@ -6,7 +6,9 @@ import '../core/model/saved_copy.dart';
 import '../features/auth/model/account.dart';
 import '../features/categories/model/category.dart';
 import '../features/money_accounts/model/money_account.dart';
+import '../features/overview/model/month_summary.dart';
 import '../features/transactions/model/transaction.dart';
+import '../models/category_total.dart';
 import '../models/finance.dart';
 import 'transaction_json.dart';
 
@@ -94,9 +96,28 @@ DeviceSavedCopy<List<Category>> savedCategoriesCopy(
   ],
 );
 
-DeviceSavedCopy<List<MoneyAccount>> savedMoneyAccountsCopy(
+/// Also keeps when the value was loaded.
+DeviceSavedCopy<Loaded<T>> _loadedCopy<T>(
   FlutterSecureStorage storage,
+  String key,
+  Object? Function(T value) encode,
+  T Function(dynamic json) decode,
 ) => DeviceSavedCopy(
+  storage,
+  key,
+  (loaded) => {
+    'at': loaded.at.toUtc().toIso8601String(),
+    'value': encode(loaded.value),
+  },
+  (json) => Loaded(
+    decode(json['value']),
+    DateTime.parse(json['at'] as String).toLocal(),
+  ),
+);
+
+DeviceSavedCopy<Loaded<List<MoneyAccount>>> savedMoneyAccountsCopy(
+  FlutterSecureStorage storage,
+) => _loadedCopy(
   storage,
   'copy_money_accounts',
   (accounts) => [
@@ -121,29 +142,66 @@ DeviceSavedCopy<List<MoneyAccount>> savedMoneyAccountsCopy(
   ],
 );
 
+DeviceSavedCopy<Loaded<SavedMonth>> savedOverviewCopy(
+  FlutterSecureStorage storage,
+) => _loadedCopy(
+  storage,
+  'copy_overview',
+  (saved) => {
+    'month': dateOf(saved.month),
+    'totals': [
+      for (final total in saved.summary.totals)
+        {
+          'type': total.type.name,
+          'category_id': total.categoryId,
+          'amount': total.amount,
+        },
+    ],
+    'recent': _transactionsToJson(saved.summary.recent),
+  },
+  (json) => (
+    month: DateTime.parse(json['month'] as String),
+    summary: MonthSummary(
+      totals: [
+        for (final row in json['totals'] as List)
+          CategoryTotal(
+            type: EntryType.values.byName(row['type'] as String),
+            categoryId: row['category_id'] as String,
+            amount: row['amount'] as int,
+          ),
+      ],
+      recent: _transactionsFromJson(json['recent']),
+    ),
+  ),
+);
+
 DeviceSavedCopy<List<Transaction>> savedRecentTransactionsCopy(
   FlutterSecureStorage storage,
 ) => DeviceSavedCopy(
   storage,
   'copy_recent_transactions',
-  (transactions) => [
-    for (final item in transactions)
-      {
-        'id': item.id,
-        ...draftToJson(
-          TransactionDraft(
-            type: item.type,
-            categoryId: item.categoryId,
-            amount: item.amount,
-            date: item.date,
-            note: item.note,
-            moneyAccountId: item.moneyAccountId,
-          ),
-        ),
-      },
-  ],
-  (json) => [
-    for (final row in json as List)
-      draftFromJson(row as Map<String, dynamic>).withId(row['id'] as String),
-  ],
+  _transactionsToJson,
+  _transactionsFromJson,
 );
+
+List<Object?> _transactionsToJson(List<Transaction> transactions) => [
+  for (final item in transactions)
+    {
+      'id': item.id,
+      ...draftToJson(
+        TransactionDraft(
+          type: item.type,
+          categoryId: item.categoryId,
+          amount: item.amount,
+          date: item.date,
+          note: item.note,
+          moneyAccountId: item.moneyAccountId,
+        ),
+      ),
+    },
+];
+
+List<Transaction> _transactionsFromJson(dynamic json) => [
+  for (final row in json as List)
+    draftFromJson(row as Map<String, dynamic>).withId(row['id'] as String),
+];

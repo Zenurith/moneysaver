@@ -31,6 +31,7 @@ import '../../features/money_accounts/model/money_account.dart';
 import '../../features/money_accounts/model/money_account_repository.dart';
 import '../../features/money_accounts/presenter/account_history_presenter.dart';
 import '../../features/money_accounts/presenter/money_account_presenter.dart';
+import '../../features/overview/model/month_summary.dart';
 import '../../features/overview/model/overview_repository.dart';
 import '../../features/overview/presenter/overview_presenter.dart';
 import '../../features/reminders/model/reminder_repository.dart';
@@ -116,7 +117,8 @@ class AppPresenters {
     required AdviceConsentRepository wishChatConsentRepository,
     required WaitingTransactionRepository waitingTransactionRepository,
     required SavedCopy<List<Category>> categoriesCopy,
-    required SavedCopy<List<MoneyAccount>> moneyAccountsCopy,
+    required SavedCopy<Loaded<List<MoneyAccount>>> moneyAccountsCopy,
+    required SavedCopy<Loaded<SavedMonth>> overviewCopy,
     required SavedCopy<List<Transaction>> recentTransactionsCopy,
     DateTime Function()? now,
   }) : appearance = AppearancePresenter(appearanceRepository),
@@ -139,7 +141,11 @@ class AppPresenters {
          copy: moneyAccountsCopy,
        ),
        accountHistory = AccountHistoryPresenter(moneyAccountRepository),
-       overview = OverviewPresenter(overviewRepository, now: now),
+       overview = OverviewPresenter(
+         overviewRepository,
+         now: now,
+         copy: overviewCopy,
+       ),
        budgets = BudgetPresenter(budgetRepository, now: now),
        budgetAlerts = BudgetAlertPresenter(
          budgetRepository,
@@ -413,6 +419,8 @@ class AppPresenters {
     final filter = transactions.state.filter;
     final accounts = moneyAccounts.state.accounts;
     if (accounts != null &&
+        // An old copy may not have an account added since.
+        !moneyAccounts.state.fromCopy &&
         filter.moneyAccountId != null &&
         !accounts.any((account) => account.id == filter.moneyAccountId)) {
       transactions.setFilter(filter.copyWith(moneyAccountId: () => null));

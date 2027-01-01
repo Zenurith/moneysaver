@@ -19,6 +19,7 @@ import '../widgets/savings_card.dart';
 import '../widgets/section_card.dart';
 import '../widgets/spending_bars.dart';
 import '../widgets/transaction_tile.dart';
+import '../widgets/updated_line.dart';
 import '../widgets/waiting_notice.dart';
 import '../widgets/wishlist_card.dart';
 import 'affordability_screen.dart';
@@ -111,12 +112,17 @@ class OverviewTab extends StatelessWidget {
             ],
           ),
         ),
+      if (state.updatedAt case final at? when state.stale && !state.outdated)
+        UpdatedLine(at: at, today: presenters.overview.today),
       if (summary == null) ...[
         if (state.loading)
           const Padding(
             padding: EdgeInsets.all(32),
             child: Center(child: CircularProgressIndicator()),
-          ),
+          )
+        // What they open may have been saved, even if this month was not.
+        else if (state.error != null)
+          _shortcuts(context),
       ] else if (summary.isEmpty) ...[
         _figures(
           context,
@@ -184,11 +190,13 @@ class OverviewTab extends StatelessWidget {
                       category: categories[transaction.categoryId],
                       currency: _currency,
                       showDate: true,
-                      onTap: () => showTransactionEditor(
-                        context,
-                        presenters,
-                        transaction,
-                      ),
+                      onTap: state.fromCopy
+                          ? null
+                          : () => showTransactionEditor(
+                              context,
+                              presenters,
+                              transaction,
+                            ),
                     ),
                 ],
               ),
@@ -233,6 +241,7 @@ class OverviewTab extends StatelessWidget {
     builder: (context, state) => MoneyAccountsCard(
       state: state,
       currency: _currency,
+      today: presenters.moneyAccounts.today,
       onTap: () {
         if (state.loadError != null) presenters.moneyAccounts.reload();
         Navigator.push(

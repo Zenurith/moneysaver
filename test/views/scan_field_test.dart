@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 
 import '../support/fake_auth_repository.dart';
@@ -124,9 +125,9 @@ void main() {
       transactions: repository,
       moneyAccounts: accounts,
       pictures: pictures,
-      moneyAccountsCopy: FakeSavedCopy<List<MoneyAccount>>()
+      moneyAccountsCopy: FakeSavedCopy<Loaded<List<MoneyAccount>>>()
         ..owner = testAccount.id
-        ..value = [
+        ..value = Loaded([
           for (final (id, name) in [('bank', 'Bank'), ('tng', "Touch 'n Go")])
             MoneyAccount(
               id: id,
@@ -135,7 +136,7 @@ void main() {
               opening: 0,
               balance: 0,
             ),
-        ],
+        ], DateTime(2026, 12, 23, 9, 5)),
     );
     await tapOn(tester, find.text('Transactions'));
     await tapOn(tester, find.text('Add transaction'));

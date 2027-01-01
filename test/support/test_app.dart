@@ -3,9 +3,11 @@ import 'dart:ui' show GestureSettings;
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/core/presentation/app_presenters.dart';
 import 'package:pratical/features/categories/model/category.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
+import 'package:pratical/features/overview/model/month_summary.dart';
 import 'package:pratical/features/scan/model/picture_text.dart';
 import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/main.dart';
@@ -58,7 +60,8 @@ Future<void> openTestApp(
   FakeAdviceConsentRepository? chatConsent,
   FakeWaitingTransactionRepository? waiting,
   FakeSavedCopy<List<Category>>? categoriesCopy,
-  FakeSavedCopy<List<MoneyAccount>>? moneyAccountsCopy,
+  FakeSavedCopy<Loaded<List<MoneyAccount>>>? moneyAccountsCopy,
+  FakeSavedCopy<Loaded<SavedMonth>>? overviewCopy,
   FakeSavedCopy<List<Transaction>>? recentCopy,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
@@ -117,6 +120,7 @@ Future<void> openTestApp(
             waiting ?? FakeWaitingTransactionRepository(),
         categoriesCopy: categoriesCopy ?? FakeSavedCopy(),
         moneyAccountsCopy: moneyAccountsCopy ?? FakeSavedCopy(),
+        overviewCopy: overviewCopy ?? FakeSavedCopy(),
         recentTransactionsCopy: recentCopy ?? FakeSavedCopy(),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),

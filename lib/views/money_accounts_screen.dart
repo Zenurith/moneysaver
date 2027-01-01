@@ -11,6 +11,7 @@ import '../models/finance.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/money_account_choice.dart';
 import '../widgets/ruled_card.dart';
+import '../widgets/updated_line.dart';
 import '../widgets/waiting_notice.dart';
 import 'cash_forecast_screen.dart';
 import 'money_account_editor.dart';
@@ -31,7 +32,7 @@ class MoneyAccountsScreen extends StatelessWidget {
     presenter: _presenter,
     builder: (context, state) => Scaffold(
       appBar: AppBar(title: const Text('Money accounts')),
-      floatingActionButton: state.accounts == null
+      floatingActionButton: state.accounts == null || state.fromCopy
           ? null
           : FloatingActionButton.extended(
               onPressed: () => showMoneyAccountEditor(context, presenters),
@@ -64,6 +65,8 @@ class MoneyAccountsScreen extends StatelessWidget {
           ),
         ],
       ),
+    if (state.updatedAt case final at? when state.stale)
+      UpdatedLine(at: at, today: _presenter.today),
     if (state.accounts case final accounts?)
       if (accounts.isEmpty)
         const EmptyState(
@@ -85,7 +88,7 @@ class MoneyAccountsScreen extends StatelessWidget {
             for (final account in accounts) _account(context, account),
           ],
         ),
-        if (accounts.length > 1) ...[
+        if (accounts.length > 1 && !state.fromCopy) ...[
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () => showMoneyTransferEditor(context, presenters),

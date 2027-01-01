@@ -11,7 +11,9 @@ class TransactionTile extends StatelessWidget {
   final Category? category;
   final String currency;
   final bool showDate;
-  final VoidCallback onTap;
+
+  /// Null when it cannot be changed now.
+  final VoidCallback? onTap;
   const TransactionTile({
     super.key,
     required this.transaction,

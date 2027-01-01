@@ -2,8 +2,12 @@ import '../../../models/category_total.dart';
 import '../../../models/finance.dart';
 import '../../transactions/model/transaction.dart';
 
+/// A summary with the month it is about, as kept on this device.
+typedef SavedMonth = ({DateTime month, MonthSummary summary});
+
 class MonthSummary {
   final int income, spending;
+  final List<CategoryTotal> totals;
 
   /// Expense totals, largest first.
   final List<CategoryTotal> spendingByCategory;
@@ -14,7 +18,8 @@ class MonthSummary {
   MonthSummary({
     required List<CategoryTotal> totals,
     required List<Transaction> recent,
-  }) : income = _sum(totals, EntryType.income),
+  }) : totals = List.unmodifiable(totals),
+       income = _sum(totals, EntryType.income),
        spending = _sum(totals, EntryType.expense),
        spendingByCategory = List.unmodifiable(
          totals.where((t) => t.type == EntryType.expense).toList()

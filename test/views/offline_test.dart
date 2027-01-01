@@ -3,16 +3,20 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/features/categories/model/category.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
+import 'package:pratical/features/overview/model/month_summary.dart';
 import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/features/transactions/model/waiting_transaction.dart';
+import 'package:pratical/models/category_total.dart';
 import 'package:pratical/models/finance.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_category_repository.dart';
 import '../support/fake_device.dart';
 import '../support/fake_money_account_repository.dart';
+import '../support/fake_overview_repository.dart';
 import '../support/fake_transaction_repository.dart';
 import '../support/test_app.dart';
 
@@ -120,9 +124,9 @@ void main() {
       categoriesCopy: FakeSavedCopy<List<Category>>()
         ..owner = testAccount.id
         ..value = remote,
-      moneyAccountsCopy: FakeSavedCopy<List<MoneyAccount>>()
+      moneyAccountsCopy: FakeSavedCopy<Loaded<List<MoneyAccount>>>()
         ..owner = testAccount.id
-        ..value = const [
+        ..value = Loaded(const [
           MoneyAccount(
             id: 'cash',
             name: 'Cash',
@@ -130,7 +134,7 @@ void main() {
             opening: 0,
             balance: 0,
           ),
-        ],
+        ], DateTime(2026, 12, 23, 9, 5)),
       recentCopy: FakeSavedCopy<List<Transaction>>()
         ..owner = testAccount.id
         ..value = [testTransaction('1', note: 'Zus', categoryId: 'bills')],
@@ -233,5 +237,132 @@ void main() {
     await tester.pumpAndSettle();
     await scrollTo(tester, find.textContaining('Needs attention'));
     expect(tester.takeException(), isNull);
+  });
+
+  group('saved data', () {
+    late FakeOverviewRepository overview;
+    late FakeMoneyAccountRepository accounts;
+    Future<void> openSaved(
+      WidgetTester tester, {
+      DateTime? month,
+      Size size = const Size(360, 2000),
+    }) {
+      auth
+        ..onDevice = testAccount
+        ..error = _down;
+      server
+        ..put(testTransaction('1', note: 'Groceries', amount: 300))
+        ..loadError = _down;
+      overview = FakeOverviewRepository(server)..error = _down;
+      accounts = FakeMoneyAccountRepository(server)
+        ..put('bank')
+        ..put('cash')
+        ..loadError = _down;
+      final saved = MonthSummary(
+        totals: const [
+          CategoryTotal(
+            type: EntryType.expense,
+            categoryId: 'food',
+            amount: 4200,
+          ),
+        ],
+        recent: [testTransaction('old', note: 'Old lunch', amount: 4200)],
+      );
+      return openTestApp(
+        tester,
+        size: size,
+        auth: auth,
+        categories: categories,
+        transactions: server,
+        waiting: waiting,
+        overview: overview,
+        moneyAccounts: accounts,
+        overviewCopy: FakeSavedCopy<Loaded<SavedMonth>>()
+          ..owner = testAccount.id
+          ..value = Loaded((
+            month: month ?? DateTime(2026, 12),
+            summary: saved,
+          ), DateTime(2026, 12, 23, 14, 20)),
+        moneyAccountsCopy: FakeSavedCopy<Loaded<List<MoneyAccount>>>()
+          ..owner = testAccount.id
+          ..value = Loaded(const [
+            MoneyAccount(
+              id: 'bank',
+              name: 'Bank',
+              kind: MoneyAccountKind.bank,
+              opening: 0,
+              balance: 5000,
+            ),
+            MoneyAccount(
+              id: 'cash',
+              name: 'Cash',
+              kind: MoneyAccountKind.cash,
+              opening: 0,
+              balance: 100,
+            ),
+          ], DateTime(2026, 12, 20, 9, 5)),
+      );
+    }
+
+    testWidgets('can be seen but not changed, until connected', (tester) async {
+      await openSaved(tester);
+      expect(find.text('Updated yesterday, 2:20 PM'), findsOneWidget);
+      expect(
+        find.text('RM 51.00 in 2 accounts\nUpdated Sun, 20 Dec 2026, 9:05 AM'),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.textContaining('Old lunch'));
+      expect(find.text('Edit transaction'), findsNothing);
+
+      await tapOn(tester, find.text('Money accounts'));
+      expect(find.text('RM 50.00'), findsOneWidget);
+      expect(find.text('Updated Sun, 20 Dec 2026, 9:05 AM'), findsOneWidget);
+      expect(find.text('Add account'), findsNothing);
+      expect(find.text('Move money'), findsNothing);
+      await tapOn(tester, find.text('Bank'));
+      expect(find.text('RM 50.00'), findsOneWidget);
+      expect(find.text('Correct the balance'), findsNothing);
+      expect(find.byTooltip('Edit account'), findsNothing);
+
+      auth.error = null;
+      server.loadError = null;
+      overview.error = null;
+      accounts.loadError = null;
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.text('Correct the balance'), findsOneWidget);
+      expect(find.textContaining('Updated'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Add account'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Updated'), findsNothing);
+      await tapOn(tester, find.textContaining('Groceries'));
+      expect(find.text('Edit transaction'), findsOneWidget);
+    });
+
+    testWidgets('of another month still leaves the rest reachable', (
+      tester,
+    ) async {
+      await openSaved(tester, month: DateTime(2026, 11));
+      expect(find.textContaining('Old lunch'), findsNothing);
+      expect(find.text('Updated yesterday, 2:20 PM'), findsNothing);
+      await tapOn(tester, find.text('Money accounts'));
+      expect(find.text('RM 50.00'), findsOneWidget);
+    });
+
+    testWidgets('fits a small phone with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSaved(tester, size: const Size(360, 640));
+      expect(tester.takeException(), isNull);
+      await scrollTo(tester, find.text('Money accounts'));
+      await tapOn(tester, find.text('Money accounts'));
+      await scrollTo(tester, find.textContaining('Updated'));
+      expect(tester.takeException(), isNull);
+      await scrollTo(tester, find.text('RM 50.00'));
+      expect(tester.takeException(), isNull);
+    });
   });
 }

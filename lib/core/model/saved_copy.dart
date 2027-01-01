@@ -6,3 +6,10 @@ abstract interface class SavedCopy<T> {
   Future<void> write(String owner, T value);
   Future<void> clear();
 }
+
+/// A value with the time it was loaded, for copies that are shown with it.
+class Loaded<T> {
+  final T value;
+  final DateTime at;
+  const Loaded(this.value, this.at);
+}

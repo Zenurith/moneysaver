@@ -9,10 +9,12 @@ import '../features/categories/model/category.dart';
 import '../features/money_accounts/model/account_record.dart';
 import '../features/money_accounts/model/money_account.dart';
 import '../features/money_accounts/presenter/account_history_presenter.dart';
+import '../features/money_accounts/presenter/money_account_presenter.dart';
 import '../features/transactions/model/transaction.dart';
 import '../models/finance.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/updated_line.dart';
 import 'account_record_sheet.dart';
 import 'money_account_editor.dart';
 import 'money_correction_editor.dart';
@@ -67,7 +69,7 @@ class MoneyAccountScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(account?.name ?? 'Money account'),
           actions: [
-            if (account != null)
+            if (account != null && !state.fromCopy)
               IconButton(
                 tooltip: 'Edit account',
                 onPressed: () => _edit(context, account),
@@ -89,7 +91,7 @@ class MoneyAccountScreen extends StatelessWidget {
                   builder: (context, categories) => PresenterBuilder(
                     presenter: _history,
                     builder: (context, history) =>
-                        _content(context, account, accounts, history, {
+                        _content(context, account, state, history, {
                           for (final category in categories.categories)
                             category.id: category,
                         }),
@@ -103,12 +105,12 @@ class MoneyAccountScreen extends StatelessWidget {
   Widget _content(
     BuildContext context,
     MoneyAccount account,
-    List<MoneyAccount> accounts,
+    MoneyAccountState state,
     AccountHistoryState history,
     Map<String, Category> categories,
   ) {
     final records = history.records ?? const <AccountRecord>[];
-    final names = {for (final other in accounts) other.id: other.name};
+    final names = {for (final other in state.choices) other.id: other.name};
     return RefreshIndicator(
       onRefresh: () async {
         presenters.moneyAccounts.reload();
@@ -119,7 +121,7 @@ class MoneyAccountScreen extends StatelessWidget {
         padding: pagePadding(context),
         itemCount: records.length + 2,
         itemBuilder: (context, index) {
-          if (index == 0) return _header(context, account, accounts.length > 1);
+          if (index == 0) return _header(context, account, state);
           if (index == records.length + 1) {
             return _footer(context, account, history);
           }
@@ -139,35 +141,42 @@ class MoneyAccountScreen extends StatelessWidget {
     );
   }
 
-  Widget _header(BuildContext context, MoneyAccount account, bool canMove) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Balance', style: TextStyle(color: context.colors.mutedInk)),
-          Text(
-            _money(account.balance),
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: account.balance < 0 ? context.colors.negative : null,
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (canMove) ...[
-            OutlinedButton.icon(
-              onPressed: () =>
-                  showMoneyTransferEditor(context, presenters, from: account),
-              icon: const Icon(AppIcons.arrowsLeftRight),
-              label: const Text('Move money'),
-            ),
-            const SizedBox(height: 8),
-          ],
+  Widget _header(
+    BuildContext context,
+    MoneyAccount account,
+    MoneyAccountState state,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (state.updatedAt case final at? when state.stale)
+        UpdatedLine(at: at, today: presenters.moneyAccounts.today),
+      Text('Balance', style: TextStyle(color: context.colors.mutedInk)),
+      Text(
+        _money(account.balance),
+        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          color: account.balance < 0 ? context.colors.negative : null,
+        ),
+      ),
+      if (!state.fromCopy) ...[
+        const SizedBox(height: 16),
+        if (state.choices.length > 1) ...[
           OutlinedButton.icon(
             onPressed: () =>
-                showMoneyCorrectionEditor(context, presenters, account),
-            icon: const Icon(AppIcons.slidersHorizontal),
-            label: const Text('Correct the balance'),
+                showMoneyTransferEditor(context, presenters, from: account),
+            icon: const Icon(AppIcons.arrowsLeftRight),
+            label: const Text('Move money'),
           ),
+          const SizedBox(height: 8),
         ],
-      );
+        OutlinedButton.icon(
+          onPressed: () =>
+              showMoneyCorrectionEditor(context, presenters, account),
+          icon: const Icon(AppIcons.slidersHorizontal),
+          label: const Text('Correct the balance'),
+        ),
+      ],
+    ],
+  );
 
   Widget _month(BuildContext context, AccountRecord record) => Padding(
     padding: const EdgeInsets.only(top: 32),

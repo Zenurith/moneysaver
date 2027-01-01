@@ -1,12 +1,15 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/data/device_saved_copy.dart';
 import 'package:pratical/data/device_waiting_transaction_repository.dart';
 import 'package:pratical/features/auth/model/account.dart';
 import 'package:pratical/features/categories/model/category.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
+import 'package:pratical/features/overview/model/month_summary.dart';
 import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/features/transactions/model/waiting_transaction.dart';
+import 'package:pratical/models/category_total.dart';
 import 'package:pratical/models/finance.dart';
 
 void main() {
@@ -57,16 +60,22 @@ void main() {
     );
     expect(category.color, '#112233');
 
-    await savedMoneyAccountsCopy(storage).write('a', const [
-      MoneyAccount(
-        id: 'm',
-        name: 'TNG',
-        kind: MoneyAccountKind.ewallet,
-        opening: 1,
-        balance: -2,
-      ),
-    ]);
-    final account = (await savedMoneyAccountsCopy(storage).read('a'))!.single;
+    final at = DateTime(2026, 12, 24, 15, 30);
+    await savedMoneyAccountsCopy(storage).write(
+      'a',
+      Loaded(const [
+        MoneyAccount(
+          id: 'm',
+          name: 'TNG',
+          kind: MoneyAccountKind.ewallet,
+          opening: 1,
+          balance: -2,
+        ),
+      ], at),
+    );
+    final accounts = (await savedMoneyAccountsCopy(storage).read('a'))!;
+    expect(accounts.at, at);
+    final account = accounts.value.single;
     expect(
       [account.id, account.name, account.kind],
       ['m', 'TNG', MoneyAccountKind.ewallet],
@@ -90,6 +99,42 @@ void main() {
       ['t', EntryType.expense, 'c', 1550, DateTime(2026, 12, 24)],
     );
     expect([item.note, item.moneyAccountId], ['Lunch', 'm']);
+  });
+
+  test('a month comes back with its totals and the time', () async {
+    final at = DateTime(2026, 12, 24, 15, 30);
+    final summary = MonthSummary(
+      totals: const [
+        CategoryTotal(type: EntryType.income, categoryId: 'pay', amount: 900),
+        CategoryTotal(type: EntryType.expense, categoryId: 'c', amount: 250),
+      ],
+      recent: [
+        Transaction(
+          id: 't',
+          type: EntryType.expense,
+          categoryId: 'c',
+          amount: 250,
+          date: DateTime(2026, 12, 24),
+          note: 'Lunch',
+        ),
+      ],
+    );
+    await savedOverviewCopy(storage)
+        .write('a', Loaded((month: DateTime(2026, 12), summary: summary), at));
+    expect(await savedOverviewCopy(storage).read('b'), isNull);
+    final copy = (await savedOverviewCopy(storage).read('a'))!;
+    expect((copy.at, copy.value.month), (at, DateTime(2026, 12)));
+    final read = copy.value.summary;
+    expect((read.income, read.spending, read.left), (900, 250, 650));
+    expect(read.spendingByCategory.single.categoryId, 'c');
+    expect((read.recent.single.id, read.recent.single.note), ('t', 'Lunch'));
+  });
+
+  test('accounts kept without a time count as none', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      'copy_money_accounts': '{"owner":"a","value":[]}',
+    });
+    expect(await savedMoneyAccountsCopy(storage).read('a'), isNull);
   });
 
   test('waiting transactions are kept per user', () async {

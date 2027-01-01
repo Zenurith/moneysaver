@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/data/device_picture_reader.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 
@@ -138,9 +139,9 @@ void main() {
       moneyAccounts: accounts,
       waiting: waiting,
       pictures: DevicePictureReader(pictures),
-      moneyAccountsCopy: FakeSavedCopy<List<MoneyAccount>>()
+      moneyAccountsCopy: FakeSavedCopy<Loaded<List<MoneyAccount>>>()
         ..owner = testAccount.id
-        ..value = remembered,
+        ..value = Loaded(remembered, DateTime(2026, 12, 23, 9, 5)),
     );
     await tapOn(tester, find.text('Transactions'));
     await tapOn(tester, find.text('Add transaction'));

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/features/transactions/model/waiting_transaction.dart';
 
@@ -5,8 +7,16 @@ class FakeSavedCopy<T> implements SavedCopy<T> {
   String? owner;
   T? value;
 
+  /// Makes reading wait.
+  Completer<void>? gate;
+
   @override
-  Future<T?> read(String owner) async => owner == this.owner ? value : null;
+  Future<T?> read(String owner) async {
+    final found = owner == this.owner ? value : null;
+    await gate?.future;
+    return found;
+  }
+
   @override
   Future<void> write(String owner, T value) async {
     this.owner = owner;

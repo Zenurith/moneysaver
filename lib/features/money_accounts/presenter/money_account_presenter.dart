@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../core/model/app_failure.dart';
 import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
@@ -8,19 +9,23 @@ import '../model/money_account.dart';
 import '../model/money_account_repository.dart';
 
 class MoneyAccountState {
-  /// Null until loaded.
+  /// Null until loaded, or read from the copy on this device.
   final List<MoneyAccount>? accounts;
 
-  /// From the last time, for choosing one without a connection. Its balances
-  /// are old, so they are never shown.
-  final List<MoneyAccount> remembered;
+  /// When [accounts] were loaded.
+  final DateTime? updatedAt;
+
+  /// Whether [accounts] are the copy, which can be old. They can be chosen in a
+  /// form, but not changed.
+  final bool fromCopy;
   final bool loading, saving;
 
   /// [loadError] is about loading; [error] is about the last change.
   final String? loadError, error;
   MoneyAccountState({
     List<MoneyAccount>? accounts,
-    this.remembered = const [],
+    this.updatedAt,
+    this.fromCopy = false,
     this.loading = false,
     this.saving = false,
     this.loadError,
@@ -28,20 +33,26 @@ class MoneyAccountState {
   }) : accounts = accounts == null ? null : List.unmodifiable(accounts);
 
   /// The accounts to choose from in a form.
-  List<MoneyAccount> get choices => accounts ?? remembered;
+  List<MoneyAccount> get choices => accounts ?? const [];
+
+  /// Whether to say when the balances were loaded, because newer ones did not
+  /// load.
+  bool get stale => accounts != null && (fromCopy || loadError != null);
 
   int get total => (accounts ?? const []).fold(0, (sum, a) => sum + a.balance);
 
   MoneyAccountState copyWith({
     List<MoneyAccount>? accounts,
-    List<MoneyAccount>? remembered,
+    DateTime? updatedAt,
+    bool? fromCopy,
     bool? loading,
     bool? saving,
     String? Function()? loadError,
     String? Function()? error,
   }) => MoneyAccountState(
     accounts: accounts ?? this.accounts,
-    remembered: remembered ?? this.remembered,
+    updatedAt: updatedAt ?? this.updatedAt,
+    fromCopy: fromCopy ?? this.fromCopy,
     loading: loading ?? this.loading,
     saving: saving ?? this.saving,
     loadError: loadError == null ? this.loadError : loadError(),
@@ -54,7 +65,7 @@ class MoneyAccountState {
 class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
   final MoneyAccountRepository _repository;
   final DateTime Function() _now;
-  final SavedCopy<List<MoneyAccount>>? _copy;
+  final SavedCopy<Loaded<List<MoneyAccount>>>? _copy;
   String? _owner;
 
   /// Changes with the user; [_request] also changes with every load.
@@ -87,9 +98,11 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
   }
 
   Future<void> _showCopy(String owner) async {
-    final accounts = await _copy?.read(owner);
-    if (accounts == null || owner != _owner) return;
-    emit(state.copyWith(remembered: accounts));
+    final copy = await _copy?.read(owner);
+    if (copy == null || state.accounts != null || owner != _owner) return;
+    emit(
+      state.copyWith(accounts: copy.value, updatedAt: copy.at, fromCopy: true),
+    );
   }
 
   Future<void> reload() async {
@@ -99,8 +112,16 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
     try {
       final accounts = await _repository.loadAccounts();
       if (request == _request) {
-        emit(state.copyWith(accounts: accounts, loading: false));
-        unawaited(_copy?.write(_owner!, accounts));
+        final now = _now();
+        emit(
+          state.copyWith(
+            accounts: accounts,
+            updatedAt: now,
+            fromCopy: false,
+            loading: false,
+          ),
+        );
+        unawaited(_copy?.write(_owner!, Loaded(accounts, now)));
       }
     } catch (error) {
       if (request == _request) {
@@ -175,8 +196,9 @@ class MoneyAccountPresenter extends Presenter<MoneyAccountState> {
     bool transactionsChanged = false,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
-    if (invalid != null) {
-      emit(state.copyWith(error: () => invalid));
+    final refused = state.fromCopy ? viewOnlyMessage : invalid;
+    if (refused != null) {
+      emit(state.copyWith(error: () => refused));
       return false;
     }
     final generation = _generation;

@@ -83,6 +83,7 @@ Future<AppPresenters> createPresenters() async {
     ),
     categoriesCopy: savedCategoriesCopy(storage),
     moneyAccountsCopy: savedMoneyAccountsCopy(storage),
+    overviewCopy: savedOverviewCopy(storage),
     recentTransactionsCopy: savedRecentTransactionsCopy(storage),
     wishChatRepository: SupabaseWishChatRepository(supabase.client),
     wishChatConsentRepository: const DeviceAdviceConsentRepository.forChat(

@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/core/presentation/presenter.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 import 'package:pratical/features/money_accounts/presenter/money_account_presenter.dart';
 
+import '../../../support/fake_device.dart';
 import '../../../support/fake_money_account_repository.dart';
 import '../../../support/fake_transaction_repository.dart';
 
@@ -146,5 +148,54 @@ void main() {
     expect(await save, isFalse);
     expect(presenter.state.accounts, isNull);
     expect(presenter.state.saving, isFalse);
+  });
+
+  test('a copy can be seen and chosen from, but not changed', () async {
+    final at = DateTime(2026, 12, 20, 9, 5);
+    final copy = FakeSavedCopy<Loaded<List<MoneyAccount>>>()
+      ..owner = 'user'
+      ..value = Loaded(const [
+        MoneyAccount(
+          id: 'bank',
+          name: 'Bank',
+          kind: MoneyAccountKind.bank,
+          opening: 0,
+          balance: 777,
+        ),
+      ], at);
+    final offline = MoneyAccountPresenter(
+      repository,
+      now: () => today,
+      copy: copy,
+    );
+    addTearDown(offline.dispose);
+    repository.loadError = const OfflineFailure();
+    await offline.setAccount('user');
+    await pumpEventQueue();
+    expect(offline.state.total, 777);
+    expect(offline.state.choices, hasLength(1));
+    expect((offline.state.stale, offline.state.updatedAt), (true, at));
+    expect(await offline.correct('bank', 5), isFalse);
+    expect(await offline.delete('bank'), isFalse);
+    expect(offline.state.error, viewOnlyMessage);
+    expect(repository.changes, isEmpty);
+
+    repository.loadError = null;
+    await offline.reload();
+    expect((offline.state.stale, offline.state.fromCopy), (false, false));
+    expect(offline.state.total, 10000);
+    expect(copy.value!.at, today);
+    expect(await offline.correct('bank', 5), isTrue);
+    await pumpEventQueue();
+
+    // A connection lost later keeps the time of the last load.
+    repository.loadError = const OfflineFailure();
+    await offline.reload();
+    expect((offline.state.stale, offline.state.fromCopy), (true, false));
+    await offline.setAccount('other');
+    await pumpEventQueue();
+    expect(offline.state.accounts, isNull);
+    await offline.setAccount(null);
+    expect(copy.value, isNull);
   });
 }
