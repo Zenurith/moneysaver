@@ -1,8 +1,12 @@
+import 'dart:ui' show GestureSettings;
+
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/presentation/app_presenters.dart';
 import 'package:pratical/features/categories/model/category.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
+import 'package:pratical/features/scan/model/picture_text.dart';
 import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/main.dart';
 
@@ -46,7 +50,7 @@ Future<void> openTestApp(
   FakeReminderRepository? reminders,
   FakeFileSharer? sharer,
   FakeFileOpener? opener,
-  FakePictureReader? pictures,
+  PictureReader? pictures,
   FakeAppearanceRepository? appearance,
   FakeAdviceRepository? advice,
   FakeAdviceConsentRepository? consent,
@@ -61,9 +65,26 @@ Future<void> openTestApp(
   final storedBills = bills ?? FakeBillRepository(stored);
   final storedCategories = categories ?? FakeCategoryRepository();
   final notifications = reminders ?? FakeReminderRepository();
+  // The same clock on every phone. Set before the size, which makes the app read it.
+  tester.platformDispatcher.alwaysUse24HourFormatTestValue = false;
+  addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
+  // On a real phone, its bars and keyboard are measured for its own screen, and
+  // would cover most of this one.
+  tester.view.padding = FakeViewPadding.zero;
+  tester.view.viewPadding = FakeViewPadding.zero;
+  tester.view.viewInsets = FakeViewPadding.zero;
+  // So is how far a finger moves before it drags.
+  tester.view.gestureSettings = const GestureSettings(
+    physicalTouchSlop: kTouchSlop,
+  );
   addTearDown(tester.view.reset);
+  // Tests on a phone start with its real keyboard.
+  if (!tester.testTextInput.isRegistered) {
+    tester.testTextInput.register();
+    addTearDown(tester.testTextInput.unregister);
+  }
   await tester.pumpWidget(
     MoneySaverApp(
       presenters: AppPresenters(

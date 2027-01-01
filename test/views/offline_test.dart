@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
@@ -95,7 +97,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(server.stored, hasLength(1));
-  });
+  }, skip: Platform.isAndroid); // A hidden app draws nothing to wait for.
 
   testWidgets('opens and adds without a connection', (tester) async {
     auth
