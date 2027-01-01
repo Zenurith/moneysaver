@@ -77,6 +77,6 @@ Ideas for after version 1.
   - [x] Part 1: the app opens without a connection, and new transactions wait on the phone, encrypted, until they can be sent. Tried on the phone.
   - [ ] Part 2: see the last loaded data without a connection, with the time it was updated. It can only be viewed, not changed. Not for reports, older months, search, payment histories and the cash forecast.
     - [x] Overview and money accounts
-    - [ ] Transactions and budgets, for the current month
+    - [x] Transactions and budgets, for the current month
     - [ ] Bills, savings, debts and wishlist. Old data must not change reminders, or the checks of linked debts and goals.
     - [ ] Try it on the phone

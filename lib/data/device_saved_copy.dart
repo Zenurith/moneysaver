@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../core/model/saved_copy.dart';
 import '../features/auth/model/account.dart';
+import '../features/budgets/model/budget.dart';
 import '../features/categories/model/category.dart';
 import '../features/money_accounts/model/money_account.dart';
 import '../features/overview/model/month_summary.dart';
@@ -172,6 +173,58 @@ DeviceSavedCopy<Loaded<SavedMonth>> savedOverviewCopy(
       ],
       recent: _transactionsFromJson(json['recent']),
     ),
+  ),
+);
+
+DeviceSavedCopy<Loaded<SavedTransactions>> savedTransactionsCopy(
+  FlutterSecureStorage storage,
+) => _loadedCopy(
+  storage,
+  'copy_transactions',
+  (saved) => {
+    'month': dateOf(saved.month),
+    'items': _transactionsToJson(saved.items),
+    'has_more': saved.hasMore,
+  },
+  (json) => (
+    month: DateTime.parse(json['month'] as String),
+    items: _transactionsFromJson(json['items']),
+    hasMore: json['has_more'] as bool,
+  ),
+);
+
+DeviceSavedCopy<Loaded<SavedBudgets>> savedBudgetsCopy(
+  FlutterSecureStorage storage,
+) => _loadedCopy(
+  storage,
+  'copy_budgets',
+  (saved) => {
+    'month': dateOf(saved.month),
+    'budgets': [
+      for (final BudgetProgress(:budget, :spent) in saved.budgets)
+        {
+          'id': budget.id,
+          'category_id': budget.categoryId,
+          'limit': budget.limit,
+          'alert_threshold': budget.alertThreshold,
+          'spent': spent,
+        },
+    ],
+  },
+  (json) => (
+    month: DateTime.parse(json['month'] as String),
+    budgets: [
+      for (final row in json['budgets'] as List)
+        BudgetProgress(
+          Budget(
+            id: row['id'] as String,
+            categoryId: row['category_id'] as String?,
+            limit: row['limit'] as int,
+            alertThreshold: row['alert_threshold'] as int,
+          ),
+          row['spent'] as int,
+        ),
+    ],
   ),
 );
 

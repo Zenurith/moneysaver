@@ -12,6 +12,7 @@ import '../../features/auth/presenter/auth_presenter.dart';
 import '../../features/bills/model/bill.dart';
 import '../../features/bills/model/bill_repository.dart';
 import '../../features/bills/presenter/bill_presenter.dart';
+import '../../features/budgets/model/budget.dart';
 import '../../features/budgets/model/budget_alert_repository.dart';
 import '../../features/budgets/model/budget_repository.dart';
 import '../../features/budgets/presenter/budget_alert_presenter.dart';
@@ -119,6 +120,8 @@ class AppPresenters {
     required SavedCopy<List<Category>> categoriesCopy,
     required SavedCopy<Loaded<List<MoneyAccount>>> moneyAccountsCopy,
     required SavedCopy<Loaded<SavedMonth>> overviewCopy,
+    required SavedCopy<Loaded<SavedTransactions>> transactionsCopy,
+    required SavedCopy<Loaded<SavedBudgets>> budgetsCopy,
     required SavedCopy<List<Transaction>> recentTransactionsCopy,
     DateTime Function()? now,
   }) : appearance = AppearancePresenter(appearanceRepository),
@@ -146,7 +149,7 @@ class AppPresenters {
          now: now,
          copy: overviewCopy,
        ),
-       budgets = BudgetPresenter(budgetRepository, now: now),
+       budgets = BudgetPresenter(budgetRepository, now: now, copy: budgetsCopy),
        budgetAlerts = BudgetAlertPresenter(
          budgetRepository,
          budgetAlertRepository,
@@ -197,6 +200,7 @@ class AppPresenters {
       transactionRepository,
       now: now,
       keeper: waiting,
+      copy: transactionsCopy,
     );
     _subscriptions.addAll([
       auth.states.listen((state) {

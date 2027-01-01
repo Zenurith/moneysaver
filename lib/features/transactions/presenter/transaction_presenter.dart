@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import '../../../core/model/app_failure.dart';
+import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../../models/ids.dart';
@@ -12,6 +13,12 @@ import '../model/waiting_transaction.dart';
 class TransactionState {
   final List<Transaction> items;
   final TransactionFilter filter;
+
+  /// When [items] were loaded. Null until then.
+  final DateTime? updatedAt;
+
+  /// Whether [items] are the copy kept on this device, which can be old.
+  final bool fromCopy;
   final bool loading, loadingMore, hasMore, saving;
 
   /// [loadError] is about the list; [error] is about the last save or delete.
@@ -19,6 +26,8 @@ class TransactionState {
   TransactionState({
     List<Transaction> items = const [],
     this.filter = const TransactionFilter(),
+    this.updatedAt,
+    this.fromCopy = false,
     this.loading = false,
     this.loadingMore = false,
     this.hasMore = false,
@@ -27,9 +36,13 @@ class TransactionState {
     this.error,
   }) : items = List.unmodifiable(items);
 
+  /// Whether to say when the list was loaded, because a newer one did not load.
+  bool get stale => updatedAt != null && (fromCopy || loadError != null);
+
   TransactionState copyWith({
     List<Transaction>? items,
-    TransactionFilter? filter,
+    DateTime? updatedAt,
+    bool? fromCopy,
     bool? loading,
     bool? loadingMore,
     bool? hasMore,
@@ -38,7 +51,9 @@ class TransactionState {
     String? Function()? error,
   }) => TransactionState(
     items: items ?? this.items,
-    filter: filter ?? this.filter,
+    filter: filter,
+    updatedAt: updatedAt ?? this.updatedAt,
+    fromCopy: fromCopy ?? this.fromCopy,
     loading: loading ?? this.loading,
     loadingMore: loadingMore ?? this.loadingMore,
     hasMore: hasMore ?? this.hasMore,
@@ -62,6 +77,7 @@ class TransactionPresenter extends Presenter<TransactionState> {
   /// Without one, a new transaction that cannot be sent is not saved.
   final TransactionKeeper? _keeper;
   final DateTime Function() _now;
+  final SavedCopy<Loaded<SavedTransactions>>? _copy;
   String? _owner;
 
   /// Changes with the account; [_request] also changes with every new list.
@@ -72,6 +88,7 @@ class TransactionPresenter extends Presenter<TransactionState> {
     this._repository, {
     DateTime Function()? now,
     this._keeper,
+    this._copy,
   }) : _now = now ?? DateTime.now,
        super(TransactionState());
 
@@ -91,12 +108,40 @@ class TransactionPresenter extends Presenter<TransactionState> {
         filter: TransactionFilter(month: DateTime(today.year, today.month)),
       ),
     );
-    if (owner != null) await _load(pageSize);
+    if (owner == null) return _copy?.clear();
+    unawaited(_showCopy(owner));
+    await _load(pageSize);
+  }
+
+  /// Only for its whole month, and never in place of a loaded list.
+  Future<void> _showCopy(String owner) async {
+    final copy = await _copy?.read(owner);
+    if (copy == null ||
+        owner != _owner ||
+        state.updatedAt != null ||
+        state.filter.narrowed ||
+        state.filter.month != copy.value.month) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        items: copy.value.items,
+        hasMore: copy.value.hasMore,
+        updatedAt: copy.at,
+        fromCopy: true,
+      ),
+    );
   }
 
   Future<void> setFilter(TransactionFilter filter) async {
     if (_owner == null || disposed) return;
-    emit(state.copyWith(filter: filter, items: [], hasMore: false));
+    emit(
+      TransactionState(
+        filter: filter,
+        saving: state.saving,
+        error: state.error,
+      ),
+    );
     await _load(pageSize);
   }
 
@@ -117,16 +162,29 @@ class TransactionPresenter extends Presenter<TransactionState> {
         limit: limit,
       );
       if (request != _request) return;
+      final now = _now();
       emit(
         state.copyWith(
           items: page.items,
           hasMore: page.hasMore,
+          updatedAt: now,
+          fromCopy: false,
           loading: false,
         ),
       );
+      final month = state.filter.month;
+      if (month == DateTime(now.year, now.month) && !state.filter.narrowed) {
+        final saved = (
+          month: month!,
+          items: [...page.items.take(pageSize)],
+          hasMore: page.hasMore || page.items.length > pageSize,
+        );
+        unawaited(_copy?.write(_owner!, Loaded(saved, now)));
+      }
     } catch (error) {
       if (request != _request) return;
       emit(state.copyWith(loading: false, loadError: () => error.toString()));
+      if (state.updatedAt == null) await _showCopy(_owner!);
     }
   }
 
@@ -197,6 +255,7 @@ class TransactionPresenter extends Presenter<TransactionState> {
         await keeper.keep(id, clean);
         return false;
       }
+      _refuseCopy(id);
       await _repository.update(id, clean);
       return true;
     }, savedOn: draft.date);
@@ -207,9 +266,16 @@ class TransactionPresenter extends Presenter<TransactionState> {
       await keeper.discard(id);
       return false;
     }
+    _refuseCopy(id);
     await _repository.delete(id);
     return true;
   });
+
+  void _refuseCopy(String id) {
+    if (state.fromCopy && state.items.any((item) => item.id == id)) {
+      throw const AppFailure(viewOnlyMessage);
+    }
+  }
 
   /// Whether it was sent, and not kept on this device.
   Future<bool> _add(String id, TransactionDraft draft) async {

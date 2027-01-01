@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
 import 'package:pratical/core/model/saved_copy.dart';
+import 'package:pratical/features/budgets/model/budget.dart';
 import 'package:pratical/features/categories/model/category.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 import 'package:pratical/features/overview/model/month_summary.dart';
@@ -13,6 +14,7 @@ import 'package:pratical/models/category_total.dart';
 import 'package:pratical/models/finance.dart';
 
 import '../support/fake_auth_repository.dart';
+import '../support/fake_budget_repository.dart';
 import '../support/fake_category_repository.dart';
 import '../support/fake_device.dart';
 import '../support/fake_money_account_repository.dart';
@@ -242,6 +244,7 @@ void main() {
   group('saved data', () {
     late FakeOverviewRepository overview;
     late FakeMoneyAccountRepository accounts;
+    late FakeBudgetRepository budgets;
     Future<void> openSaved(
       WidgetTester tester, {
       DateTime? month,
@@ -254,6 +257,9 @@ void main() {
         ..put(testTransaction('1', note: 'Groceries', amount: 300))
         ..loadError = _down;
       overview = FakeOverviewRepository(server)..error = _down;
+      budgets = FakeBudgetRepository(server)
+        ..put('b', categoryId: 'food')
+        ..loadError = _down;
       accounts = FakeMoneyAccountRepository(server)
         ..put('bank')
         ..put('cash')
@@ -277,6 +283,30 @@ void main() {
         waiting: waiting,
         overview: overview,
         moneyAccounts: accounts,
+        budgets: budgets,
+        transactionsCopy: FakeSavedCopy<Loaded<SavedTransactions>>()
+          ..owner = testAccount.id
+          ..value = Loaded((
+            month: month ?? DateTime(2026, 12),
+            items: [testTransaction('old', note: 'Old lunch', amount: 4200)],
+            hasMore: true,
+          ), DateTime(2026, 12, 23, 14, 20)),
+        budgetsCopy: FakeSavedCopy<Loaded<SavedBudgets>>()
+          ..owner = testAccount.id
+          ..value = Loaded((
+            month: month ?? DateTime(2026, 12),
+            budgets: const [
+              BudgetProgress(
+                Budget(
+                  id: 'b',
+                  categoryId: 'food',
+                  limit: 10000,
+                  alertThreshold: 80,
+                ),
+                4200,
+              ),
+            ],
+          ), DateTime(2026, 12, 23, 14, 20)),
         overviewCopy: FakeSavedCopy<Loaded<SavedMonth>>()
           ..owner = testAccount.id
           ..value = Loaded((
@@ -342,6 +372,42 @@ void main() {
       expect(find.text('Edit transaction'), findsOneWidget);
     });
 
+    testWidgets('of transactions and budgets is view only too', (tester) async {
+      await openSaved(tester);
+      await tapOn(tester, find.text('Transactions'));
+      expect(find.text('Updated yesterday, 2:20 PM'), findsOneWidget);
+      expect(find.textContaining('Only the newest 50'), findsOneWidget);
+      await tapOn(tester, find.text('Old lunch'));
+      expect(find.text('Edit transaction'), findsNothing);
+      // One that waits can still be added and changed.
+      server.changeError = _down;
+      await add(tester, 'lunch 12.50');
+      expect(find.text('Old lunch'), findsOneWidget);
+      await tapOn(tester, find.text('-RM 12.50'));
+      expect(find.text('Edit transaction'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('amount')), '20');
+      await tapOn(tester, find.text('Save'));
+      expect(find.text('-RM 20.00'), findsOneWidget);
+
+      await tapOn(tester, find.text('Budgets'));
+      expect(find.text('Updated yesterday, 2:20 PM'), findsOneWidget);
+      expect(find.text('RM 58.00 left'), findsOneWidget);
+      expect(find.text('Add budget'), findsNothing);
+      await tapOn(tester, find.text('RM 58.00 left'));
+      expect(find.text('Edit budget'), findsNothing);
+
+      auth.error = null;
+      server
+        ..loadError = null
+        ..changeError = null;
+      budgets.loadError = null;
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Updated'), findsNothing);
+      await tapOn(tester, find.text('RM 77.00 left'));
+      expect(find.text('Edit budget'), findsOneWidget);
+    });
+
     testWidgets('of another month still leaves the rest reachable', (
       tester,
     ) async {
@@ -363,6 +429,14 @@ void main() {
       expect(tester.takeException(), isNull);
       await scrollTo(tester, find.text('RM 50.00'));
       expect(tester.takeException(), isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      for (final (tab, text) in [(1, 'Only the newest'), (2, 'left')]) {
+        await tester.tap(find.byType(NavigationDestination).at(tab));
+        await tester.pumpAndSettle();
+        await scrollTo(tester, find.textContaining(text));
+        expect(tester.takeException(), isNull);
+      }
     });
   });
 }

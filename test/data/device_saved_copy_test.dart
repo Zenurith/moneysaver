@@ -4,6 +4,7 @@ import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/data/device_saved_copy.dart';
 import 'package:pratical/data/device_waiting_transaction_repository.dart';
 import 'package:pratical/features/auth/model/account.dart';
+import 'package:pratical/features/budgets/model/budget.dart';
 import 'package:pratical/features/categories/model/category.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 import 'package:pratical/features/overview/model/month_summary.dart';
@@ -128,6 +129,54 @@ void main() {
     expect((read.income, read.spending, read.left), (900, 250, 650));
     expect(read.spendingByCategory.single.categoryId, 'c');
     expect((read.recent.single.id, read.recent.single.note), ('t', 'Lunch'));
+  });
+
+  test('the transactions and budgets of a month come back', () async {
+    final at = DateTime(2026, 12, 24, 15, 30), month = DateTime(2026, 12);
+    final item = Transaction(
+      id: 't',
+      type: EntryType.expense,
+      categoryId: 'c',
+      amount: 250,
+      date: DateTime(2026, 12, 24),
+    );
+    await savedTransactionsCopy(storage)
+        .write('a', Loaded((month: month, items: [item], hasMore: true), at));
+    final list = (await savedTransactionsCopy(storage).read('a'))!;
+    expect((list.at, list.value.month, list.value.hasMore), (at, month, true));
+    expect(list.value.items.single.id, 't');
+
+    await savedBudgetsCopy(storage).write(
+      'a',
+      Loaded((
+        month: month,
+        budgets: const [
+          BudgetProgress(
+            Budget(id: 'all', categoryId: null, limit: 900, alertThreshold: 80),
+            750,
+          ),
+          BudgetProgress(
+            Budget(id: 'b', categoryId: 'c', limit: 100, alertThreshold: 50),
+            250,
+          ),
+        ],
+      ), at),
+    );
+    final budgets = (await savedBudgetsCopy(storage).read('a'))!;
+    expect((budgets.at, budgets.value.month), (at, month));
+    final [all, one] = budgets.value.budgets;
+    expect(
+      (all.budget.id, all.budget.categoryId, all.spent),
+      ('all', null, 750),
+    );
+    expect(
+      (one.budget.categoryId, one.budget.limit, one.spent),
+      ('c', 100, 250),
+    );
+    expect(
+      (all.status, one.status),
+      (BudgetStatus.nearLimit, BudgetStatus.over),
+    );
   });
 
   test('accounts kept without a time count as none', () async {

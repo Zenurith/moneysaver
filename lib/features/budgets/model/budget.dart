@@ -48,6 +48,9 @@ class BudgetProgress {
       : BudgetStatus.onTrack;
 }
 
+/// The budgets of a month, as kept on this device.
+typedef SavedBudgets = ({DateTime month, List<BudgetProgress> budgets});
+
 /// A month's budgets, the overall one first and then the most used.
 List<BudgetProgress> budgetProgress(
   List<Budget> budgets,

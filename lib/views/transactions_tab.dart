@@ -12,6 +12,7 @@ import '../features/transactions/presenter/transaction_presenter.dart';
 import '../models/finance.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/transaction_tile.dart';
+import '../widgets/updated_line.dart';
 import 'transaction_editor.dart';
 import 'transaction_filters.dart';
 import 'waiting_transactions.dart';
@@ -72,6 +73,8 @@ class TransactionsTab extends StatelessWidget {
                   presenters: presenters,
                   categories: categories,
                 ),
+                if (state.updatedAt case final at? when state.stale)
+                  UpdatedLine(at: at, today: _presenter.today),
               ],
             );
           }
@@ -96,7 +99,12 @@ class TransactionsTab extends StatelessWidget {
                 Divider(color: context.colors.controlOutline),
               ] else
                 const Divider(),
-              _row(context, item, categories[item.categoryId]),
+              _row(
+                context,
+                item,
+                categories[item.categoryId],
+                canChange: !state.fromCopy,
+              ),
             ],
           );
         },
@@ -104,16 +112,22 @@ class TransactionsTab extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, Transaction item, Category? category) =>
-      ListTileTheme.merge(
-        contentPadding: EdgeInsets.zero,
-        child: TransactionTile(
-          transaction: item,
-          category: category,
-          currency: presenters.auth.state.account?.currency ?? '',
-          onTap: () => showTransactionEditor(context, presenters, item),
-        ),
-      );
+  Widget _row(
+    BuildContext context,
+    Transaction item,
+    Category? category, {
+    required bool canChange,
+  }) => ListTileTheme.merge(
+    contentPadding: EdgeInsets.zero,
+    child: TransactionTile(
+      transaction: item,
+      category: category,
+      currency: presenters.auth.state.account?.currency ?? '',
+      onTap: canChange
+          ? () => showTransactionEditor(context, presenters, item)
+          : null,
+    ),
+  );
 
   Widget _footer(TransactionState state) {
     if (state.loadError case final error?) {
@@ -121,6 +135,13 @@ class TransactionsTab extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Column(
           children: [
+            if (state.fromCopy && state.hasMore) ...[
+              const Text(
+                'Only the newest ${TransactionPresenter.pageSize} are saved on this phone.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+            ],
             Text(error, textAlign: TextAlign.center),
             TextButton(
               onPressed: () => unawaited(_presenter.reload()),

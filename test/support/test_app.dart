@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/core/presentation/app_presenters.dart';
+import 'package:pratical/features/budgets/model/budget.dart';
 import 'package:pratical/features/categories/model/category.dart';
 import 'package:pratical/features/money_accounts/model/money_account.dart';
 import 'package:pratical/features/overview/model/month_summary.dart';
@@ -62,6 +63,8 @@ Future<void> openTestApp(
   FakeSavedCopy<List<Category>>? categoriesCopy,
   FakeSavedCopy<Loaded<List<MoneyAccount>>>? moneyAccountsCopy,
   FakeSavedCopy<Loaded<SavedMonth>>? overviewCopy,
+  FakeSavedCopy<Loaded<SavedTransactions>>? transactionsCopy,
+  FakeSavedCopy<Loaded<SavedBudgets>>? budgetsCopy,
   FakeSavedCopy<List<Transaction>>? recentCopy,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
@@ -121,6 +124,8 @@ Future<void> openTestApp(
         categoriesCopy: categoriesCopy ?? FakeSavedCopy(),
         moneyAccountsCopy: moneyAccountsCopy ?? FakeSavedCopy(),
         overviewCopy: overviewCopy ?? FakeSavedCopy(),
+        transactionsCopy: transactionsCopy ?? FakeSavedCopy(),
+        budgetsCopy: budgetsCopy ?? FakeSavedCopy(),
         recentTransactionsCopy: recentCopy ?? FakeSavedCopy(),
         now: () => DateTime(2026, 12, 24, 15, 30),
       ),

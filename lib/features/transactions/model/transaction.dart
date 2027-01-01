@@ -21,6 +21,13 @@ class Transaction {
   });
 }
 
+/// The newest transactions of a month, as kept on this device.
+typedef SavedTransactions = ({
+  DateTime month,
+  List<Transaction> items,
+  bool hasMore,
+});
+
 class TransactionDraft {
   final String categoryId, note;
   final EntryType type;

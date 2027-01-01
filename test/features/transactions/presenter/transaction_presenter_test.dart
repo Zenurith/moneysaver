@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/core/presentation/presenter.dart';
 import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/features/transactions/presenter/transaction_presenter.dart';
 import 'package:pratical/models/finance.dart';
 
+import '../../../support/fake_device.dart';
 import '../../../support/fake_transaction_repository.dart';
 
 void main() {
@@ -187,5 +189,94 @@ void main() {
     await settle();
     expect(ids(), isEmpty);
     expect(effects, isEmpty);
+  });
+
+  group('the copy on this device', () {
+    final at = DateTime(2026, 12, 20, 9, 5), december = DateTime(2026, 12);
+    late FakeSavedCopy<Loaded<SavedTransactions>> copy;
+    late TransactionPresenter presenter;
+    setUp(() {
+      copy = FakeSavedCopy();
+      presenter = TransactionPresenter(
+        repository,
+        now: () => DateTime(2026, 12, 24),
+        copy: copy,
+      );
+      addTearDown(presenter.dispose);
+    });
+    void keep() => copy
+      ..owner = 'a'
+      ..value = Loaded((
+        month: december,
+        items: [testTransaction('old')],
+        hasMore: false,
+      ), at);
+
+    test('keeps the newest of the whole current month', () async {
+      for (var i = 0; i < 70; i++) {
+        repository.put(testTransaction('$i'));
+      }
+      await presenter.setAccount('a');
+      await presenter.loadMore();
+      await presenter.reload();
+      expect(presenter.state.items, hasLength(70));
+      expect(copy.value!.value.items, hasLength(50));
+      expect(copy.value!.value.hasMore, isTrue);
+      final kept = copy.value;
+      await presenter.setFilter(TransactionFilter(month: december, query: 'x'));
+      await presenter.setFilter(TransactionFilter(month: DateTime(2026, 11)));
+      await presenter.setFilter(const TransactionFilter());
+      expect(copy.value, same(kept));
+      await presenter.setAccount(null);
+      expect(copy.value, isNull);
+    });
+
+    test('shows when nothing loads, but never for a search', () async {
+      keep();
+      repository.loadError = const OfflineFailure();
+      await presenter.setAccount('a');
+      await settle();
+      TransactionState state() => presenter.state;
+      expect(state().items.single.id, 'old');
+      expect((state().stale, state().updatedAt), (true, at));
+      await presenter.setFilter(TransactionFilter(month: december, query: 'x'));
+      expect((state().items.length, state().stale), (0, false));
+      await presenter.setFilter(TransactionFilter(month: DateTime(2026, 11)));
+      expect(state().items, isEmpty);
+      await presenter.setFilter(TransactionFilter(month: december));
+      expect((state().items.length, state().fromCopy), (1, true));
+      repository.loadError = null;
+      await presenter.reload();
+      expect((state().items.length, state().stale), (0, false));
+    });
+
+    test('can be added to, but not changed', () async {
+      keep();
+      repository.loadError = const OfflineFailure();
+      await presenter.setAccount('a');
+      await settle();
+      expect(await presenter.save(draft(), id: 'old'), isFalse);
+      expect(presenter.state.error, viewOnlyMessage);
+      expect(await presenter.delete('old'), isFalse);
+      expect(repository.changes, isEmpty);
+      expect(await presenter.save(draft()), isTrue);
+      expect(repository.changes, ['add']);
+    });
+
+    test('never reaches another user or replaces what loaded', () async {
+      keep();
+      repository.loadError = const OfflineFailure();
+      await presenter.setAccount('b');
+      await settle();
+      expect(presenter.state.items, isEmpty);
+      repository.loadError = null;
+      keep();
+      final slow = copy.gate = Completer();
+      await presenter.setAccount('a');
+      slow.complete();
+      await settle();
+      expect(presenter.state.items, isEmpty);
+      expect(presenter.state.fromCopy, isFalse);
+    });
   });
 }

@@ -10,6 +10,7 @@ import '../widgets/budget_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/month_picker.dart';
 import '../widgets/show_problem.dart';
+import '../widgets/updated_line.dart';
 import '../widgets/waiting_notice.dart';
 import 'budget_editor.dart';
 
@@ -34,7 +35,7 @@ class BudgetsTab extends StatelessWidget {
       presenter: _presenter,
       builder: (context, state) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: state.budgets == null
+        floatingActionButton: state.budgets == null || state.fromCopy
             ? null
             : FloatingActionButton.extended(
                 heroTag: null,
@@ -78,6 +79,8 @@ class BudgetsTab extends StatelessWidget {
           ),
         ],
       ),
+    if (state.updatedAt case final at? when state.stale)
+      UpdatedLine(at: at, today: _presenter.today),
     if (state.budgets case final budgets?) ...[
       if (budgets.isEmpty) ...[
         EmptyState(
@@ -85,15 +88,16 @@ class BudgetsTab extends StatelessWidget {
           title: 'No budgets yet',
           message: 'Set a spending limit for ${monthLabel(state.month)}.',
         ),
-        Center(
-          child: OutlinedButton(
-            onPressed: state.saving ? null : () => _copy(context),
-            child: Text(
-              'Copy from ${monthLabel(_presenter.previousMonth)}',
-              textAlign: TextAlign.center,
+        if (!state.fromCopy)
+          Center(
+            child: OutlinedButton(
+              onPressed: state.saving ? null : () => _copy(context),
+              child: Text(
+                'Copy from ${monthLabel(_presenter.previousMonth)}',
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
-        ),
       ],
       for (final progress in budgets)
         Padding(
@@ -102,7 +106,9 @@ class BudgetsTab extends StatelessWidget {
             progress: progress,
             category: categories[progress.budget.categoryId],
             currency: presenters.auth.state.account?.currency ?? '',
-            onTap: () => showBudgetEditor(context, presenters, progress.budget),
+            onTap: state.fromCopy
+                ? null
+                : () => showBudgetEditor(context, presenters, progress.budget),
           ),
         ),
     ] else if (state.loading)

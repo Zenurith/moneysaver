@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/model/app_failure.dart';
+import '../../../core/model/saved_copy.dart';
 import '../../../core/presentation/presenter.dart';
 import '../../../models/finance.dart';
 import '../../../models/ids.dart';
@@ -12,6 +13,12 @@ class BudgetState {
 
   /// Null until the month has loaded.
   final List<BudgetProgress>? budgets;
+
+  /// When [budgets] were loaded.
+  final DateTime? updatedAt;
+
+  /// Whether [budgets] are the copy kept on this device, which can be old.
+  final bool fromCopy;
   final bool loading, saving;
 
   /// [loadError] is about the list; [error] is about the last change.
@@ -19,14 +26,21 @@ class BudgetState {
   BudgetState({
     required this.month,
     List<BudgetProgress>? budgets,
+    this.updatedAt,
+    this.fromCopy = false,
     this.loading = false,
     this.saving = false,
     this.loadError,
     this.error,
   }) : budgets = budgets == null ? null : List.unmodifiable(budgets);
 
+  /// Whether to say when they were loaded, because newer ones did not load.
+  bool get stale => budgets != null && (fromCopy || loadError != null);
+
   BudgetState copyWith({
     List<BudgetProgress>? budgets,
+    DateTime? updatedAt,
+    bool? fromCopy,
     bool? loading,
     bool? saving,
     String? Function()? loadError,
@@ -34,6 +48,8 @@ class BudgetState {
   }) => BudgetState(
     month: month,
     budgets: budgets ?? this.budgets,
+    updatedAt: updatedAt ?? this.updatedAt,
+    fromCopy: fromCopy ?? this.fromCopy,
     loading: loading ?? this.loading,
     saving: saving ?? this.saving,
     loadError: loadError == null ? this.loadError : loadError(),
@@ -44,15 +60,21 @@ class BudgetState {
 class BudgetPresenter extends Presenter<BudgetState> {
   final BudgetRepository _repository;
   final DateTime Function() _now;
+  final SavedCopy<Loaded<SavedBudgets>>? _copy;
   String? _owner;
 
   /// Changes with the account; [_request] also changes with every new list.
   int _generation = 0, _request = 0;
   String _newId = newUuid();
 
-  BudgetPresenter(this._repository, {DateTime Function()? now})
+  BudgetPresenter(this._repository, {DateTime Function()? now, this._copy})
     : _now = now ?? DateTime.now,
       super(BudgetState(month: _monthOf((now ?? DateTime.now)())));
+
+  DateTime get today {
+    final now = _now();
+    return DateTime(now.year, now.month, now.day);
+  }
 
   static DateTime _monthOf(DateTime date) => DateTime(date.year, date.month);
 
@@ -66,7 +88,27 @@ class BudgetPresenter extends Presenter<BudgetState> {
     _request++;
     _newId = newUuid();
     emit(BudgetState(month: _monthOf(_now())));
-    if (owner != null) await reload();
+    if (owner == null) return _copy?.clear();
+    unawaited(_showCopy(owner));
+    await reload();
+  }
+
+  /// Only for the month it is about, and never in place of loaded budgets.
+  Future<void> _showCopy(String owner) async {
+    final copy = await _copy?.read(owner);
+    if (copy == null ||
+        owner != _owner ||
+        state.budgets != null ||
+        state.month != copy.value.month) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        budgets: copy.value.budgets,
+        updatedAt: copy.at,
+        fromCopy: true,
+      ),
+    );
   }
 
   Future<void> showMonth(DateTime month) async {
@@ -82,12 +124,24 @@ class BudgetPresenter extends Presenter<BudgetState> {
     try {
       final budgets = await _repository.load(state.month);
       if (request == _request) {
-        emit(state.copyWith(budgets: budgets, loading: false));
+        final now = _now();
+        emit(
+          state.copyWith(
+            budgets: budgets,
+            updatedAt: now,
+            fromCopy: false,
+            loading: false,
+          ),
+        );
+        if (state.month == _monthOf(now)) {
+          final saved = (month: state.month, budgets: budgets);
+          unawaited(_copy?.write(_owner!, Loaded(saved, now)));
+        }
       }
     } catch (error) {
-      if (request == _request) {
-        emit(state.copyWith(loading: false, loadError: () => error.toString()));
-      }
+      if (request != _request) return;
+      emit(state.copyWith(loading: false, loadError: () => error.toString()));
+      if (state.budgets == null) await _showCopy(_owner!);
     }
   }
 
@@ -136,8 +190,9 @@ class BudgetPresenter extends Presenter<BudgetState> {
     String? invalid,
   }) async {
     if (_owner == null || state.saving || disposed) return false;
-    if (invalid != null) {
-      emit(state.copyWith(error: () => invalid));
+    final refused = state.fromCopy ? viewOnlyMessage : invalid;
+    if (refused != null) {
+      emit(state.copyWith(error: () => refused));
       return false;
     }
     final generation = _generation;

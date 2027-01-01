@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/core/model/saved_copy.dart';
 import 'package:pratical/core/presentation/presenter.dart';
+import 'package:pratical/features/budgets/model/budget.dart';
 import 'package:pratical/features/budgets/presenter/budget_presenter.dart';
 
 import '../../../support/fake_budget_repository.dart';
+import '../../../support/fake_device.dart';
 import '../../../support/fake_transaction_repository.dart';
 
 void main() {
@@ -137,5 +140,61 @@ void main() {
     expect(await save, isFalse);
     expect(presenter.state.budgets, isNull);
     expect(effects, isEmpty);
+  });
+
+  test('a copy of the current month can be seen, but not changed', () async {
+    final at = DateTime(2026, 12, 20, 9, 5), today = DateTime(2026, 12, 24);
+    final copy = FakeSavedCopy<Loaded<SavedBudgets>>();
+    void keep() => copy
+      ..owner = 'a'
+      ..value = Loaded((
+        month: DateTime(2026, 12),
+        budgets: const [
+          BudgetProgress(
+            Budget(id: 'b', categoryId: 'food', limit: 50, alertThreshold: 80),
+            10,
+          ),
+        ],
+      ), at);
+    keep();
+    final offline = BudgetPresenter(repository, now: () => today, copy: copy);
+    addTearDown(offline.dispose);
+    BudgetState state() => offline.state;
+    repository
+      ..put('b', categoryId: 'food')
+      ..loadError = const OfflineFailure();
+    await offline.setAccount('a');
+    await pumpEventQueue();
+    expect(state().budgets!.single.spent, 10);
+    expect((state().stale, state().updatedAt), (true, at));
+    expect(await offline.delete('b'), isFalse);
+    expect(await offline.copyPreviousMonth(), isFalse);
+    expect(state().error, viewOnlyMessage);
+    expect(repository.changes, isEmpty);
+    await offline.showMonth(DateTime(2026, 11));
+    expect(state().budgets, isNull);
+    await offline.showMonth(today);
+    expect(state().fromCopy, isTrue);
+
+    repository.loadError = null;
+    await offline.reload();
+    expect((state().stale, state().budgets!.single.spent), (false, 2500));
+    await offline.showMonth(DateTime(2026, 11));
+    expect(copy.value!.at, today);
+    expect(copy.value!.value.month, DateTime(2026, 12));
+
+    repository.loadError = const OfflineFailure();
+    await offline.setAccount('other');
+    await pumpEventQueue();
+    expect(state().budgets, isNull);
+    await offline.setAccount(null);
+    expect(copy.value, isNull);
+    keep();
+    repository.loadError = null;
+    final slow = copy.gate = Completer();
+    await offline.setAccount('a');
+    slow.complete();
+    await pumpEventQueue();
+    expect((state().fromCopy, state().budgets!.single.spent), (false, 2500));
   });
 }

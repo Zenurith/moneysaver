@@ -12,7 +12,9 @@ class BudgetCard extends StatelessWidget {
   final BudgetProgress progress;
   final Category? category;
   final String currency;
-  final VoidCallback onTap;
+
+  /// Null when it cannot be changed now.
+  final VoidCallback? onTap;
   const BudgetCard({
     super.key,
     required this.progress,

@@ -137,7 +137,7 @@ Tests mirror these paths under `test/`.
 - Totals and balances come from the database, so they leave out what waits. `WaitingNotice` says so.
 - They are kept per user, so they outlast a session that ends by itself. `AccountLeft` erases them when the user signs out, after a warning, or deletes the account.
 - `SavedCopy` keeps the last categories, money accounts, latest transactions and the account itself, so the form works offline. Signing out erases the copies.
-- The copies of the Overview and the money accounts are also shown, until newer data loads. They are `Loaded`, which adds the time, and `UpdatedLine` shows it. It also shows for data that could not be loaded again. The Overview keeps the current month only.
+- The copies of the Overview, the transactions, the budgets and the money accounts are also shown, until newer data loads. They are `Loaded`, which adds the time, and `UpdatedLine` shows it. It also shows for data that could not be loaded again. All but the money accounts keep the current month only, with its newest 50 transactions. A search or filter never uses the copy.
 - While a state is `fromCopy` it can only be viewed: the presenter refuses changes and the views hide them. The copy may be days old, and a change based on it could undo a newer one. `AppPresenters` must not act on a copy either, such as by dropping a filter.
 - `AuthPresenter` opens with the account known on this device and checks it with the server afterwards. If that fails, `AppPresenters` checks again every 30 seconds and then loads everything.
 - All of this is in secure storage, and Android's backup to Google is turned off.
