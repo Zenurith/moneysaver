@@ -1,3 +1,4 @@
+import '../../../models/currency.dart';
 import '../../../models/finance.dart';
 
 /// Which number comes first in a date like 03/04/2026.
@@ -74,24 +75,57 @@ DateTime? parseDay(String text, DateOrder order) {
   return date.month == month && date.day == day ? date : null;
 }
 
-final _currencyBefore = RegExp(
-  r'^(?:[a-z]{0,2}[$€£¥]|[a-z]{2,3})\s*',
+final _markerBefore = RegExp(
+  r'^(?:[a-z]{0,2}\p{Sc}|[a-z]{2,3}|ringgit)(?=[^a-z])',
+  caseSensitive: false,
+  unicode: true,
+);
+final _markerAfter = RegExp(
+  r'(?<=[^a-z])(?:[a-z]{0,2}\p{Sc}|[a-z]{2,3}|ringgit)$',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// CR or DR, but not the end of a currency like IDR.
+final _sideAfter = RegExp(
+  r'(?<!(?<![a-z])[a-z])(cr|dr)\.?$',
   caseSensitive: false,
 );
-final _currencyAfter = RegExp(
-  r'\s*(?:[a-z]{0,2}[$€£¥]|[a-z]{2,3})$',
-  caseSensitive: false,
-);
-final _side = RegExp(r'\s*(cr|dr)\.?$', caseSensitive: false);
+final _sideBefore = RegExp(r'^(cr|dr)(?=[\s\d+-])', caseSensitive: false);
+
+String _clean(String text) =>
+    text.replaceAll('\u00A0', ' ').replaceAll('−', '-').trim();
+
+RegExpMatch? _sideOf(String value) =>
+    _sideAfter.firstMatch(value) ?? _sideBefore.firstMatch(value);
+
+/// Whether [text] is marked with CR, as money that came in.
+bool isCredit(String text) => _sideOf(_clean(text))?[1]?.toLowerCase() == 'cr';
 
 /// Signed minor units: `RM 1,234.50` gives 123450 and `(50.00)` gives -5000.
-/// Zero for a zero amount, and null when it is not an amount.
-int? parseSignedAmount(String text) {
-  var value = text.replaceAll('\u00A0', ' ').replaceAll('−', '-').trim();
+/// Zero for a zero amount, and null when it is not an amount in [currency].
+int? parseSignedAmount(String text, {String currency = 'MYR'}) {
+  final (:amount, :markers) = _readAmount(text);
+  return markers.every((m) => isOwnMarker(m, currency)) ? amount : null;
+}
+
+/// The same for an amount with a marker that is not of [currency], and null for
+/// any other text. The marker is another currency or something unknown.
+int? parseForeignAmount(String text, {required String currency}) {
+  final (:amount, :markers) = _readAmount(text);
+  return markers.every((m) => isOwnMarker(m, currency)) ? null : amount;
+}
+
+/// The amount in [text], in whatever currency its [markers] say.
+({int? amount, List<String> markers}) _readAmount(String text) {
+  var value = _clean(text);
+  final markers = <String>[];
   var negative = false;
-  if (_side.firstMatch(value) case final match?) {
+  if (_sideOf(value) case final match?) {
     negative = match[1]!.toLowerCase() == 'dr';
-    value = value.substring(0, match.start);
+    value = value.replaceRange(match.start, match.end, '').trim();
+    // A sign after it says more: "DR+50" is not negative.
+    if (match.start == 0 && value.startsWith('+')) negative = false;
   }
   if (value.startsWith('(') && value.endsWith(')')) {
     negative = true;
@@ -104,11 +138,21 @@ int? parseSignedAmount(String text) {
     }
   }
 
+  void takeMarker(RegExp pattern) {
+    if (pattern.firstMatch(value) case final match?) {
+      // CR and DR can also stand after a sign or inside brackets.
+      if (!const {'CR', 'DR'}.contains(match[0]!.toUpperCase())) {
+        markers.add(match[0]!);
+      }
+      value = value.replaceRange(match.start, match.end, '').trim();
+    }
+  }
+
   // The sign can stand before or after the currency.
   takeSign();
-  value = value.replaceFirst(_currencyBefore, '');
+  takeMarker(_markerBefore);
   takeSign();
-  value = value.replaceFirst(_currencyAfter, '');
+  takeMarker(_markerAfter);
   if (value.endsWith('-')) {
     negative = true;
     value = value.substring(0, value.length - 1).trim();
@@ -117,13 +161,11 @@ int? parseSignedAmount(String text) {
     value = value.replaceAll(',', '');
   }
   if (value.startsWith('.')) value = '0$value';
-  if (RegExp(r'^0+(\.0{1,2})?$').hasMatch(value)) return 0;
-  final amount = minorUnits(value);
-  return amount == null
-      ? null
-      : negative
-      ? -amount
-      : amount;
+  final amount = minorUnitsOrZero(value);
+  return (
+    amount: amount != null && negative ? -amount : amount,
+    markers: markers,
+  );
 }
 
 const _income = {

@@ -109,8 +109,11 @@ class ScanField extends StatelessWidget {
                         // Touch 'n Go always pays in ringgit.
                         scan.touchNGo ? 'MYR' : currency,
                       ),
-                      selected: choice == amount,
-                      onTap: () => onAmountChosen(choice),
+                      selected: choice == amount && !scan.isForeignTo(currency),
+                      // Ringgit is only shown, for the user to convert.
+                      onTap: scan.isForeignTo(currency)
+                          ? null
+                          : () => onAmountChosen(choice),
                     ),
                 ],
               ),
@@ -129,7 +132,15 @@ class ScanField extends StatelessWidget {
           'money is not spending.',
     ],
     ScanKind.spending => [
-      if (scan.choices.isNotEmpty && amount == null)
+      if (scan.isForeignTo(currency) && amount == null)
+        switch (scan.amount) {
+          final ringgit? =>
+            'You paid ${money(ringgit, 'MYR')}, which is in ringgit. Enter the '
+                'amount in $currency below.',
+          null =>
+            'This payment is in ringgit. Enter the amount in $currency below.',
+        }
+      else if (scan.choices.isNotEmpty && amount == null)
         'The amount is not clear. Choose the one you paid.'
       else if (scan.amount == null && amount == null)
         'No amount found. Enter it below.',

@@ -10,7 +10,9 @@ class ChoicePill extends StatelessWidget {
   /// Colour of the icon while not selected.
   final Color? iconColor;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Null for an option that is shown but cannot be picked.
+  final VoidCallback? onTap;
   const ChoicePill({
     super.key,
     required this.label,
@@ -24,6 +26,7 @@ class ChoicePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final icon = this.icon;
+    final onTap = this.onTap;
     return ChoiceChip(
       label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       avatar: icon == null
@@ -34,7 +37,7 @@ class ChoicePill extends StatelessWidget {
               color: selected ? onLime : iconColor ?? colors.ink,
             ),
       selected: selected,
-      onSelected: (_) => onTap(),
+      onSelected: onTap == null ? null : (_) => onTap(),
       showCheckmark: false,
       labelStyle: Theme.of(context).textTheme.labelLarge
           ?.copyWith(color: selected ? onLime : colors.ink),

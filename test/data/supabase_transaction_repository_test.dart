@@ -153,4 +153,10 @@ void main() {
     body = {'code': 'PGRST116', 'message': 'raw'};
     await expectLater(repository.update('t1', draft), fails('no longer'));
   });
+
+  test('explains that a debt or bill payment keeps its type', () async {
+    status = 400;
+    body = {'code': 'MS010', 'message': 'raw'};
+    await expectLater(repository.update('t1', draft), fails('payment'));
+  });
 }

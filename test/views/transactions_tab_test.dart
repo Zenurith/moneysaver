@@ -1,12 +1,30 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pratical/core/model/app_failure.dart';
+import 'package:pratical/data/supabase_transaction_repository.dart';
+import 'package:pratical/features/transactions/model/transaction.dart';
 import 'package:pratical/models/finance.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/fake_category_repository.dart';
 import '../support/fake_money_account_repository.dart';
 import '../support/fake_transaction_repository.dart';
 import '../support/test_app.dart';
+
+/// Sends changes to a server that refuses a new type for a linked payment.
+class _LinkedPayment extends FakeTransactionRepository {
+  final SupabaseClient client;
+  _LinkedPayment(this.client);
+
+  @override
+  Future<void> update(String id, TransactionDraft draft) =>
+      SupabaseTransactionRepository(client).update(id, draft);
+}
 
 void main() {
   late FakeTransactionRepository repository;
@@ -175,6 +193,26 @@ void main() {
       expect(find.textContaining('Like "lunch'), findsOneWidget);
     });
 
+    testWidgets('says that the amount is in another currency', (tester) async {
+      await open(tester);
+      await tapOn(tester, find.text('Add transaction'));
+      final message = find.text(
+        'This amount is in another currency. Enter the amount in MYR below.',
+      );
+      await type(tester, 'lunch \$12');
+      expect(textOf(tester, 'amount'), '');
+      expect(message, findsOneWidget);
+      expect(find.textContaining('No amount found'), findsNothing);
+      await type(tester, 'lunch \$12 RM50');
+      expect(textOf(tester, 'amount'), '50.00');
+      expect(message, findsNothing);
+      await type(tester, 'lunch \$12');
+      expect(message, findsOneWidget);
+      await tester.enterText(field('amount'), '55');
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+    });
+
     testWidgets('is only for new transactions', (tester) async {
       repository.put(testTransaction('t', note: 'Old'));
       await open(tester);
@@ -266,6 +304,45 @@ void main() {
     await tapOn(tester, find.text('Save'));
     expect(find.text('No connection'), findsOneWidget);
     expect(find.text('20'), findsOneWidget);
+  });
+
+  testWidgets('says why a payment keeps its type, and keeps the form', (
+    tester,
+  ) async {
+    final client = SupabaseClient(
+      'https://test.invalid',
+      'key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+      httpClient: MockClient(
+        (request) async => http.Response(
+          jsonEncode({'code': 'MS010', 'message': 'raw'}),
+          400,
+          headers: {'content-type': 'application/json'},
+          request: request,
+        ),
+      ),
+    );
+    // Waiting for it would never end on the clock of a widget test.
+    addTearDown(() => unawaited(client.dispose()));
+    repository = _LinkedPayment(client)..put(testTransaction('t'));
+    await open(tester);
+    await tapOn(tester, find.text('-RM 15.50'));
+    await tapOn(tester, find.text('Income').last);
+    await tapOn(tester, find.widgetWithText(ChoiceChip, 'Salary'));
+    await tester.enterText(field('amount'), '20');
+    await tester.enterText(field('note'), 'Loan');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('Edit transaction'), findsOneWidget);
+    expect(find.text('20'), findsOneWidget);
+    expect(find.text('Loan'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Salary'))
+          .selected,
+      isTrue,
+    );
+    expect(repository.stored['t']!.type, EntryType.expense);
+    expect(find.textContaining('payment'), findsOneWidget);
   });
 
   testWidgets('filters by month, text, type and category', (tester) async {

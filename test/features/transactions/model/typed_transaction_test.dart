@@ -34,6 +34,7 @@ void main() {
     List<Category>? among,
     List<MoneyAccount> accounts = const [],
     List<Transaction> recent = const [],
+    String currency = 'MYR',
     EntryType? type,
   }) => readTransaction(
     text,
@@ -41,6 +42,7 @@ void main() {
     categories: among ?? categories,
     accounts: accounts,
     recent: recent,
+    currency: currency,
     type: type,
   );
 
@@ -120,6 +122,156 @@ void main() {
     test('other numbers stay in the note', () {
       expect(read('2 coffee 12.50').note, '2 coffee');
       expect(read('2 coffee 12').note, '2 coffee 12');
+    });
+  });
+
+  group('currency', () {
+    for (final (currency, text) in [
+      ('MYR', 'lunch \$12'),
+      ('MYR', 'lunch USD 12'),
+      ('MYR', 'lunch usd 12.50'),
+      ('MYR', 'lunch 12 USD'),
+      ('MYR', 'lunch US\$12'),
+      ('MYR', 'lunch S\$12'),
+      ('MYR', 'lunch €12'),
+      ('MYR', 'lunch £12'),
+      ('MYR', 'lunch ¥12'),
+      ('USD', 'lunch RM12'),
+      ('USD', 'lunch 12 ringgit'),
+      ('USD', 'lunch S\$12'),
+      ('SGD', 'lunch US\$12'),
+      ('EUR', 'lunch \$12'),
+      ('GBP', 'lunch \$12'),
+      ('GBP', 'lunch €12'),
+    ]) {
+      test('"$text" is no amount in $currency', () {
+        expect(read(text, currency: currency).amount, isNull);
+      });
+    }
+
+    for (final (currency, text) in [
+      ('USD', 'lunch \$12'),
+      ('USD', 'lunch US\$12'),
+      ('USD', 'lunch USD 12'),
+      ('SGD', 'lunch \$12'),
+      ('SGD', 'lunch S\$12'),
+      ('EUR', 'lunch €12'),
+      ('GBP', 'lunch £12'),
+      // Three letters are not always a currency.
+      ('MYR', 'kfc 12'),
+    ]) {
+      test('"$text" is an amount in $currency', () {
+        expect(read(text, currency: currency).amount, 1200);
+      });
+    }
+  });
+
+  group('a currency between two numbers', () {
+    for (final (currency, text, amount) in [
+      // It belongs to the number after it, as money is usually written.
+      ('MYR', 'kopi 3 rm 9.60', 960),
+      ('MYR', 'kopi 3 rm 9.60 kedai ali', 960),
+      ('MYR', 'kopi 3 rm 9.60 semalam', 960),
+      ('MYR', 'teh 2 RM 5', 500),
+      ('MYR', 'kasut size 42 rm 120', 12000),
+      ('MYR', 'kasut size 7.5 rm 120', 12000),
+      ('MYR', 'kopi 3 myr 9.60', 960),
+      ('USD', 'shoes 42 \$ 120', 12000),
+      // The spaces tell.
+      ('MYR', 'kopi 3 rm9.60', 960),
+      ('MYR', '12rm 3 kopi', 1200),
+      // Ringgit is only said after an amount.
+      ('MYR', 'lunch 12 ringgit 3 orang', 1200),
+    ]) {
+      test('"$text" is $amount in $currency', () {
+        final result = read(text, currency: currency);
+        expect(result.amount, amount);
+        expect(result.severalAmounts, isFalse);
+      });
+    }
+
+    for (final text in [
+      '12 rm 3 kopi', '12.50 rm 2 kopi', 'petrol 12.50 rm 25', //
+      '9.60 rm 3.20', '12 rm 50 rm', 'rm 3 rm 9.60',
+    ]) {
+      test('does not guess in "$text"', () {
+        final result = read(text);
+        expect(result.amount, isNull);
+        expect(result.severalAmounts, isTrue);
+      });
+    }
+
+    test('beside a foreign amount is not guessed either', () {
+      expect(read('kopi 2 RM 10 USD 3').amount, isNull);
+    });
+
+    test('leaves the quantity in the note', () {
+      expect(read('kopi 3 rm 9.60').note, 'Kopi 3');
+      expect(read('12rm 3 kopi').note, '3 kopi');
+    });
+  });
+
+  group('a line with a foreign amount', () {
+    for (final (currency, text, amount) in [
+      ('MYR', 'hotel \$12 RM50', 5000),
+      ('MYR', 'hotel \$12 RM 50', 5000),
+      ('MYR', 'hotel USD 12 RM 50', 5000),
+      ('MYR', 'hotel RM 50 USD 12', 5000),
+      ('MYR', 'hotel 50 RM 12 USD', 5000),
+      ('MYR', 'hotel 12 USD 50 RM', 5000),
+      ('MYR', 'hotel (US\$12) 50 ringgit', 5000),
+      ('SGD', 'hotel 12 USD \$50', 5000),
+      ('SGD', 'hotel US\$12 S\$50', 5000),
+      // The nearer of two markers decides, except a bare dollar sign.
+      ('MYR', 'angpow CNY RM50', 5000),
+      ('MYR', 'dinner cny rm 200', 20000),
+      ('MYR', 'angpow RM CNY 50', null),
+      ('SGD', 'hotel USD S\$12', 1200),
+      ('USD', 'hotel USD \$12', 1200),
+      ('USD', 'hotel SGD \$12', null),
+      ('MYR', 'baju cny 120', null),
+      // Its own number is not used, nor another one without a currency.
+      ('SGD', 'hotel USD \$12', null),
+      ('SGD', '2 RM nights USD \$12', null),
+      ('MYR', '2 nights \$12', null),
+      ('MYR', '2 nights 12USD', null),
+      ('MYR', 'lunch\$12', null),
+      ('MYR', '2 nights \$12/night', null),
+      ('MYR', 'lunch \$12.50 20.50', null),
+      // The marker could belong to either number.
+      ('MYR', 'iphone 15 USD 12', null),
+      ('MYR', 'iphone 15 USD 12 RM 50', null),
+    ]) {
+      test('"$text" is $amount in $currency', () {
+        expect(read(text, currency: currency).amount, amount);
+      });
+    }
+
+    test('says so only when there is no amount', () {
+      for (final (text, foreign) in [
+        ('lunch \$12', true),
+        ('2 nights USD 12', true),
+        ('hotel \$12 RM50', false),
+        ('\$3 rm5 rm6', false),
+        ('lunch 12', false),
+        ('lunch usd', false),
+        ('2 coffee 12', false),
+      ]) {
+        expect(read(text).foreignAmount, foreign, reason: text);
+      }
+    });
+
+    test('keeps the foreign text in the note', () {
+      expect(read('lunch \$12').note, 'Lunch \$12');
+      expect(read('hotel \$12 RM50').note, 'Hotel \$12');
+      expect(read('hotel 12 USD 50 RM').note, 'Hotel 12 USD');
+    });
+
+    test('words that could be a currency are no marker', () {
+      for (final text in ['try 12', '12 top', 'farm 12', 'php12 12']) {
+        final amount = read(text).amount;
+        expect(amount, text.startsWith('php') ? isNull : 1200, reason: text);
+      }
     });
   });
 

@@ -151,6 +151,7 @@ class CsvImportPresenter extends Presenter<CsvImportState> {
         chosen.name,
         readCsvFile(chosen.bytes),
         today: DateTime(now.year, now.month, now.day),
+        currency: currency,
       );
       final other = file.exportCurrency;
       if (other != null && other != currency) {

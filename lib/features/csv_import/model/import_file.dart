@@ -64,6 +64,9 @@ class ImportFile {
   /// Money in and money out have a column each.
   final bool split;
 
+  /// The user's own. An amount in another one cannot be imported.
+  final String currency;
+
   /// The currency of a file that this app exported, and null for other files.
   final String? exportCurrency;
 
@@ -80,6 +83,7 @@ class ImportFile {
     required this.body,
     required Map<CsvColumn, int> columns,
     required this.split,
+    required this.currency,
     required this.exportCurrency,
     required this._today,
     this.chosenOrder,
@@ -93,6 +97,7 @@ class ImportFile {
     String name,
     List<CsvRow> rows, {
     required DateTime today,
+    String currency = 'MYR',
   }) {
     // Bank files often start with a few lines about the account.
     var start = 0;
@@ -122,11 +127,11 @@ class ImportFile {
       );
     }
     final cells = rows[start].cells;
-    final currency = cells.length == 6
+    final exportCurrency = cells.length == 6
         ? _exportAmount.firstMatch(cells[4])?.group(1)
         : null;
     final exported =
-        currency != null &&
+        exportCurrency != null &&
         [...cells.take(4), cells[5]].join(',') ==
             'Date,Type,Category,Account,Note';
     return ImportFile._(
@@ -147,7 +152,8 @@ class ImportFile {
           !exported &&
           (columns.containsKey(CsvColumn.moneyIn) ||
               columns.containsKey(CsvColumn.moneyOut)),
-      exportCurrency: exported ? currency : null,
+      currency: currency,
+      exportCurrency: exported ? exportCurrency : null,
       today: today,
     );
   }
@@ -231,6 +237,7 @@ class ImportFile {
     body: body,
     columns: columns ?? this.columns,
     split: split ?? this.split,
+    currency: currency,
     exportCurrency: exportCurrency,
     today: _today,
     chosenOrder: chosenOrder ?? this.chosenOrder,
@@ -278,12 +285,25 @@ class ImportFile {
       !split &&
       columns.containsKey(CsvColumn.amount) &&
       !columns.containsKey(CsvColumn.type);
-  late final bool _hasMinus = body.any(
-    (row) => (parseSignedAmount(_cell(row, CsvColumn.amount)) ?? 0) < 0,
-  );
+  int? _own(String text) => parseSignedAmount(text, currency: currency);
+  int? _foreign(String text) => parseForeignAmount(text, currency: currency);
 
-  /// Every amount is positive, so the user has to say what they are.
-  bool get asksType => _signed && !_hasMinus;
+  /// A foreign amount is not imported, but still shows how the file is meant.
+  late final _marks = [
+    for (final row in body)
+      if (_cell(row, CsvColumn.amount) case final text)
+        if (_own(text) ?? _foreign(text) case final amount?)
+          (minus: amount < 0, credit: isCredit(text)),
+  ];
+  late final bool _hasMinus = _marks.any((mark) => mark.minus);
+
+  /// Only income is marked, with CR, so the rest is spending.
+  late final bool _onlyCredits =
+      !_hasMinus && _marks.any((mark) => mark.credit);
+
+  /// Every amount is positive and none has a mark, so the user has to say what
+  /// they are.
+  bool get asksType => _signed && !_hasMinus && !_onlyCredits;
 
   /// Whether income and spending are told apart by the sign alone.
   bool get canSwap => _signed && _hasMinus;
@@ -336,11 +356,20 @@ class ImportFile {
   (int, EntryType, String?) _amountOf(CsvRow row) {
     const none = (0, EntryType.expense);
     (int, EntryType, String?) problem(String text) => (none.$1, none.$2, text);
+    final foreign = 'Not clearly an amount in $currency';
     if (split) {
+      if ([
+        CsvColumn.moneyIn,
+        CsvColumn.moneyOut,
+      ].any((side) => (_foreign(_cell(row, side)) ?? 0) != 0)) {
+        return problem(foreign);
+      }
       // The side that is not used is often empty, a dash or zero.
       int? side(CsvColumn column) {
         final text = _cell(row, column);
-        return RegExp(r'^-*$').hasMatch(text) ? 0 : parseSignedAmount(text);
+        return RegExp(r'^-*$').hasMatch(text)
+            ? 0
+            : _own(text) ?? _foreign(text);
       }
 
       final into = side(CsvColumn.moneyIn), out = side(CsvColumn.moneyOut);
@@ -351,7 +380,9 @@ class ImportFile {
           ? (into.abs(), EntryType.income, null)
           : (out.abs(), EntryType.expense, null);
     }
-    final amount = parseSignedAmount(_cell(row, CsvColumn.amount));
+    final text = _cell(row, CsvColumn.amount);
+    if (_foreign(text) != null) return problem(foreign);
+    final amount = _own(text);
     if (amount == null) return problem('No valid amount');
     if (amount == 0) return problem('The amount is zero');
     if (columns.containsKey(CsvColumn.type)) {
@@ -361,6 +392,13 @@ class ImportFile {
           : (amount.abs(), type, null);
     }
     if (asksType) return (amount, onlyType ?? EntryType.expense, null);
+    if (_onlyCredits) {
+      return (
+        amount,
+        isCredit(text) ? EntryType.income : EntryType.expense,
+        null,
+      );
+    }
     return (
       amount.abs(),
       (amount < 0) != swapped ? EntryType.expense : EntryType.income,

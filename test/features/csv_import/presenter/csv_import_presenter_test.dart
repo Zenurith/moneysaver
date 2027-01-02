@@ -130,6 +130,71 @@ void main() {
     expect((presenter.state.error, presenter.state.busy), (null, false));
   });
 
+  group('an amount in another currency', () {
+    /// The amount of each row by its note, null for a row with a problem.
+    Future<Map<String, int?>> amounts(String currency, String text) async {
+      opener.text = text;
+      await presenter.chooseFile(currency);
+      await presenter.review();
+      expect(presenter.state.error, isNull);
+      return {
+        for (final row in presenter.state.review!.rows)
+          row.note: row.problem == null ? row.amount : null,
+      };
+    }
+
+    const marked = [
+      '-5', '-MYR 5', '-RM 5', '-SGD 5', '-S\$5', '-USD 5', '-US\$5', //
+      '-\$5', '-EUR 5', '-€5', '-GBP 5', '-£5', '-¥5', '-AUD 5', '-A\$5',
+      '-5 USD', '-5 MYR',
+    ];
+    for (final (currency, own) in [
+      ('MYR', {'-5', '-MYR 5', '-RM 5', '-5 MYR'}),
+      ('SGD', {'-5', '-SGD 5', '-S\$5', '-\$5'}),
+      ('USD', {'-5', '-USD 5', '-US\$5', '-\$5', '-5 USD'}),
+      ('EUR', {'-5', '-EUR 5', '-€5'}),
+      ('GBP', {'-5', '-GBP 5', '-£5'}),
+    ]) {
+      test('is a problem in a file for $currency', () async {
+        final rows = [for (final text in marked) '2026-12-01,$text,$text\n'];
+        expect(await amounts(currency, 'Date,Amount,Note\n${rows.join()}'), {
+          for (final text in marked) text: own.contains(text) ? 500 : null,
+        });
+      });
+    }
+
+    test('is a problem in the columns for money in and out', () async {
+      expect(
+        await amounts(
+          'MYR',
+          'Date,Debit,Credit,Note\n'
+              '2026-12-01,RM 5.00,,own out\n'
+              '2026-12-01,USD 6.00,,foreign out\n'
+              '2026-12-01,,7.00,own in\n'
+              '2026-12-01,,\$8.00,foreign in\n',
+        ),
+        {
+          'own out': 500,
+          'foreign out': null,
+          'own in': 700,
+          'foreign in': null,
+        },
+      );
+    });
+
+    test('is not imported', () async {
+      await amounts(
+        'MYR',
+        'Date,Amount,Note\n2026-12-01,-RM 5,Kopi\n2026-12-01,-USD 6,Hotel\n',
+      );
+      presenter.setFallback(EntryType.expense, 'food');
+      expect(await presenter.import(), isTrue);
+      expect(transactions.stored.values.map((t) => (t.note, t.amount)), [
+        ('Kopi', 500),
+      ]);
+    });
+  });
+
   test('a failed check keeps the columns', () async {
     opener.text = 'Date,Amount\n2026-12-01,-5\n';
     await presenter.chooseFile('MYR');

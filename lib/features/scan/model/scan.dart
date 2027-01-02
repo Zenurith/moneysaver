@@ -47,6 +47,10 @@ class Scan {
     this.touchNGo = false,
   });
 
+  /// Whether the amounts are in another currency than [currency]. Touch 'n Go
+  /// always pays in ringgit.
+  bool isForeignTo(String currency) => touchNGo && currency != 'MYR';
+
   /// The shop and the products, each on its own line.
   String get note {
     if (shop.isEmpty && foreignAmount != null) {

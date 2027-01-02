@@ -230,6 +230,67 @@ void main() {
     expect(find.widgetWithText(ChoiceChip, 'RM 9.00'), findsOneWidget);
   });
 
+  testWidgets('never fills in ringgit for an account in another currency', (
+    tester,
+  ) async {
+    await openTestApp(
+      tester,
+      size: const Size(360, 1200),
+      auth: FakeAuthRepository()
+        ..saved = const Account(
+          id: 'user-1',
+          name: 'Aina',
+          email: 'aina@example.com',
+          currency: 'SGD',
+        ),
+      transactions: repository,
+      pictures: pictures,
+    );
+    await tapOn(tester, find.text('Transactions'));
+    await tapOn(tester, find.text('Add transaction'));
+    await scan(tester, payment);
+    expect(textOf(tester, 'note'), 'KEDAI CONTOH');
+    expect(textOf(tester, 'amount'), '');
+    const message =
+        'You paid RM 12.00, which is in ringgit. Enter the amount in SGD '
+        'below.';
+    expect(find.text(message), findsOneWidget);
+    await tester.enterText(field('amount'), '3.70');
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsNothing);
+  });
+
+  testWidgets('a ringgit choice is no amount in another currency', (
+    tester,
+  ) async {
+    await openTestApp(
+      tester,
+      size: const Size(360, 1200),
+      auth: FakeAuthRepository()
+        ..saved = const Account(
+          id: 'user-1',
+          name: 'Aina',
+          email: 'aina@example.com',
+          currency: 'SGD',
+        ),
+      transactions: repository,
+      pictures: pictures,
+    );
+    await tapOn(tester, find.text('Transactions'));
+    await tapOn(tester, find.text('Add transaction'));
+    await scan(tester, ['RM 9.00', 'RM 4.00', ...payment.skip(1)]);
+    await tapOn(tester, find.widgetWithText(ChoiceChip, 'RM 9.00'));
+    expect(textOf(tester, 'amount'), '');
+    expect(
+      find.text('This payment is in ringgit. Enter the amount in SGD below.'),
+      findsOneWidget,
+    );
+    // The same figure in Singapore dollars is not that choice.
+    await tester.enterText(field('amount'), '9.00');
+    await tester.pumpAndSettle();
+    expect(chosen(tester, 'RM 9.00'), isFalse);
+  });
+
   testWidgets('says what is missing, or does not add up', (tester) async {
     await open(tester);
     await scan(tester, ['KEDAI CONTOH']);

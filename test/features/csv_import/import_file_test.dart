@@ -78,6 +78,84 @@ void main() {
     expect(answered.rows.single.type, EntryType.income);
   });
 
+  test('CR means income when no other row has a mark', () {
+    final file = read(
+      'Date,Description,Amount\n'
+      '2026-12-01,Shop,120.00\n'
+      '2026-12-02,Payment,500.00CR\n'
+      '2026-12-03,Petrol,80.00\n',
+    );
+    expect(file.rows.map((r) => (r.type, r.amount)), [
+      (EntryType.expense, 12000),
+      (EntryType.income, 50000),
+      (EntryType.expense, 8000),
+    ]);
+    expect((file.asksType, file.missing), (false, null));
+  });
+
+  test('CR changes nothing when a row is negative', () {
+    for (final negative in ['-5', '(5.00)', '5.00 DR']) {
+      final file = read(
+        'Date,Amount\n2026-12-01,$negative\n2026-12-02,7.00CR\n'
+        '2026-12-03,8.00\n',
+      );
+      expect((file.canSwap, file.missing), (true, null), reason: negative);
+      expect(file.rows.map((r) => r.type), [
+        EntryType.expense,
+        EntryType.income,
+        EntryType.income,
+      ], reason: negative);
+    }
+  });
+
+  test('CR on every row means all are income', () {
+    final file = read('Date,Amount\n2026-12-01,5CR\n2026-12-02,RM 7 CR\n');
+    expect((file.asksType, file.canSwap, file.missing), (false, false, null));
+    expect(file.rows.map((r) => (r.type, r.amount)), [
+      (EntryType.income, 500),
+      (EntryType.income, 700),
+    ]);
+  });
+
+  test('a foreign amount is a problem, but its sign still counts', () {
+    const problem = 'Not clearly an amount in MYR';
+    final minus = read('Date,Amount\n2026-12-01,-USD 5\n2026-12-02,7\n');
+    expect((minus.canSwap, minus.missing), (true, null));
+    expect(minus.rows.map((r) => (r.type, r.problem)), [
+      (EntryType.expense, problem),
+      (EntryType.income, null),
+    ]);
+    final credit = read('Date,Amount\n2026-12-01,USD 5CR\n2026-12-02,7\n');
+    expect((credit.canSwap, credit.missing), (false, null));
+    expect(credit.rows.map((r) => (r.type, r.problem)), [
+      (EntryType.expense, problem),
+      (EntryType.expense, null),
+    ]);
+  });
+
+  test('an unknown mark is a problem, but is not called a currency', () {
+    final file = read(
+      'Date,Amount\n2026-12-01,50.00 DB\n2026-12-02,50.00 OD\n2026-12-03,-5\n',
+    );
+    expect(file.rows.map((r) => r.problem), [
+      'Not clearly an amount in MYR',
+      'Not clearly an amount in MYR',
+      null,
+    ]);
+  });
+
+  test('a foreign zero in the unused column is no problem', () {
+    final file = read(
+      'Date,Debit,Credit\n2026-12-01,5.00,USD 0.00\n'
+      '2026-12-02,USD 0.00,USD 0.00\n2026-12-03,5.00,USD 1.00\n',
+    );
+    expect(file.rows.map((r) => (r.amount, r.problem)), [
+      (500, null),
+      (0, 'No amount'),
+      (0, 'Not clearly an amount in MYR'),
+    ]);
+  });
+
   test('uses a type column only when it says income or spending', () {
     final clear = read('Date,Type,Amount\n2026-12-01,DR,5\n');
     expect(clear.rows.single.type, EntryType.expense);

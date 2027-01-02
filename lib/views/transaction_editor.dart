@@ -97,11 +97,17 @@ class _TransactionEditorState extends State<TransactionEditor> {
     super.dispose();
   }
 
+  String get _currency =>
+      widget.presenters.auth.state.account?.currency ?? 'MYR';
+
   /// Fills in what the typed text says, and then what the picture says. The
   /// rest goes back to how it started.
   void _readTyped() {
     final presenters = widget.presenters;
     final scan = _scan;
+    final scanned = scan == null || scan.isForeignTo(_currency)
+        ? null
+        : scan.amount;
     // A category chosen by hand also settles the type.
     final typeChosen =
         _byHand.contains(_Field.type) || _byHand.contains(_Field.category);
@@ -111,7 +117,7 @@ class _TransactionEditorState extends State<TransactionEditor> {
       categories: presenters.categories.state.categories,
       accounts: presenters.moneyAccounts.state.choices,
       recent: presenters.recentChoices.state.transactions,
-      currency: presenters.auth.state.account?.currency ?? 'MYR',
+      currency: _currency,
       type: typeChosen ? _type : null,
     );
     void fill(_Field field, VoidCallback change) {
@@ -137,11 +143,10 @@ class _TransactionEditorState extends State<TransactionEditor> {
       });
       fill(
         _Field.amount,
-        () =>
-            _amount.text = switch (_scanAmount ?? read.amount ?? scan?.amount) {
-              final amount? => amountInput(amount),
-              null => '',
-            },
+        () => _amount.text = switch (_scanAmount ?? read.amount ?? scanned) {
+          final amount? => amountInput(amount),
+          null => '',
+        },
       );
       fill(
         _Field.account,
@@ -199,6 +204,9 @@ class _TransactionEditorState extends State<TransactionEditor> {
     if (_amount.text.isEmpty) {
       return _read.severalAmounts
           ? 'More than one amount found. Enter the right one below.'
+          : _read.foreignAmount
+          ? 'This amount is in another currency. Enter the amount in '
+                '$_currency below.'
           : _typedFocus.hasFocus
           ? null
           : 'No amount found. Enter it below.';

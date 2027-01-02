@@ -1,3 +1,4 @@
+import '../../../models/currency.dart';
 import '../../../models/finance.dart';
 import '../../categories/model/category.dart';
 import '../../money_accounts/model/money_account.dart';
@@ -10,6 +11,9 @@ class TypedTransaction {
 
   /// Several numbers could be the amount, so [amount] is left out.
   final bool severalAmounts;
+
+  /// The amount is in another currency, so [amount] is left out.
+  final bool foreignAmount;
   final String? categoryId, moneyAccountId;
   final DateTime? date;
 
@@ -19,6 +23,7 @@ class TypedTransaction {
     this.type = EntryType.expense,
     this.amount,
     this.severalAmounts = false,
+    this.foreignAmount = false,
     this.categoryId,
     this.moneyAccountId,
     this.date,
@@ -56,6 +61,7 @@ TypedTransaction readTransaction(
     type: read,
     amount: amount.value,
     severalAmounts: amount.several,
+    foreignAmount: amount.foreign,
     categoryId: _findCategory(note, words, [
       for (final category in categories)
         if (category.type == read) category,
@@ -177,27 +183,43 @@ DateTime? _dayOf(String dayText, int month, String? year, DateTime today) {
   return null;
 }
 
-typedef _Amount = ({int? value, Match? match, bool plus, bool several});
+typedef _Amount = ({
+  int? value,
+  Match? match,
+  bool plus,
+  bool several,
+  bool foreign,
+});
 
 /// The number with a currency or a plus, or else the only one with sen, or else
 /// the only one.
-_Amount _findAmount(String text, String currency) {
-  final marker = '(?:rm|${RegExp.escape(currency)}|[\$€£¥])';
+_Amount _findAmount(String line, String currency) {
+  final text = _withoutForeign(line, currency);
+  final marker = '(?:${ownMarkers(currency).map(RegExp.escape).join('|')})';
   final numbers = [
     for (final match in RegExp(
       // Not part of a word, a time, a fraction or a range, like 7-eleven.
       '(?<![\\w.,/:+]|\\w-)([+-])?($marker\\s*)?'
       '(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d{1,2})?'
-      '(\\s*(?:$marker|ringgit)(?!\\w))?(?![\\w/%:]|[.,+]\\d|-\\w)',
+      // A currency before another number belongs to that one, as in "3 rm 9.60",
+      // unless the spaces tell, as in "12rm 3". Ringgit only follows an amount.
+      '(\\s*$marker(?!\\w)(?!\\s*\\d)|$marker(?=\\s+\\d)|\\s*ringgit(?!\\w))?'
+      '(?![\\w/%:]|[.,+]\\d|-\\w)',
       caseSensitive: false,
     ).allMatches(text))
       if (minorUnits('${match[3]!.replaceAll(',', '')}${match[4] ?? ''}')
           case final value?)
         (value: value, match: match),
   ];
-  final marked = numbers.where(
-    (n) => n.match[1] == '+' || n.match[2] != null || n.match[5] != null,
-  );
+  final marked = {
+    for (final (i, n) in numbers.indexed)
+      if (n.match[1] == '+' || n.match[2] != null || n.match[5] != null) ...[
+        // Both could be meant, so neither is taken.
+        if (i > 0 && _unclear(text, numbers[i - 1].match, n.match))
+          numbers[i - 1],
+        n,
+      ],
+  };
   final withSen = numbers.where((n) => n.match[4] != null);
   final likely = marked.isNotEmpty
       ? marked
@@ -205,10 +227,129 @@ _Amount _findAmount(String text, String currency) {
       ? withSen
       : numbers;
   if (likely.length != 1) {
-    return (value: null, match: null, plus: false, several: likely.length > 1);
+    return (
+      value: null,
+      match: null,
+      plus: false,
+      several: likely.length > 1,
+      foreign: likely.isEmpty && text != line,
+    );
   }
   final (:value, :match) = likely.single;
-  return (value: value, match: match, plus: match[1] == '+', several: false);
+  return (
+    value: value,
+    match: match,
+    plus: match[1] == '+',
+    several: false,
+    foreign: false,
+  );
+}
+
+/// Whether the currency between two numbers, as in "12 rm 3 kopi", could belong
+/// to either. It belongs to the second one when only that one has sen, or when
+/// the line ends there and the first one does not look like money.
+bool _unclear(String text, Match first, Match second) {
+  final marker = second[2];
+  if (marker == null ||
+      marker == marker.trimRight() ||
+      text.substring(first.end, second.start).trim().isNotEmpty) {
+    return false;
+  }
+  if (second[5] != null) return true;
+  if (second[4] != null) return first[4]?.length == 3;
+  return first[4]?.length == 3 ||
+      RegExp(
+        r'[\p{L}\p{N}]',
+        unicode: true,
+      ).hasMatch(text.substring(second.end));
+}
+
+/// Common currencies. Codes that are also words, like TRY and SEK, are left out.
+const _codes =
+    'AED|AUD|BND|CAD|CHF|CNY|DKK|EUR|GBP|HKD|IDR|INR|JPY|KRW|MYR|NOK|NZD|PHP|'
+    'QAR|RMB|SAR|SGD|THB|TWD|USD|VND';
+
+/// Any currency: a symbol with up to two letters before it, or a word.
+const _anyMarker =
+    '(?:(?<!\\p{L})\\p{L}{1,2}\\p{Sc}|\\p{Sc}|'
+    '(?<!\\p{L})(?:$_codes|RM|RINGGIT)(?!\\p{L}))';
+final _markerAfter = RegExp(
+  '^\\s*($_anyMarker)',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// Two stand together in `USD $12`.
+final _markerBefore = RegExp(
+  '(?:($_anyMarker)\\s*)?($_anyMarker)\\s*[+-]?\\s*\$',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// [text] as it is, unless it has an amount in another currency. Then only the
+/// numbers that surely are in [currency] keep their digits. The length stays
+/// the same.
+String _withoutForeign(String text, String currency) {
+  final numbers = RegExp(r'\d+(?:[.,]\d+)*').allMatches(text).toList();
+  // For each number, whether each of its markers is the user's own currency.
+  final marks = [for (final _ in numbers) <bool>[]];
+  var foreign = false;
+  for (var i = 0; i <= numbers.length; i++) {
+    // What stands between the number before it and the next one.
+    final gap = text.substring(
+      i == 0 ? 0 : numbers[i - 1].end,
+      i == numbers.length ? text.length : numbers[i].start,
+    );
+    final after = i == 0 ? null : _markerAfter.firstMatch(gap)?[1];
+    final before = i == numbers.length ? null : _markerBefore.firstMatch(gap);
+    final own = after != null && isOwnMarker(after, currency);
+    // The same marker can stand between two numbers, as in "12 RM 50".
+    final shared = after != null && before != null && gap.trim() == after;
+    if (after != null) foreign = foreign || !own;
+    if (shared) {
+      final spaceBefore = gap != gap.trimLeft();
+      final spaceAfter = gap != gap.trimRight();
+      final rest = text.substring(numbers[i].end);
+      final next = _markerAfter.firstMatch(rest);
+      // In "2 RM 10 USD 3" the next one does not tell either.
+      final tells =
+          next != null && !RegExp(r'^\s*\d').hasMatch(rest.substring(next.end));
+      if (spaceBefore != spaceAfter) {
+        marks[spaceBefore ? i : i - 1].add(own);
+      } else if (marks[i - 1].isNotEmpty) {
+        marks[i].add(own);
+      } else if (tells) {
+        marks[i - 1].add(own);
+      }
+      continue;
+    }
+    if (after != null) marks[i - 1].add(own);
+    if (before != null) {
+      // In "12 USD $50", the first one belongs to the number before it.
+      final taken =
+          after != null && gap.substring(0, before.start).trim().isEmpty;
+      final nearest = before[2]!;
+      // The nearest one decides, as in "CNY RM50". A bare $ has many meanings,
+      // so there both count.
+      final first = taken || nearest != r'$' ? null : before[1];
+      for (final marker in [?first, nearest]) {
+        final isOwn = isOwnMarker(marker, currency);
+        marks[i].add(isOwn);
+        foreign = foreign || !isOwn;
+      }
+    }
+  }
+  if (!foreign) return text;
+  var result = text;
+  for (final (i, number) in numbers.indexed) {
+    if (marks[i].isNotEmpty && marks[i].every((own) => own)) continue;
+    result = result.replaceRange(
+      number.start,
+      number.end,
+      '\u0000' * (number.end - number.start),
+    );
+  }
+  return result;
 }
 
 /// Words that lose their meaning once an amount, date or account is taken out.

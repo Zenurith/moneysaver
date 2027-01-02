@@ -27,6 +27,8 @@ declare
   a_import uuid := gen_random_uuid();
   b_import uuid := gen_random_uuid();
   b_deleted uuid := gen_random_uuid();
+  a_income uuid;
+  a_paid uuid;
   rows jsonb;
   sign_ins json;
   t text;
@@ -712,6 +714,78 @@ begin
   perform public.restore_transaction(a_purchase);
   select count(*) into n from public.transactions where id = a_purchase;
   assert n = 1, 'the payment of a deleted debt cannot be restored';
+
+  -- A payment stays an expense, whether a bill, a debt or both are linked to it.
+  select id into a_income from public.categories where name = 'Salary' and type = 'income';
+  foreach t in array array['bill', 'debt', 'both', 'none'] loop
+    a_bill := gen_random_uuid();
+    a_debt := gen_random_uuid();
+    a_payment := gen_random_uuid();
+    a_paid := gen_random_uuid();
+    if t = 'bill' then
+      insert into public.bills (id, name, category_id, amount, repeat, due_date, due_day)
+        values (a_bill, 'Water', a_food, 100, 'monthly', '2027-01-31', 31);
+    elsif t = 'debt' then
+      insert into public.debts (id, name, kind, owed_amount, interest_rate)
+        values (a_debt, 'Siti', 'person', 1000, 0);
+    elsif t = 'both' then
+      perform public.save_debt_with_bill(a_debt, a_bill, 'Phone', 'instalments', 0, 100,
+        a_food, '2027-01-31', 1000, current_date);
+    end if;
+    if t = 'none' then
+      insert into public.transactions (id, category_id, type, amount, date)
+        values (a_paid, a_food, 'expense', 100, current_date);
+    elsif t = 'debt' then
+      perform public.pay_debt(a_payment, a_debt, a_food, 100, current_date);
+      select transaction_id into a_paid from public.debt_payments where id = a_payment;
+    else
+      perform public.pay_bill(a_payment, a_bill, '2027-01-31', 100, current_date);
+      select transaction_id into a_paid from public.bill_payments where id = a_payment;
+    end if;
+    select count(*) into n from public.bill_payments where transaction_id = a_paid;
+    assert n = case when t in ('bill', 'both') then 1 else 0 end, 'wrong bill link: ' || t;
+    select count(*) into n from public.debt_payments where transaction_id = a_paid;
+    assert n = case when t in ('debt', 'both') then 1 else 0 end, 'wrong debt link: ' || t;
+
+    begin
+      update public.transactions set type = 'income', category_id = a_income where id = a_paid;
+      assert t = 'none', 'a payment can become income: ' || t;
+    exception when sqlstate 'MS010' then
+      assert t <> 'none', 'an ordinary transaction cannot change its type';
+    end;
+    select count(*) into n from public.transactions
+      where id = a_paid and type = case when t = 'none' then 'income' else 'expense' end;
+    assert n = 1, 'the type is wrong after the change: ' || t;
+    if t in ('debt', 'both') then
+      select owed into n from public.debt_balances() where id = a_debt;
+      assert n = 900, 'a refused change of type changes the debt: ' || t;
+    end if;
+
+    -- The app always sends the type, also when something else changed.
+    if t <> 'none' then
+      update public.transactions
+        set type = 'expense', category_id = a_food, amount = 150, note = 'Edited'
+        where id = a_paid;
+      select count(*) into n from public.transactions
+        where id = a_paid and amount = 150 and note = 'Edited';
+      assert n = 1, 'a payment can no longer be edited: ' || t;
+    end if;
+    if t in ('debt', 'both') then
+      select owed into n from public.debt_balances() where id = a_debt;
+      assert n = 850, 'editing a payment does not change the debt: ' || t;
+    end if;
+  end loop;
+  -- One that became income before this was refused can be corrected.
+  a_debt := gen_random_uuid();
+  a_paid := gen_random_uuid();
+  insert into public.debts (id, name, kind, owed_amount, interest_rate)
+    values (a_debt, 'Mei', 'person', 1000, 0);
+  insert into public.transactions (id, category_id, type, amount, date)
+    values (a_paid, a_income, 'income', 100, current_date);
+  insert into public.debt_payments (debt_id, transaction_id) values (a_debt, a_paid);
+  update public.transactions set type = 'expense', category_id = a_food where id = a_paid;
+  select count(*) into n from public.transactions where id = a_paid and type = 'expense';
+  assert n = 1, 'a payment that is income cannot become an expense again';
 
   -- Saving for an item: the goal follows the price until the item is decided.
   a_wish := gen_random_uuid();

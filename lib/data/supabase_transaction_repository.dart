@@ -11,6 +11,9 @@ class SupabaseTransactionRepository implements TransactionRepository {
         'This category or account is no longer available. '
         'Choose another one.',
     'PGRST116': 'This transaction no longer exists.',
+    'MS010':
+        'This is the payment of a bill or debt, so it must stay an expense. '
+        'If it is wrong, undo the payment in Bills or Debts.',
   };
   final SupabaseClient _client;
   const SupabaseTransactionRepository(this._client);
