@@ -28,7 +28,7 @@ import '../test/views/transactions_tab_test.dart' as transactions_tab;
 import '../test/views/wishlist_screen_test.dart' as wishlist_screen;
 
 /// Every screen test again, drawn and tapped on an Android device. Add new files
-/// of test/views here. See docs/ARCHITECTURE.md before running it.
+/// of test/views here. See docs/DEVICE_TESTS.md before running it.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 

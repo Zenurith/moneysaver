@@ -2,10 +2,16 @@
 
 Flutter app for tracking spending, budgets and savings. Dart package name: `pratical`.
 
-- `lib/` is the app we are building.
-- `docs/ARCHITECTURE.md` explains the layers and how to add a feature. Read it before writing code in `lib/`.
-- `supabase/` holds the database: `migrations/` for the schema, `tests/` for the access check. `supabase/README.md` records which files have been run; update it with each new one.
-- `docs/ROADMAP.md` lists the build order, progress and open decisions. Update it when a step is finished.
+## Where to look
+
+- `docs/ARCHITECTURE.md`: layers, conventions and how to add a feature. Read it before writing code in `lib/`.
+- `docs/features/`: rules and reasons for each feature. Read the file of every feature you change, and update it when a rule changes.
+- `DESIGN.md`: how the app looks. Read it before building or changing a screen.
+- `PRODUCT.md`: what the app is for, its limits and its terms. Read it before proposing features or writing text for the interface.
+- `docs/ROADMAP.md`: what is left, finished and undecided. Update it when a step is finished.
+- `supabase/README.md`: migrations, the access check and Edge Functions, and which have been run or deployed. Read it before changing `supabase/`, and update it with each new file.
+- `docs/DEVICE_TESTS.md`: read it before running anything in `integration_test/`, because those tests erase the app's data on the device.
+- `learning/`: a Docker and Kubernetes course, apart from the app.
 
 ## Commands
 
@@ -19,7 +25,7 @@ flutter run
 
 ## Rules
 
-- **Layers (MVP).** Views call presenters, presenters call repository interfaces, and `data/` implements those interfaces. Views never import `data/` or `services/`. Presenters and models never import Flutter UI.
+- **Layers (MVP).** Views call presenters, presenters call repository interfaces, and `data/` implements those interfaces. Views never import `data/`. Presenters and models never import Flutter UI.
 - **Money** is an `int` in minor units (sen/cents), never a `double`. Parse with `minorUnits()` and display with `money()`.
 - **Material import** is `package:material_ui/material_ui.dart`. `package:flutter/material.dart` is deprecated in our Flutter version.
 - **State** is immutable and changes only through `emit()`. No state management package.

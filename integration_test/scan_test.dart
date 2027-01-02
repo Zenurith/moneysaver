@@ -64,7 +64,7 @@ class _Pictures extends ImagePicker {
 }
 
 /// The whole app on an Android device, with made-up pictures read by the real
-/// ML Kit and no server. See docs/ARCHITECTURE.md before running it.
+/// ML Kit and no server. See docs/DEVICE_TESTS.md before running it.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 

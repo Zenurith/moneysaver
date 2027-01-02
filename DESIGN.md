@@ -339,7 +339,7 @@ Solid and simple, at least 48px high.
 - **Month cover** (`MonthCover`): the signature block. It shows what is left over or overspent, a thin bar for the share of income spent, and income and spending on ruled lines. It becomes two columns from 560 wide.
 - **Section card** (`SectionCard`): a title above its content on `card-fill`.
 - **Ruled card** (`RuledCard`): rows with a line between them, indented 16 on both sides.
-- **Shortcut cards:** one row on the Overview with an icon, a name, a line about the current state and an arrow. Bills and savings have their own colours. The wishlist and "Can I afford it?" are quiet green.
+- **Shortcut cards:** one row on the Overview with an icon, a name, a line about the current state and an arrow. Bills and savings have their own colours. Every other one is quiet green.
 - **Budget card and goal progress:** the amount "of" the total, a 4px bar, then an icon with the status in words.
 - **Verdict cards:** an icon and a short verdict, such as "Better to wait" or "Moderate risk", followed by the reason in plain words.
 
@@ -389,5 +389,5 @@ Everyday motion is under 300ms: screens such as a verdict appear in 200ms, and o
 - **Don't** use weight 900 below display size, or any text below 13px.
 - **Don't** use `papaya` or `cotton-candy` directly outside the celebration. Bills and savings use their own tokens.
 - **Don't** colour ordinary spending red.
-- **Don't** use snackbars.
+- **Don't** use snackbars, except for the Undo button after deleting a transaction.
 - **Don't** use motion of 300ms or more, except at rare moments such as reaching a goal.

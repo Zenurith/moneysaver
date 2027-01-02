@@ -30,18 +30,18 @@ Tracking, budgets, bills, goals and reports support these decisions.
 ## Operating Context
 
 - Used on an Android phone. Without an internet connection, new transactions can be added and the last loaded data can be viewed. Everything else needs one.
-- The user enters transactions by hand; there is no bank connection.
+- The user adds every transaction, by form, typed line, scan or CSV file; there is no bank connection.
 - Budgets run by calendar month.
 - Notifications bring the user back for bills, budget limits and finished wishlist waits. They can appear on the lock screen.
 
 ## Capabilities and Constraints
 
-**Available:** transactions, categories, monthly budgets with a warning level, an overview, reports over 6 or 12 months, savings goals, bills, wishlist, "Can I afford it?" with optional AI advice, reminders, budget alerts, CSV export, light and dark mode, and account deletion. `docs/ROADMAP.md` records what is finished, still being tested or only an idea.
+**Available:** transactions (entered in a form, typed as one line, scanned or imported from CSV), restoring deleted transactions, categories, monthly budgets with a warning level, an overview, reports over 6 or 12 months, money accounts, a cash forecast, savings goals, bills, a debt planner, a wishlist with an optional AI chat, "Can I afford it?" with optional AI advice, reminders, budget alerts, CSV export, light and dark mode, and account deletion. `docs/ROADMAP.md` records what is finished, still being tested or only an idea.
 
 **Constraints:**
 
 - Built with Flutter and Supabase. iPhone is skipped for now, and its code is untested.
-- Five tabs: Overview, Transactions, Budgets, Reports and Settings. Bills, savings goals, the wishlist and "Can I afford it?" open from the Overview.
+- Five tabs: Overview, Transactions, Budgets, Reports and Settings. Money accounts, bills, savings goals, debts, the wishlist and "Can I afford it?" open from the Overview.
 - The user chooses a currency at sign-up. Ringgit amounts are shown as `RM 15.50`.
 - Reminders leave out amounts, because they can appear on the lock screen.
 - AI advice on "Can I afford it?" needs consent and is sent only percentages and the risk level, never amounts or names. Questions are ready-made; there is no free typing.
@@ -55,7 +55,7 @@ Tracking, budgets, bills, goals and reports support these decisions.
 
 **Undecided:**
 
-- Whether the app will be released to other people. Password reset by email and Gemini's paid tier must be ready before it is.
+- Whether the app will be released to other people. `docs/ROADMAP.md` lists what must be ready before it is.
 
 ## Brand Commitments
 

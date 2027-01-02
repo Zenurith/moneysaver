@@ -16,7 +16,7 @@ import 'package:pratical/features/transactions/model/waiting_transaction.dart';
 import 'package:pratical/models/finance.dart';
 
 /// What the app keeps and schedules on the phone, with the real secure storage
-/// and notifications. See docs/ARCHITECTURE.md before running it.
+/// and notifications. See docs/DEVICE_TESTS.md before running it.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const storage = FlutterSecureStorage();
