@@ -264,15 +264,10 @@ bool _unclear(String text, Match first, Match second) {
       ).hasMatch(text.substring(second.end));
 }
 
-/// Common currencies. Codes that are also words, like TRY and SEK, are left out.
-const _codes =
-    'AED|AUD|BND|CAD|CHF|CNY|DKK|EUR|GBP|HKD|IDR|INR|JPY|KRW|MYR|NOK|NZD|PHP|'
-    'QAR|RMB|SAR|SGD|THB|TWD|USD|VND';
-
 /// Any currency: a symbol with up to two letters before it, or a word.
 const _anyMarker =
     '(?:(?<!\\p{L})\\p{L}{1,2}\\p{Sc}|\\p{Sc}|'
-    '(?<!\\p{L})(?:$_codes|RM|RINGGIT)(?!\\p{L}))';
+    '(?<!\\p{L})(?:$currencyWords)(?!\\p{L}))';
 final _markerAfter = RegExp(
   '^\\s*($_anyMarker)',
   caseSensitive: false,

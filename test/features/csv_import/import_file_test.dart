@@ -218,4 +218,56 @@ void main() {
     );
     expect(() => read('Date,Amount\n'), throwsA(isA<AppFailure>()));
   });
+
+  test('a heading in another currency asks for another column', () {
+    for (final heading in [
+      'Amount (USD)', 'USD Amount', r'Amount ($)', 'Amount (S\$)', //
+      'Amount in THB', 'Amount €',
+    ]) {
+      final file = read('Date,$heading\n2026-12-01,-5\n');
+      expect(file.missing, contains('are not in MYR'), reason: heading);
+    }
+    for (final heading in [
+      'Amount (RM)', 'Amount (MYR)', 'Amount (Ringgit)', 'Total amount', //
+      'Amount (Debit)',
+    ]) {
+      final file = read('Date,$heading\n2026-12-01,-5\n');
+      expect(file.missing, isNull, reason: heading);
+      expect(file.rows.single.amount, 500);
+    }
+    final split = read('Date,Debit (USD),Credit (USD)\n2026-12-01,5,\n');
+    expect(split.missing, contains('"Credit (USD)" are not in MYR'));
+  });
+
+  test("prefers the column in the user's currency", () {
+    final file = read('Date,Amount (USD),Amount (MYR)\n2026-12-01,-5,-21\n');
+    expect((file.columns[CsvColumn.amount], file.missing), (2, null));
+    expect(file.rows.single.amount, 2100);
+  });
+
+  test('a currency column makes rows in another one a problem', () {
+    final file = read(
+      'Date,Amount,Currency\n2026-12-01,-5,MYR\n2026-12-02,-5,USD\n'
+      '2026-12-03,-5,\n2026-12-04,-5,rm\n2026-12-05,-5,Malaysian Ringgit\n'
+      '2026-12-06,-5,Hong Kong Dollar\n',
+    );
+    const problem = 'Not clearly an amount in MYR';
+    expect(file.rows.map((r) => r.problem), [
+      null, problem, null, null, null, problem, //
+    ]);
+    expect(
+      file.withColumn(CsvColumn.currency, null).rows.map((r) => r.problem),
+      everyElement(isNull),
+    );
+  });
+
+  test(
+    'a currency column says nothing beside an amount that names its own',
+    () {
+      final file = read('Date,Currency,Amount (MYR)\n2026-12-01,USD,-21\n');
+      expect(file.rows.single.problem, isNull);
+      final about = read('Date,Foreign currency,Amount\n2026-12-01,USD,-21\n');
+      expect(about.columns.containsKey(CsvColumn.currency), isFalse);
+    },
+  );
 }

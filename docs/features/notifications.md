@@ -7,9 +7,9 @@
 - Android may deliver up to an hour late, so a reminder can still be waiting after its time. The phone is asked what is waiting, and one from today that is still wanted is left alone. Cancelling it would lose it, because its time has passed.
 - Reminders that are still right are left alone, because Android's list of them is written again with every change. Once a day, and in another time zone, everything is scheduled again. This restores alarms that Android dropped when the app was forced to stop.
 - Overdue bills share one reminder a day, scheduled 30 days ahead and renewed whenever the app opens. At most 60 reminders wait at a time, because of an iPhone limit.
-- The weekly cash review has its own switch and day, shares the time, and works even when the bills cannot load. It is scheduled 8 weeks ahead and renewed whenever the app opens.
+- The weekly cash review has its own switch and day, shares the time, and needs no bills. When reminders for bills are on too, it waits for them to load, because both are scheduled together. It is scheduled 8 weeks ahead and renewed whenever the app opens.
 - They leave out amounts, because they can appear on the lock screen.
-- The settings are kept on the device in secure storage.
+- The settings are kept on the device in secure storage. When they cannot be read, reminders stay as they are, and the app tries again when it returns to the front. Signing out clears the reminders even then.
 
 ## Budget alerts
 

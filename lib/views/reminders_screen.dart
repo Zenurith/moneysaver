@@ -49,6 +49,20 @@ class RemindersScreen extends StatelessWidget {
     if (picked != null) await presenter.setReviewDay(picked);
   }
 
+  Widget _notRead(String error) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(error, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          TextButton(onPressed: presenter.load, child: const Text('Try again')),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => PresenterBuilder(
     presenter: presenter,
@@ -64,7 +78,9 @@ class RemindersScreen extends StatelessWidget {
         appBar: AppBar(title: const Text('Reminders')),
         body: SafeArea(
           child: settings == null
-              ? const Center(child: CircularProgressIndicator())
+              ? state.error == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : _notRead(state.error!)
               : ListView(
                   padding: pagePadding(context),
                   children: [

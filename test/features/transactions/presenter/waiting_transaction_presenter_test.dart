@@ -266,6 +266,47 @@ void main() {
     final totals = WaitingTransaction.totals(waiting.state.items);
     expect(totals, (spent: 250, received: 40));
   });
+
+  test('one deleted just as it arrives is deleted on the server', () async {
+    server.changeError = const OfflineFailure();
+    await transactions.save(draft());
+    final id = waiting.state.items.single.id;
+    server
+      ..changeError = null
+      ..changeGate = Completer();
+    final sending = waiting.send();
+    await pumpEventQueue();
+    // Arrived, but not yet taken off the list when the user deletes it.
+    server.changeGate!.complete();
+    server.changeGate = null;
+    device.saveGate = Completer();
+    await pumpEventQueue();
+    expect(waiting.keeps(id), isTrue);
+    final deleting = transactions.delete(id);
+    device.saveGate!.complete();
+    device.saveGate = null;
+    expect(await deleting, isTrue);
+    await sending;
+    await waiting.send();
+    await pumpEventQueue();
+    expect(server.stored, isEmpty);
+    expect(device.stored, isEmpty);
+  });
+
+  test('one that fails after the user changed is not kept for them', () async {
+    server
+      ..changeGate = Completer()
+      ..changeError = const OfflineFailure();
+    final saving = transactions.save(draft());
+    await pumpEventQueue();
+    await waiting.setAccount('b');
+    await transactions.setAccount('b');
+    server.changeGate!.complete();
+    expect(await saving, isFalse);
+    await pumpEventQueue();
+    expect(waiting.state.all, isEmpty);
+    expect(device.stored, isEmpty);
+  });
 }
 
 /// Refuses a category that is gone, like the database.

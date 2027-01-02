@@ -60,8 +60,9 @@ class _DebtEditorState extends State<DebtEditor> {
   List<Bill>? get _bills => widget.presenters.bills.state.bills;
   Bill? get _bill => _bills?.where((bill) => bill.id == _billId).firstOrNull;
 
-  /// Also while the bills are not loaded, so that saving keeps the link.
-  bool get _linked => _billId != null && (_bills == null || _bill != null);
+  /// Also when the bill is not among those loaded, which can be older than the
+  /// debt. Only the user ends the link.
+  bool get _linked => _billId != null;
   bool get _billSetsPayment => _bill?.repeat == BillRepeat.monthly;
 
   /// Editing must not add a bill by surprise.
@@ -400,7 +401,22 @@ class _DebtEditorState extends State<DebtEditor> {
         gap,
       ],
       if (!_billSetsPayment) payment,
-      if (_bill case final bill?) ..._linkedBill(bill, currency),
+      if (_bill case final bill?)
+        ..._linkedBill(bill, currency)
+      else if (_linked && _bills != null) ...[
+        gap,
+        const Text('Paid through a bill that is not in your list right now.'),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: () => setState(() {
+              _billId = null;
+              _remindChoice = false;
+            }),
+            child: const Text('Stop using this bill'),
+          ),
+        ),
+      ],
       if (adding && kind == DebtKind.instalments) ...[
         gap,
         TextFormField(

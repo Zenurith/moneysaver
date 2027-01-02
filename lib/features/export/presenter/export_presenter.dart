@@ -57,6 +57,15 @@ class ExportPresenter extends Presenter<ExportState> {
     );
   }
 
+  /// For when the user leaves the account.
+  Future<void> deleteFiles() async {
+    try {
+      await _sharer.deleteFiles();
+    } catch (_) {
+      // Tried again before the next export.
+    }
+  }
+
   /// Collects the transactions and opens the share menu.
   Future<void> export(String currency) async {
     if (_owner == null || state.busy || disposed) return;

@@ -282,6 +282,20 @@ void main() {
     expect(find.text('Nothing to show yet'), findsOneWidget);
   });
 
+  testWidgets('a purchase that fails keeps the form', (tester) async {
+    wishlist
+      ..put('Chair')
+      ..changeError = const AppFailure('No luck');
+    await open(tester);
+    await tapOn(tester, find.text('Chair'));
+    await tapOn(tester, find.text('Buy it'));
+    await tester.enterText(field('paid amount'), '12.34');
+    await tapOn(tester, find.text('Food'));
+    await tapOn(tester, find.text('Confirm purchase'));
+    expect(find.text('No luck'), findsWidgets);
+    expect(find.text('12.34'), findsOneWidget);
+  });
+
   testWidgets('buying adds a transaction, kept when the item is deleted', (
     tester,
   ) async {

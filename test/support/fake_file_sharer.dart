@@ -6,6 +6,13 @@ class FakeFileSharer implements FileSharer {
   final files = <String, String>{};
   List<int> lastBytes = const [];
   Object? error;
+  int deletions = 0;
+
+  @override
+  Future<void> deleteFiles() async {
+    deletions++;
+    files.clear();
+  }
 
   @override
   Future<void> share(

@@ -38,7 +38,8 @@ import 'fake_savings_repository.dart';
 import 'fake_transaction_repository.dart';
 import 'fake_wishlist_repository.dart';
 
-/// Opens the whole app with fakes, on 24 December 2026.
+/// Opens the whole app with fakes, on 24 December 2026 unless [now] says
+/// otherwise.
 Future<void> openTestApp(
   WidgetTester tester, {
   Size size = const Size(360, 640),
@@ -74,6 +75,7 @@ Future<void> openTestApp(
   FakeSavedCopy<Loaded<List<Debt>>>? debtsCopy,
   FakeSavedCopy<Loaded<List<Wish>>>? wishesCopy,
   FakeSavedCopy<List<Transaction>>? recentCopy,
+  DateTime Function()? now,
 }) async {
   final stored = transactions ?? FakeTransactionRepository();
   final storedBills = bills ?? FakeBillRepository(stored);
@@ -139,7 +141,7 @@ Future<void> openTestApp(
         debtsCopy: debtsCopy ?? FakeSavedCopy(),
         wishesCopy: wishesCopy ?? FakeSavedCopy(),
         recentTransactionsCopy: recentCopy ?? FakeSavedCopy(),
-        now: () => DateTime(2026, 12, 24, 15, 30),
+        now: now ?? () => DateTime(2026, 12, 24, 15, 30),
       ),
     ),
   );

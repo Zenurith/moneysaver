@@ -221,4 +221,11 @@ void main() {
     expect((grown.cleared, grown.progress), (-300, null));
     expect(debt('a', 0, started: 0).progress, isNull);
   });
+
+  test('a month of interest is rounded to the nearest sen', () {
+    // 4% a year on 1.50 is exactly half a sen a month.
+    expect(monthlyInterest(150, 400), 1);
+    expect(monthlyInterest(149, 400), 0);
+    expect(monthlyInterest(449, 400), 1);
+  });
 }

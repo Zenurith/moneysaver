@@ -5,7 +5,7 @@ import '../model/reminder.dart';
 import '../model/reminder_repository.dart';
 
 class ReminderState {
-  /// Null until loaded.
+  /// Null until loaded. With an [error], they could not be read.
   final ReminderSettings? settings;
 
   /// Reminders are on, but the device blocks the app's notifications.
@@ -27,6 +27,9 @@ class ReminderPresenter extends Presenter<ReminderState> {
       'phone settings, then try again.';
   static const _failedMessage =
       'Reminders could not be updated. Please try again.';
+  static const _notReadMessage =
+      'Your reminder settings could not be read. Reminders already set stay as '
+      'they are.';
   final ReminderRepository _repository;
   final DateTime Function() _now;
   String? _owner;
@@ -42,7 +45,7 @@ class ReminderPresenter extends Presenter<ReminderState> {
 
   /// What the device was last given: the reminders to come, and those due.
   (List<Reminder>, List<Reminder>)? _scheduled;
-  bool _syncing = false, _syncAgain = false;
+  bool _loading = false, _syncing = false, _syncAgain = false;
 
   ReminderPresenter(this._repository, {DateTime Function()? now})
     : _now = now ?? DateTime.now,
@@ -50,15 +53,19 @@ class ReminderPresenter extends Presenter<ReminderState> {
 
   bool get supported => _repository.supported;
 
+  /// Does nothing once the settings are known, so it can be called again after a
+  /// failure. Until then the phone keeps the reminders it has.
   Future<void> load() async {
-    if (!supported || state.settings != null || disposed) return;
-    ReminderSettings settings;
+    if (!supported || state.settings != null || _loading || disposed) return;
+    _loading = true;
+    if (state.error != null) emit(const ReminderState());
     try {
-      settings = await _repository.loadSettings();
+      emit(ReminderState(settings: await _repository.loadSettings()));
     } catch (_) {
-      settings = const ReminderSettings();
+      emit(const ReminderState(error: _notReadMessage));
+    } finally {
+      _loading = false;
     }
-    emit(ReminderState(settings: settings));
     await _sync();
   }
 
@@ -170,10 +177,15 @@ class ReminderPresenter extends Presenter<ReminderState> {
 
   Future<void> _update() async {
     final settings = state.settings, bills = _bills, wishes = _wishes;
-    if (!supported || settings == null || !_ownerKnown || disposed) return;
+    if (!supported || !_ownerKnown || disposed) return;
     final now = _now();
     final List<Reminder> reminders, due;
-    if (_owner == null || !settings.anyTimed) {
+    if (_owner == null) {
+      // Also when the settings are unknown, so nobody sees another user's.
+      reminders = due = const [];
+    } else if (settings == null) {
+      return;
+    } else if (!settings.anyTimed) {
       reminders = due = const [];
     } else if (settings.enabled && (bills == null || wishes == null)) {
       return;
@@ -201,7 +213,7 @@ class ReminderPresenter extends Presenter<ReminderState> {
       await _repository.replaceAll(reminders, due: due);
       _scheduled = (reminders, due);
     } catch (_) {
-      if (settings.anyTimed) {
+      if (settings?.anyTimed ?? false) {
         emit(
           ReminderState(
             settings: state.settings,

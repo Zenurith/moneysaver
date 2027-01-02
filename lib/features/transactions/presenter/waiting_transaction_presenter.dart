@@ -97,14 +97,13 @@ class WaitingTransactionPresenter extends Presenter<WaitingTransactionState>
 
   @override
   Future<void> discard(String id) async {
+    final known = state.all.where((item) => item.id == id).firstOrNull;
     await _change((all) {
-      final item = all.where((item) => item.id == id).firstOrNull;
+      final item = all.where((item) => item.id == id).firstOrNull ?? known;
       if (item == null) return all;
-      return _replaced(
-        all,
-        id,
-        WaitingTransaction(id, item.draft, deleted: true),
-      )!;
+      final deleted = WaitingTransaction(id, item.draft, deleted: true);
+      // It may have arrived just now, and then the server has to delete it.
+      return _replaced(all, id, deleted) ?? [...all, deleted];
     });
     unawaited(send());
   }

@@ -230,6 +230,14 @@ void main() {
       ('USD', 'hotel USD \$12', 1200),
       ('USD', 'hotel SGD \$12', null),
       ('MYR', 'baju cny 120', null),
+      // Names of currencies.
+      ('MYR', 'hotel 500 baht', null),
+      ('MYR', 'lunch 12 dollars', null),
+      ('MYR', 'hotel 500 baht rm 65', 6500),
+      ('USD', 'lunch 12 dollars', 1200),
+      ('SGD', 'lunch 12 dollars', 1200),
+      ('EUR', 'lunch 12 euros', 1200),
+      ('USD', 'lunch 12 euro', null),
       // Its own number is not used, nor another one without a currency.
       ('SGD', 'hotel USD \$12', null),
       ('SGD', '2 RM nights USD \$12', null),

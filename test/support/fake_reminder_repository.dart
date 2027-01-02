@@ -12,7 +12,7 @@ class FakeReminderRepository
   bool supported = true;
   ReminderSettings settings = const ReminderSettings();
   bool permission = true;
-  Object? error;
+  Object? error, settingsError;
   Completer<void>? gate;
 
   /// Every schedule sent to the device, the latest last.
@@ -35,7 +35,11 @@ class FakeReminderRepository
   ];
 
   @override
-  Future<ReminderSettings> loadSettings() async => settings;
+  Future<ReminderSettings> loadSettings() async {
+    if (settingsError != null) throw settingsError!;
+    return settings;
+  }
+
   @override
   Future<void> saveSettings(ReminderSettings settings) async =>
       this.settings = settings;

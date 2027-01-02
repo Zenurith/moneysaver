@@ -146,4 +146,16 @@ void main() {
     await tapOn(tester, find.text('Confirm payment'));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a payment that fails keeps the form', (tester) async {
+    bills.put('Rent');
+    await open(tester);
+    await tapOn(tester, find.text('Rent'));
+    await tapOn(tester, find.text('Mark as paid'));
+    await tester.enterText(field('paid amount'), '12.34');
+    bills.changeError = const AppFailure('No luck');
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('No luck'), findsWidgets);
+    expect(find.text('12.34'), findsOneWidget);
+  });
 }

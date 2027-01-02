@@ -200,6 +200,7 @@ class SettingsTab extends StatelessWidget {
       leading: const Icon(AppIcons.bellFill),
       title: const Text('Reminders'),
       subtitle: Text(switch (state.settings) {
+        null when state.error != null => 'Could not be read',
         null => 'Loading…',
         final settings when !settings.anyOn => 'Off',
         _ when state.blocked => 'Blocked by your phone',

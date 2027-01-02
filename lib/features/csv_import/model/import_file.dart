@@ -1,4 +1,5 @@
 import '../../../core/model/app_failure.dart';
+import '../../../models/currency.dart';
 import '../../../models/finance.dart';
 import 'csv_table.dart';
 import 'csv_values.dart';
@@ -10,6 +11,7 @@ enum CsvColumn {
   moneyIn,
   moneyOut,
   type,
+  currency,
   category,
   account,
   note,
@@ -103,7 +105,7 @@ class ImportFile {
     var start = 0;
     var columns = const <CsvColumn, int>{};
     for (var i = 0; i < rows.length && i < 30; i++) {
-      final guess = _guess(rows[i].cells, rows.skip(i + 1).take(20));
+      final guess = _guess(rows[i].cells, rows.skip(i + 1).take(20), currency);
       if (guess.containsKey(CsvColumn.date) && _hasAmount(guess)) {
         (start, columns) = (i, guess);
         break;
@@ -114,7 +116,11 @@ class ImportFile {
       if (start < 0) {
         throw const AppFailure('No table with columns was found in this file.');
       }
-      columns = _guess(rows[start].cells, rows.skip(start + 1).take(20));
+      columns = _guess(
+        rows[start].cells,
+        rows.skip(start + 1).take(20),
+        currency,
+      );
     }
     final body = rows.sublist(start + 1);
     if (body.isEmpty) {
@@ -166,18 +172,25 @@ class ImportFile {
   static Map<CsvColumn, int> _guess(
     List<String> cells,
     Iterable<CsvRow> sample,
+    String currency,
   ) {
     final names = [
       for (final cell in cells)
         cell.toLowerCase().replaceAll(RegExp(r'[^a-z/]+'), ' ').trim(),
     ];
     final used = <int>{};
-    // The words are in order of preference, and a column is used once.
+    // The words are in order of preference, and a column is used once. One in
+    // another currency is the last choice for a word.
+    final order = [
+      for (final foreign in const [false, true])
+        for (final (i, cell) in cells.indexed)
+          if ((headingIsIn(cell, currency) == false) == foreign) i,
+    ];
     int? find(List<String> words, {bool Function(int column)? where}) {
       for (final word in words) {
         final pattern = RegExp('(^|[ /])$word(\$|[ /])');
-        for (final (i, name) in names.indexed) {
-          if (used.contains(i) || !pattern.hasMatch(name)) continue;
+        for (final i in order) {
+          if (used.contains(i) || !pattern.hasMatch(names[i])) continue;
           if (where != null && !where(i)) continue;
           used.add(i);
           return i;
@@ -215,6 +228,16 @@ class ImportFile {
       CsvColumn.type: ?(split ? null : type),
       if (split) ...{CsvColumn.moneyOut: ?out, CsvColumn.moneyIn: ?into},
       if (!split) CsvColumn.amount: amount,
+      // "Foreign currency" says something about another amount.
+      CsvColumn.currency: ?find(
+        const ['currency', 'ccy', 'mata wang'],
+        where: (i) => const {
+          'currency',
+          'currency code',
+          'ccy',
+          'mata wang',
+        }.contains(names[i]),
+      ),
       CsvColumn.category: ?find(const ['category', 'kategori']),
       CsvColumn.account: ?find(const ['account', 'akaun', 'wallet']),
       CsvColumn.note: ?find(const [
@@ -308,6 +331,29 @@ class ImportFile {
   /// Whether income and spending are told apart by the sign alone.
   bool get canSwap => _signed && _hasMinus;
 
+  /// The columns with amounts that are used.
+  List<int> get _amountColumns => [
+    for (final column
+        in split
+            ? const [CsvColumn.moneyIn, CsvColumn.moneyOut]
+            : const [CsvColumn.amount])
+      ?columns[column],
+  ];
+
+  /// A column whose heading says that its amounts are in another currency.
+  int? get _foreignColumn => _amountColumns
+      .where((i) => headingIsIn(header[i], currency) == false)
+      .firstOrNull;
+
+  /// Whether the currency column says that this row is in another currency. The
+  /// heading of the amount knows better.
+  bool _isForeign(CsvRow row) {
+    final said = _cell(row, CsvColumn.currency);
+    return said.isNotEmpty &&
+        !isNameOf(said, currency) &&
+        !_amountColumns.any((i) => headingIsIn(header[i], currency) == true);
+  }
+
   /// What is still missing before the rows can be read, or null.
   String? get missing => !columns.containsKey(CsvColumn.date)
       ? 'Choose the column with the date'
@@ -317,6 +363,9 @@ class ImportFile {
       ? 'Choose the column with money in or money out'
       : !split && !columns.containsKey(CsvColumn.amount)
       ? 'Choose the column with the amount'
+      : _foreignColumn != null
+      ? 'The amounts in "${columnName(_foreignColumn!)}" are not in $currency. '
+            'Choose another column'
       : asksType && onlyType == null
       ? 'Choose whether this is spending or income'
       : null;
@@ -357,6 +406,7 @@ class ImportFile {
     const none = (0, EntryType.expense);
     (int, EntryType, String?) problem(String text) => (none.$1, none.$2, text);
     final foreign = 'Not clearly an amount in $currency';
+    if (_isForeign(row)) return problem(foreign);
     if (split) {
       if ([
         CsvColumn.moneyIn,

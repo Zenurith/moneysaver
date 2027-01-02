@@ -69,30 +69,3 @@ class AccountLeft extends PresentationEffect {
   final String id;
   const AccountLeft(this.id);
 }
-
-class ActionState {
-  final bool busy;
-  final String? error;
-  const ActionState({this.busy = false, this.error});
-}
-
-abstract class ActionPresenter extends Presenter<ActionState> {
-  ActionPresenter() : super(const ActionState());
-  Future<bool> perform(
-    Future<void> Function() operation, {
-    DateTime? month,
-  }) async {
-    if (state.busy || disposed) return false;
-    emit(const ActionState(busy: true));
-    try {
-      await operation();
-      if (disposed) return false;
-      emit(const ActionState());
-      effect(DataChanged(month: month));
-      return true;
-    } catch (error) {
-      emit(ActionState(error: error.toString()));
-      return false;
-    }
-  }
-}

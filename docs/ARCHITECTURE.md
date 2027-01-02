@@ -28,7 +28,6 @@ Tests mirror these paths under `test/`.
 ## Core pieces
 
 - **`Presenter<S>`** holds the current `state`, publishes changes on `states`, and sends one-off events on `effects`. It ignores `emit()` after disposal.
-- **`ActionPresenter`** is for simple save and delete actions. `perform()` blocks double submission, sets busy and error, then sends `DataChanged`.
 - **`PresenterBuilder`** rebuilds a widget when a presenter's state changes.
 - **`AppPresenters`** owns every presenter and handles communication between them. For example, a saved transaction refreshes the overview. Presenters do not call each other directly.
 

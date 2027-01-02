@@ -88,4 +88,22 @@ void main() {
     await presenter.reload();
     expect(reports.loads, hasLength(1));
   });
+
+  test('counts bills paid in the three full months only', () async {
+    for (final (id, day) in [
+      ('august', DateTime(2026, 8, 31)),
+      ('september', DateTime(2026, 9)),
+      ('december', DateTime(2026, 12)),
+    ]) {
+      transactions.put(testTransaction(id, amount: 600, date: day));
+      bills.payments[id] = (billId: 'Rent', dueDate: day);
+    }
+    await presenter.reload();
+    // September to November is 5600 spent, of which 2600 through bills. What is
+    // left is 3000 in 91 days, for the 31 days of January.
+    expect(
+      presenter.state.forecast!.nextMonth.spending,
+      (3000 * 31 / 91).round(),
+    );
+  });
 }

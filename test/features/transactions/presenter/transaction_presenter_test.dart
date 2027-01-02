@@ -279,4 +279,36 @@ void main() {
       expect(presenter.state.fromCopy, isFalse);
     });
   });
+
+  test('a late page of an old filter is not added to the new list', () async {
+    for (var i = 0; i < 60; i++) {
+      repository.put(testTransaction('dec $i'));
+    }
+    repository.put(testTransaction('nov', date: DateTime(2026, 11, 1)));
+    await presenter.setAccount('a');
+    final slow = repository.loadGate = Completer();
+    final more = presenter.loadMore();
+    repository.loadGate = null;
+    await presenter.setFilter(TransactionFilter(month: DateTime(2026, 11)));
+    slow.complete();
+    await more;
+    expect(ids(), ['nov']);
+    expect(presenter.state.loadingMore, isFalse);
+  });
+
+  test('a page that fails keeps the list and can be tried again', () async {
+    for (var i = 0; i < 60; i++) {
+      repository.put(testTransaction('$i'));
+    }
+    await presenter.setAccount('a');
+    repository.loadError = const AppFailure('offline');
+    await presenter.loadMore();
+    expect(ids(), hasLength(50));
+    expect(presenter.state.loadError, 'offline');
+    expect(presenter.state.loadingMore, isFalse);
+    repository.loadError = null;
+    await presenter.loadMore();
+    expect(ids(), hasLength(60));
+    expect(presenter.state.loadError, isNull);
+  });
 }

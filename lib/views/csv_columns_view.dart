@@ -70,6 +70,8 @@ class CsvColumnsView extends StatelessWidget {
             ),
         ],
         const SizedBox(height: 16),
+        _column(CsvColumn.currency, 'Currency', optional: true),
+        const SizedBox(height: 16),
         _column(CsvColumn.note, 'Note', optional: true),
         const SizedBox(height: 16),
         _column(CsvColumn.category, 'Category', optional: true),

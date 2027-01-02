@@ -80,4 +80,15 @@ void main() {
     expect(presenter.state.records, isNull);
     expect(presenter.state.loading, isFalse);
   });
+
+  test('a late page of another account is not added', () async {
+    await presenter.open('bank');
+    final slow = repository.loadGate = Completer();
+    final more = presenter.loadMore();
+    repository.loadGate = null;
+    await presenter.open('cash');
+    slow.complete();
+    await more;
+    expect(presenter.state.records, isEmpty);
+  });
 }

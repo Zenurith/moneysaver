@@ -31,6 +31,9 @@ class FakeWaitingTransactionRepository implements WaitingTransactionRepository {
   final stored = <String, List<WaitingTransaction>>{};
   Object? error;
 
+  /// Makes writing wait.
+  Completer<void>? saveGate;
+
   @override
   Future<List<WaitingTransaction>> load(String owner) async {
     if (error != null) throw error!;
@@ -39,6 +42,7 @@ class FakeWaitingTransactionRepository implements WaitingTransactionRepository {
 
   @override
   Future<void> save(String owner, List<WaitingTransaction> items) async {
+    await saveGate?.future;
     if (error != null) throw error!;
     items.isEmpty ? stored.remove(owner) : stored[owner] = items;
   }

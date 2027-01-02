@@ -226,4 +226,26 @@ void main() {
     expect(presenter.state.settings, isNull);
     expect(repository.schedules, isEmpty);
   });
+
+  test('settings that cannot be read leave the reminders alone', () async {
+    repository.settingsError = StateError('locked');
+    await start();
+    expect(repository.schedules, isEmpty);
+    expect(presenter.state.settings, isNull);
+    expect(presenter.state.error, contains('could not be read'));
+    await presenter.setEnabled(false);
+    expect(repository.settings.enabled, isTrue, reason: 'nothing overwritten');
+
+    repository.settingsError = null;
+    await presenter.load();
+    expect(presenter.state.error, isNull);
+    expect(repository.titles, ['Rent is due today', 'Rent is overdue']);
+  });
+
+  test('signing out clears them even when the settings are unknown', () async {
+    repository.settingsError = StateError('locked');
+    await start();
+    await presenter.setAccount(null);
+    expect(repository.schedules.single, isEmpty);
+  });
 }

@@ -2,7 +2,7 @@
 
 - `guardSupabase()` throws `OfflineFailure` when the server could not be reached or did not answer in time. Any other `AppFailure` is an answer from the server.
 - A new transaction that fails this way, or takes longer than 6 seconds, goes to `WaitingTransactionPresenter`, which `TransactionPresenter` knows only as a `TransactionKeeper`. It counts as saved. Everything else still needs a connection.
-- It is sent under the id it already has, so an attempt that arrived after all never adds it twice. For the same reason, deleting one that waits still asks the server to delete it.
+- It is sent under the id it already has, so an attempt that arrived after all never adds it twice. For the same reason, deleting one that waits still asks the server to delete it, even when it arrived just before.
 - They are sent one by one: when the app opens or returns to the front, on "Send now", and every 30 seconds while the app is in front and offline. What the server refuses stays with the reason, and does not hold back the others.
 - Totals and balances come from the database, so they leave out what waits. `WaitingNotice` says so.
 - They are kept per user, so they outlast a session that ends by itself. `AccountLeft` erases them when the user signs out, after a warning, or deletes the account.

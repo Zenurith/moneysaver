@@ -15,6 +15,9 @@ class FakeAuthRepository implements AuthRepository {
   final calls = <String>[];
   Account? saved;
 
+  /// Who signs in next.
+  Account next = testAccount;
+
   /// What this device remembers of the account.
   Account? onDevice;
   bool confirmEmail = false;
@@ -35,7 +38,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<Account?> savedAccount() async => onDevice;
   @override
   Future<Account> signIn(String email, String password) =>
-      _run('signIn $email', testAccount);
+      _run('signIn $email', next);
   @override
   Future<Account?> signUp(SignUpDraft draft) {
     this.draft = draft;

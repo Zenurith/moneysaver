@@ -743,4 +743,51 @@ void main() {
     expect(find.text('Debt paid off'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('editing a debt keeps a bill that is not in the list', (
+    tester,
+  ) async {
+    bills.put('Phone');
+    await open(tester);
+    // Both are added on another device, and then only the debts load here.
+    bills
+      ..put('elsewhere', amount: 10000)
+      ..loadError = const AppFailure('No luck');
+    debts.put('Card', payment: 10000, billId: 'elsewhere');
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Card'));
+    await tapOn(tester, find.byTooltip('Edit debt'));
+    expect(find.textContaining('not in your list right now'), findsOneWidget);
+    expect(find.text('Remind me to pay this monthly'), findsNothing);
+    await enter(tester, 'debt name', 'Visa');
+    await tapOn(tester, find.text('Save'));
+    expect(debts.debts['Card']!.name, 'Visa');
+    expect(debts.debts['Card']!.billId, 'elsewhere');
+
+    await tapOn(tester, find.byTooltip('Edit debt'));
+    await tapOn(tester, find.text('Stop using this bill'));
+    await tapOn(tester, find.text('Save'));
+    expect(debts.debts['Card']!.billId, isNull);
+  });
+
+  testWidgets('a payment that fails keeps the form', (tester) async {
+    debts
+      ..put('Ali', kind: DebtKind.person)
+      ..changeError = const AppFailure('No luck');
+    await open(tester);
+    await tapOn(tester, find.text('Ali'));
+    await tapOn(tester, find.text('Record payment'));
+    await enter(tester, 'paid amount', '12.34');
+    await tapOn(tester, find.text('Food'));
+    await tapOn(tester, find.text('Confirm payment'));
+    expect(find.text('No luck'), findsWidgets);
+    expect(find.text('12.34'), findsOneWidget);
+    expect(find.text('Confirm payment'), findsOneWidget);
+  });
 }

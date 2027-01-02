@@ -94,6 +94,9 @@ class AppPresenters {
   Timer? _retry;
   bool _hidden = false, _wasOffline = false;
 
+  /// The current month when the app was last in front.
+  late DateTime _month = _currentMonth;
+
   AppPresenters({
     required AuthRepository authRepository,
     required CategoryRepository categoryRepository,
@@ -257,7 +260,9 @@ class AppPresenters {
         if (back) _reloadAll();
       }),
       auth.effects.listen((effect) {
-        if (effect is AccountLeft) waiting.forget(effect.id);
+        if (effect is! AccountLeft) return;
+        waiting.forget(effect.id);
+        export.deleteFiles();
       }),
       waiting.states.listen((_) => _updateRetry()),
       waiting.effects.listen((effect) {
@@ -377,7 +382,27 @@ class AppPresenters {
     waiting.send();
   }
 
-  /// The app was opened without a connection, so nothing has loaded.
+  DateTime get _currentMonth {
+    final today = overview.today;
+    return DateTime(today.year, today.month);
+  }
+
+  /// An app left open into a new month moves to it, unless the user was looking
+  /// at another month.
+  void _followMonth() {
+    final last = _month, month = _currentMonth;
+    if (month == last) return;
+    _month = month;
+    if (overview.state.month == last) overview.showMonth(month);
+    if (budgets.state.month == last) budgets.showMonth(month);
+    final filter = transactions.state.filter;
+    if (filter.month == last) {
+      transactions.setFilter(filter.copyWith(month: () => month));
+    }
+  }
+
+  /// For when anything may have changed since it was loaded, or nothing has
+  /// loaded yet.
   void _reloadAll() {
     _transactionsChanged(const DataChanged());
     categories.reload();
@@ -457,28 +482,26 @@ class AppPresenters {
   }
 
   Future<void> initialize() async {
+    _month = _currentMonth;
     unawaited(reminders.load());
     await auth.restore();
   }
 
-  /// Call when the app returns to the front. Bills may have been paid or money
-  /// spent on another device, and a due date or a wishlist wait may have come.
+  /// Call when the app returns to the front. Anything may have changed on another
+  /// device, and a new month, a due date or a wishlist wait may have come.
   void resume() {
     _hidden = false;
     _updateRetry();
     _reconnect();
-    bills.reload();
-    debts.reload();
-    wishlist.reload();
-    moneyAccounts.reload();
-    accountHistory.reload();
-    deletedTransactions.reload();
+    _followMonth();
+    _reloadAll();
     // Only once the wishlist has been opened.
     if (monthMoney.state.money != null) monthMoney.reload();
     // Only once the forecast has been opened.
     if (forecast.state.forecast != null) forecast.reload();
+    // Only when the settings could not be read before.
+    reminders.load();
     reminders.checkPermission();
-    budgetAlerts.check();
   }
 
   /// Call when the app leaves the front. Nothing is sent meanwhile.

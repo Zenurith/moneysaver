@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pratical/features/reminders/model/reminder.dart';
 
 import '../support/fake_bill_repository.dart';
 import '../support/fake_budget_repository.dart';
@@ -124,5 +125,18 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.textContaining('1 overdue'), findsOneWidget);
+  });
+
+  testWidgets('offers to read the settings again', (tester) async {
+    reminders
+      ..settings = const ReminderSettings(enabled: true)
+      ..settingsError = StateError('locked');
+    await openSettings(tester);
+    expect(find.text('Could not be read'), findsOneWidget);
+    await tapOn(tester, find.text('Reminders'));
+    expect(find.textContaining('could not be read'), findsOneWidget);
+    reminders.settingsError = null;
+    await tapOn(tester, find.text('Try again'));
+    expect(find.text('Bills and wishlist'), findsOneWidget);
   });
 }

@@ -3,7 +3,7 @@
 ## Other currencies
 
 - The app never converts, so an amount in another currency is never taken as the account's own. `models/currency.dart` has the markers of each currency. `$` is both US and Singapore dollars, and `¥` is never the user's own. An amount without a marker is in the user's currency.
-- In a typed line, a foreign amount leaves the amount empty and stays in the note. An own amount beside it is used, as in "hotel $12 RM50". When a marker could belong to either of two numbers, there is no amount. Of two markers before a number, the nearer one decides, as in "angpow CNY RM50". Only with a bare `$` both must be the user's own, so "USD $12" is foreign in Singapore dollars. "baju cny 120" has no amount, because CNY can also be the currency.
+- In a typed line, a foreign amount leaves the amount empty and stays in the note. An own amount beside it is used, as in "hotel $12 RM50". When a marker could belong to either of two numbers, there is no amount. Of two markers before a number, the nearer one decides, as in "angpow CNY RM50". Only with a bare `$` both must be the user's own, so "USD $12" is foreign in Singapore dollars. Names like baht, dollars and euro count too. "baju cny 120" has no amount, because CNY can also be the currency.
 - Only common currency codes count in a typed line, because any three letters can be a word, like "kfc 12". In a CSV file, any two or three letters beside an amount that are not the user's own make the row a problem, except CR and DR. They may be another currency or an unknown mark, so the message only says that it is not clearly an amount in the user's currency.
 
 ## Editing a payment
@@ -35,10 +35,14 @@
 - The steps are start, columns and review, all in `CsvImportState` and on one screen. `ImportFile` holds a chosen file and how its columns are read, and `ImportReview` what will be imported. Both work without any UI, and nothing is saved until the user confirms.
 - `ImportFile` guesses the columns from their names, below any lines about the account. It asks only what the file does not tell: the order of a date like 03/04/2026, and what amounts are when none has a minus, brackets, CR or DR. The app's own exports skip this step, unless a spreadsheet changed their dates.
 - When some amounts have CR and none is negative, those with CR are income and the rest is spending.
-- A row with an amount in another currency, or with an unknown mark, is a problem and is not imported, but its sign and CR still count for how the file is read. Zero in the unused column for money in or out may have any currency.
+- A row with an amount in another currency, or with an unknown mark, is a problem and is not imported, but its sign and CR still count for how the file is read. Zero in the unused column for money in or out may have any currency. A heading like "Amount (USD)" in another currency stops the import until the user chooses another column. A currency column makes each row in another currency a problem, unless the heading of the amount names the user's own.
 - A row is a duplicate when a transaction has the same day, type, amount and note. Each transaction makes only one row a duplicate, and the user can still import it.
 - `import_transactions()` saves the import, its new categories and all rows together or not at all. Repeating it with the same id replaces the first attempt. Each row has an `import_id`, and deleting the import deletes its transactions, which is how it is undone.
 - `DeviceFileOpener` deletes the copy that Android puts in the app's cache, because it may be a bank file.
+
+## CSV export
+
+- `DeviceFileSharer` writes the file to the app's cache, where other apps cannot look by themselves. The receiving app may still read it after the share menu closes, so it is deleted before the next export and when the user signs out or deletes the account.
 
 ## Deleted transactions
 
